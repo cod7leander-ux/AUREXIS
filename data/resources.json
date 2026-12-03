@@ -1,0 +1,10 @@
+[
+  { "id": "money", "nameKey": "resource.money", "category": "currency", "value": 1, "uncapped": true, "icon": "icon.resource.money" },
+  { "id": "fuel", "nameKey": "resource.fuel", "category": "fuel", "value": 1.4, "icon": "icon.resource.fuel" },
+  { "id": "ammunition", "nameKey": "resource.ammunition", "category": "material", "value": 2.1, "icon": "icon.resource.ammunition" },
+  { "id": "industry", "nameKey": "resource.industry", "category": "industry", "value": 3.0, "icon": "icon.resource.industry" },
+  { "id": "manpower", "nameKey": "resource.manpower", "category": "manpower", "value": 1.8, "icon": "icon.resource.manpower" },
+  { "id": "energy", "nameKey": "resource.energy", "category": "material", "value": 1.2, "icon": "icon.resource.energy" },
+  { "id": "materials", "nameKey": "resource.materials", "category": "material", "value": 1.6, "icon": "icon.resource.materials" },
+  { "id": "rareEarth", "nameKey": "resource.rareEarth", "category": "strategic", "value": 5.5, "icon": "icon.resource.rareEarth" }
+]

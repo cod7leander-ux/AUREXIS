@@ -1,0 +1,38 @@
+[
+  { "id": "region.usa_west", "nameKey": "region.usaWest", "countryId": "country.usa", "anchor": { "lat": 37, "lon": -119 }, "populationShare": 0.18, "resources": { "materials": 18, "rareEarth": 3 }, "terrain": "mountain", "strategicValue": 1.2 },
+  { "id": "region.usa_mountain", "nameKey": "region.usaMountain", "countryId": "country.usa", "anchor": { "lat": 40, "lon": -105 }, "populationShare": 0.08, "resources": { "materials": 14, "fuel": 8 }, "terrain": "plains", "strategicValue": 0.9 },
+  { "id": "region.usa_south", "nameKey": "region.usaSouth", "countryId": "country.usa", "anchor": { "lat": 32, "lon": -95 }, "populationShare": 0.24, "resources": { "fuel": 26, "materials": 10 }, "terrain": "plains", "strategicValue": 1.4 },
+  { "id": "region.usa_midwest", "nameKey": "region.usaMidwest", "countryId": "country.usa", "anchor": { "lat": 42, "lon": -89 }, "populationShare": 0.21, "resources": { "industry": 8, "materials": 16 }, "terrain": "plains", "strategicValue": 1.3 },
+  { "id": "region.usa_northeast", "nameKey": "region.usaNortheast", "countryId": "country.usa", "anchor": { "lat": 42, "lon": -75 }, "populationShare": 0.29, "resources": { "industry": 10 }, "terrain": "forest", "strategicValue": 1.6 },
+
+  { "id": "region.uk_england", "nameKey": "region.ukEngland", "countryId": "country.uk", "anchor": { "lat": 52, "lon": -2 }, "populationShare": 0.83, "resources": { "industry": 6, "fuel": 4 }, "terrain": "plains", "strategicValue": 1.5 },
+  { "id": "region.uk_scotland", "nameKey": "region.ukScotland", "countryId": "country.uk", "anchor": { "lat": 56.5, "lon": -4.5 }, "populationShare": 0.17, "resources": { "fuel": 6, "materials": 4 }, "terrain": "mountain", "strategicValue": 0.8 },
+
+  { "id": "region.russia_west", "nameKey": "region.russiaWest", "countryId": "country.russia", "anchor": { "lat": 56, "lon": 37 }, "populationShare": 0.4, "resources": { "industry": 12, "materials": 16 }, "terrain": "forest", "strategicValue": 1.7 },
+  { "id": "region.russia_urals", "nameKey": "region.russiaUrals", "countryId": "country.russia", "anchor": { "lat": 56, "lon": 60 }, "populationShare": 0.24, "resources": { "materials": 26, "fuel": 12 }, "terrain": "forest", "strategicValue": 1.3 },
+  { "id": "region.russia_siberia", "nameKey": "region.russiaSiberia", "countryId": "country.russia", "anchor": { "lat": 58, "lon": 95 }, "populationShare": 0.22, "resources": { "fuel": 34, "materials": 20, "rareEarth": 6 }, "terrain": "tundra", "strategicValue": 1.1 },
+  { "id": "region.russia_east", "nameKey": "region.russiaEast", "countryId": "country.russia", "anchor": { "lat": 52, "lon": 130 }, "populationShare": 0.14, "resources": { "materials": 18, "rareEarth": 8 }, "terrain": "forest", "strategicValue": 1.0 },
+
+  { "id": "region.china_north", "nameKey": "region.chinaNorth", "countryId": "country.china", "anchor": { "lat": 40, "lon": 112 }, "populationShare": 0.24, "resources": { "materials": 22, "industry": 10 }, "terrain": "plains", "strategicValue": 1.6 },
+  { "id": "region.china_east", "nameKey": "region.chinaEast", "countryId": "country.china", "anchor": { "lat": 32, "lon": 118 }, "populationShare": 0.36, "resources": { "industry": 14, "rareEarth": 8 }, "terrain": "plains", "strategicValue": 1.8 },
+  { "id": "region.china_south", "nameKey": "region.chinaSouth", "countryId": "country.china", "anchor": { "lat": 25, "lon": 111 }, "populationShare": 0.3, "resources": { "industry": 10, "materials": 12 }, "terrain": "forest", "strategicValue": 1.4 },
+  { "id": "region.china_west", "nameKey": "region.chinaWest", "countryId": "country.china", "anchor": { "lat": 38, "lon": 88 }, "populationShare": 0.1, "resources": { "materials": 24, "rareEarth": 14 }, "terrain": "desert", "strategicValue": 0.9 },
+
+  { "id": "region.india_north", "nameKey": "region.indiaNorth", "countryId": "country.india", "anchor": { "lat": 28, "lon": 77 }, "populationShare": 0.3, "resources": { "industry": 8, "materials": 10 }, "terrain": "plains", "strategicValue": 1.6 },
+  { "id": "region.india_west", "nameKey": "region.indiaWest", "countryId": "country.india", "anchor": { "lat": 22, "lon": 73 }, "populationShare": 0.24, "resources": { "fuel": 10, "materials": 12 }, "terrain": "desert", "strategicValue": 1.2 },
+  { "id": "region.india_south", "nameKey": "region.indiaSouth", "countryId": "country.india", "anchor": { "lat": 13, "lon": 78 }, "populationShare": 0.26, "resources": { "rareEarth": 5, "materials": 8 }, "terrain": "forest", "strategicValue": 1.1 },
+  { "id": "region.india_east", "nameKey": "region.indiaEast", "countryId": "country.india", "anchor": { "lat": 23, "lon": 86 }, "populationShare": 0.2, "resources": { "materials": 14, "industry": 5 }, "terrain": "forest", "strategicValue": 1.0 },
+
+  { "id": "region.brazil_north", "nameKey": "region.brazilNorth", "countryId": "country.brazil", "anchor": { "lat": -3, "lon": -60 }, "populationShare": 0.18, "resources": { "materials": 20, "rareEarth": 6 }, "terrain": "forest", "strategicValue": 0.9 },
+  { "id": "region.brazil_northeast", "nameKey": "region.brazilNortheast", "countryId": "country.brazil", "anchor": { "lat": -8, "lon": -40 }, "populationShare": 0.32, "resources": { "materials": 10, "fuel": 8 }, "terrain": "desert", "strategicValue": 1.1 },
+  { "id": "region.brazil_south", "nameKey": "region.brazilSouth", "countryId": "country.brazil", "anchor": { "lat": -22, "lon": -48 }, "populationShare": 0.5, "resources": { "industry": 7, "materials": 12 }, "terrain": "forest", "strategicValue": 1.5 },
+
+  { "id": "region.australia_west", "nameKey": "region.australiaWest", "countryId": "country.australia", "anchor": { "lat": -25, "lon": 122 }, "populationShare": 0.15, "resources": { "materials": 26, "rareEarth": 9 }, "terrain": "desert", "strategicValue": 0.9 },
+  { "id": "region.australia_east", "nameKey": "region.australiaEast", "countryId": "country.australia", "anchor": { "lat": -30, "lon": 148 }, "populationShare": 0.85, "resources": { "materials": 14, "fuel": 6 }, "terrain": "plains", "strategicValue": 1.4 },
+
+  { "id": "region.egypt_lower", "nameKey": "region.egyptLower", "countryId": "country.egypt", "anchor": { "lat": 30, "lon": 31 }, "populationShare": 0.7, "resources": { "fuel": 8, "materials": 4 }, "terrain": "desert", "strategicValue": 1.4 },
+  { "id": "region.egypt_upper", "nameKey": "region.egyptUpper", "countryId": "country.egypt", "anchor": { "lat": 26, "lon": 32 }, "populationShare": 0.3, "resources": { "materials": 6, "rareEarth": 2 }, "terrain": "desert", "strategicValue": 0.7 },
+
+  { "id": "region.nigeria_north", "nameKey": "region.nigeriaNorth", "countryId": "country.nigeria", "anchor": { "lat": 10, "lon": 8 }, "populationShare": 0.45, "resources": { "materials": 8 }, "terrain": "desert", "strategicValue": 0.8 },
+  { "id": "region.nigeria_south", "nameKey": "region.nigeriaSouth", "countryId": "country.nigeria", "anchor": { "lat": 6, "lon": 6 }, "populationShare": 0.55, "resources": { "fuel": 16, "materials": 5 }, "terrain": "forest", "strategicValue": 1.3 }
+]

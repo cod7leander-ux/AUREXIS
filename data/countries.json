@@ -1,0 +1,1147 @@
+[
+  {
+    "id": "country.usa",
+    "nameKey": "country.usa",
+    "adjectiveKey": "country.usa.adj",
+    "flagAssetId": "flag.usa",
+    "color": "#3f6fb5",
+    "capitalCityId": "city.washington",
+    "government": "federal_republic",
+    "population": 335000000,
+    "gdp": 27000000000000,
+    "startingResources": {
+      "money": 62000,
+      "fuel": 9000,
+      "ammunition": 5200,
+      "industry": 1400,
+      "manpower": 42000,
+      "energy": 900,
+      "materials": 1600,
+      "rareEarth": 320
+    },
+    "startingTechs": [
+      "tech.logistics_doctrine",
+      "tech.advanced_radar",
+      "tech.precision_munitions"
+    ],
+    "aiProfile": "balanced",
+    "taxRate": 1,
+    "playable": true,
+    "territory": [
+      [
+        [
+          -124,
+          48.5
+        ],
+        [
+          -95,
+          49
+        ],
+        [
+          -90,
+          47.5
+        ],
+        [
+          -83,
+          45
+        ],
+        [
+          -82,
+          42
+        ],
+        [
+          -80,
+          40
+        ],
+        [
+          -75,
+          39
+        ],
+        [
+          -74,
+          40.5
+        ],
+        [
+          -70,
+          42
+        ],
+        [
+          -67,
+          45
+        ],
+        [
+          -70,
+          43
+        ],
+        [
+          -75,
+          35
+        ],
+        [
+          -81,
+          31
+        ],
+        [
+          -80,
+          25
+        ],
+        [
+          -82,
+          25
+        ],
+        [
+          -85,
+          30
+        ],
+        [
+          -90,
+          29
+        ],
+        [
+          -97,
+          26
+        ],
+        [
+          -99,
+          26
+        ],
+        [
+          -104,
+          29
+        ],
+        [
+          -106,
+          31.5
+        ],
+        [
+          -111,
+          31
+        ],
+        [
+          -114,
+          32.5
+        ],
+        [
+          -117,
+          32.5
+        ],
+        [
+          -120,
+          34
+        ],
+        [
+          -122,
+          37
+        ],
+        [
+          -124,
+          40
+        ],
+        [
+          -124,
+          42
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.mbt",
+        "count": 4,
+        "at": "city.denver"
+      },
+      {
+        "defId": "unit.ifv",
+        "count": 4,
+        "at": "city.houston"
+      },
+      {
+        "defId": "unit.infantry",
+        "count": 6,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.spg",
+        "count": 2,
+        "at": "city.chicago"
+      },
+      {
+        "defId": "unit.sam_mr",
+        "count": 2,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.recon",
+        "count": 2,
+        "at": "city.atlanta"
+      },
+      {
+        "defId": "unit.fighter",
+        "count": 4,
+        "at": "city.seattle"
+      },
+      {
+        "defId": "unit.destroyer",
+        "count": 2,
+        "at": "city.los_angeles"
+      },
+      {
+        "defId": "unit.frigate",
+        "count": 2,
+        "at": "city.new_york"
+      }
+    ]
+  },
+  {
+    "id": "country.uk",
+    "nameKey": "country.uk",
+    "adjectiveKey": "country.uk.adj",
+    "flagAssetId": "flag.uk",
+    "color": "#8b4fa8",
+    "capitalCityId": "city.london",
+    "government": "constitutional_monarchy",
+    "population": 68000000,
+    "gdp": 3300000000000,
+    "startingResources": {
+      "money": 34000,
+      "fuel": 4200,
+      "ammunition": 2600,
+      "industry": 720,
+      "manpower": 16000,
+      "energy": 420,
+      "materials": 760,
+      "rareEarth": 130
+    },
+    "startingTechs": [
+      "tech.logistics_doctrine",
+      "tech.naval_modernization"
+    ],
+    "aiProfile": "defensive",
+    "taxRate": 1.05,
+    "playable": true,
+    "territory": [
+      [
+        [
+          -5.7,
+          50
+        ],
+        [
+          -1,
+          50.5
+        ],
+        [
+          1.5,
+          51.5
+        ],
+        [
+          0,
+          53
+        ],
+        [
+          -1,
+          54.5
+        ],
+        [
+          -1.5,
+          56
+        ],
+        [
+          -3,
+          58.5
+        ],
+        [
+          -6,
+          58
+        ],
+        [
+          -5.5,
+          55
+        ],
+        [
+          -4.5,
+          53.5
+        ],
+        [
+          -5.5,
+          51.5
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.infantry",
+        "count": 4,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.mbt",
+        "count": 2,
+        "at": "city.manchester"
+      },
+      {
+        "defId": "unit.fighter",
+        "count": 3,
+        "at": "city.glasgow"
+      },
+      {
+        "defId": "unit.destroyer",
+        "count": 2,
+        "at": "city.london"
+      },
+      {
+        "defId": "unit.frigate",
+        "count": 2,
+        "at": "city.glasgow"
+      },
+      {
+        "defId": "unit.submarine",
+        "count": 1,
+        "at": "city.glasgow"
+      },
+      {
+        "defId": "unit.sam_sr",
+        "count": 2,
+        "at": "capital"
+      }
+    ]
+  },
+  {
+    "id": "country.russia",
+    "nameKey": "country.russia",
+    "adjectiveKey": "country.russia.adj",
+    "flagAssetId": "flag.russia",
+    "color": "#b34b4b",
+    "capitalCityId": "city.moscow",
+    "government": "federal_republic",
+    "population": 144000000,
+    "gdp": 2000000000000,
+    "startingResources": {
+      "money": 48000,
+      "fuel": 11000,
+      "ammunition": 6200,
+      "industry": 1200,
+      "manpower": 38000,
+      "energy": 1100,
+      "materials": 1900,
+      "rareEarth": 420
+    },
+    "startingTechs": [
+      "tech.composite_armor",
+      "tech.air_defense_network",
+      "tech.advanced_radar"
+    ],
+    "aiProfile": "aggressive",
+    "taxRate": 0.9,
+    "playable": true,
+    "territory": [
+      [
+        [
+          30,
+          60
+        ],
+        [
+          28,
+          55
+        ],
+        [
+          37,
+          47
+        ],
+        [
+          40,
+          43
+        ],
+        [
+          48,
+          42
+        ],
+        [
+          60,
+          50
+        ],
+        [
+          75,
+          52
+        ],
+        [
+          90,
+          50
+        ],
+        [
+          105,
+          50
+        ],
+        [
+          120,
+          50
+        ],
+        [
+          132,
+          42.5
+        ],
+        [
+          135,
+          45
+        ],
+        [
+          140,
+          48
+        ],
+        [
+          142,
+          54
+        ],
+        [
+          155,
+          60
+        ],
+        [
+          170,
+          62
+        ],
+        [
+          179,
+          65
+        ],
+        [
+          179,
+          70
+        ],
+        [
+          150,
+          73
+        ],
+        [
+          120,
+          74
+        ],
+        [
+          90,
+          76
+        ],
+        [
+          60,
+          70
+        ],
+        [
+          30,
+          70
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.mbt",
+        "count": 6,
+        "at": "city.yekaterinburg"
+      },
+      {
+        "defId": "unit.mech_infantry",
+        "count": 6,
+        "at": "city.moscow"
+      },
+      {
+        "defId": "unit.mlrs",
+        "count": 3,
+        "at": "city.novosibirsk"
+      },
+      {
+        "defId": "unit.sam_lr",
+        "count": 2,
+        "at": "city.moscow"
+      },
+      {
+        "defId": "unit.fighter",
+        "count": 4,
+        "at": "city.st_petersburg"
+      },
+      {
+        "defId": "unit.bomber",
+        "count": 2,
+        "at": "city.novosibirsk"
+      },
+      {
+        "defId": "unit.destroyer",
+        "count": 1,
+        "at": "city.st_petersburg"
+      },
+      {
+        "defId": "unit.submarine",
+        "count": 2,
+        "at": "city.vladivostok"
+      }
+    ]
+  },
+  {
+    "id": "country.china",
+    "nameKey": "country.china",
+    "adjectiveKey": "country.china.adj",
+    "flagAssetId": "flag.china",
+    "color": "#c8952f",
+    "capitalCityId": "city.beijing",
+    "government": "single_party_state",
+    "population": 1410000000,
+    "gdp": 18000000000000,
+    "startingResources": {
+      "money": 68000,
+      "fuel": 10000,
+      "ammunition": 7200,
+      "industry": 2100,
+      "manpower": 62000,
+      "energy": 1400,
+      "materials": 2600,
+      "rareEarth": 700
+    },
+    "startingTechs": [
+      "tech.industrial_automation",
+      "tech.digital_command",
+      "tech.advanced_radar"
+    ],
+    "aiProfile": "balanced",
+    "taxRate": 1.1,
+    "playable": true,
+    "territory": [
+      [
+        [
+          75,
+          40
+        ],
+        [
+          80,
+          45
+        ],
+        [
+          90,
+          45
+        ],
+        [
+          100,
+          45
+        ],
+        [
+          115,
+          45
+        ],
+        [
+          125,
+          45
+        ],
+        [
+          130,
+          42
+        ],
+        [
+          122,
+          35
+        ],
+        [
+          122,
+          30
+        ],
+        [
+          118,
+          24
+        ],
+        [
+          110,
+          21
+        ],
+        [
+          100,
+          22
+        ],
+        [
+          97,
+          25
+        ],
+        [
+          88,
+          28
+        ],
+        [
+          80,
+          32
+        ],
+        [
+          75,
+          36
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.mbt",
+        "count": 6,
+        "at": "city.beijing"
+      },
+      {
+        "defId": "unit.mech_infantry",
+        "count": 8,
+        "at": "city.wuhan"
+      },
+      {
+        "defId": "unit.mlrs",
+        "count": 3,
+        "at": "city.chengdu"
+      },
+      {
+        "defId": "unit.sam_lr",
+        "count": 2,
+        "at": "city.shanghai"
+      },
+      {
+        "defId": "unit.multirole",
+        "count": 4,
+        "at": "city.beijing"
+      },
+      {
+        "defId": "unit.recon_air",
+        "count": 2,
+        "at": "city.chengdu"
+      },
+      {
+        "defId": "unit.destroyer",
+        "count": 2,
+        "at": "city.shanghai"
+      },
+      {
+        "defId": "unit.frigate",
+        "count": 3,
+        "at": "city.guangzhou"
+      }
+    ]
+  },
+  {
+    "id": "country.india",
+    "nameKey": "country.india",
+    "adjectiveKey": "country.india.adj",
+    "flagAssetId": "flag.india",
+    "color": "#d4782e",
+    "capitalCityId": "city.new_delhi",
+    "government": "federal_republic",
+    "population": 1430000000,
+    "gdp": 3900000000000,
+    "startingResources": {
+      "money": 38000,
+      "fuel": 6200,
+      "ammunition": 4100,
+      "industry": 1100,
+      "manpower": 54000,
+      "energy": 780,
+      "materials": 1300,
+      "rareEarth": 260
+    },
+    "startingTechs": [
+      "tech.logistics_doctrine",
+      "tech.composite_armor"
+    ],
+    "aiProfile": "balanced",
+    "taxRate": 0.95,
+    "playable": true,
+    "territory": [
+      [
+        [
+          68,
+          23
+        ],
+        [
+          70,
+          20
+        ],
+        [
+          72,
+          18
+        ],
+        [
+          73,
+          15
+        ],
+        [
+          77,
+          8
+        ],
+        [
+          80,
+          8
+        ],
+        [
+          82,
+          13
+        ],
+        [
+          87,
+          21
+        ],
+        [
+          89,
+          22
+        ],
+        [
+          92,
+          25
+        ],
+        [
+          95,
+          27
+        ],
+        [
+          88,
+          28
+        ],
+        [
+          80,
+          30
+        ],
+        [
+          75,
+          32
+        ],
+        [
+          70,
+          28
+        ],
+        [
+          68,
+          24
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.infantry",
+        "count": 10,
+        "at": "city.new_delhi"
+      },
+      {
+        "defId": "unit.mbt",
+        "count": 4,
+        "at": "city.new_delhi"
+      },
+      {
+        "defId": "unit.ifv",
+        "count": 4,
+        "at": "city.kolkata"
+      },
+      {
+        "defId": "unit.spg",
+        "count": 2,
+        "at": "city.bengaluru"
+      },
+      {
+        "defId": "unit.sam_mr",
+        "count": 2,
+        "at": "city.mumbai"
+      },
+      {
+        "defId": "unit.fighter",
+        "count": 3,
+        "at": "city.new_delhi"
+      },
+      {
+        "defId": "unit.destroyer",
+        "count": 2,
+        "at": "city.mumbai"
+      },
+      {
+        "defId": "unit.frigate",
+        "count": 2,
+        "at": "city.chennai"
+      }
+    ]
+  },
+  {
+    "id": "country.brazil",
+    "nameKey": "country.brazil",
+    "adjectiveKey": "country.brazil.adj",
+    "flagAssetId": "flag.brazil",
+    "color": "#4f9c63",
+    "capitalCityId": "city.brasilia",
+    "government": "federal_republic",
+    "population": 216000000,
+    "gdp": 2100000000000,
+    "startingResources": {
+      "money": 26000,
+      "fuel": 4800,
+      "ammunition": 2100,
+      "industry": 680,
+      "manpower": 24000,
+      "energy": 620,
+      "materials": 980,
+      "rareEarth": 190
+    },
+    "startingTechs": [
+      "tech.logistics_doctrine"
+    ],
+    "aiProfile": "defensive",
+    "taxRate": 0.9,
+    "playable": true,
+    "territory": [
+      [
+        [
+          -73,
+          4
+        ],
+        [
+          -60,
+          4
+        ],
+        [
+          -51,
+          4
+        ],
+        [
+          -45,
+          0
+        ],
+        [
+          -35,
+          -5
+        ],
+        [
+          -37,
+          -12
+        ],
+        [
+          -39,
+          -18
+        ],
+        [
+          -48,
+          -25
+        ],
+        [
+          -53,
+          -33
+        ],
+        [
+          -57,
+          -30
+        ],
+        [
+          -58,
+          -22
+        ],
+        [
+          -60,
+          -15
+        ],
+        [
+          -70,
+          -12
+        ],
+        [
+          -73,
+          -7
+        ],
+        [
+          -76,
+          1
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.infantry",
+        "count": 6,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.mbt",
+        "count": 2,
+        "at": "city.sao_paulo"
+      },
+      {
+        "defId": "unit.recon",
+        "count": 2,
+        "at": "city.manaus"
+      },
+      {
+        "defId": "unit.fighter",
+        "count": 2,
+        "at": "city.brasilia"
+      },
+      {
+        "defId": "unit.frigate",
+        "count": 2,
+        "at": "city.rio"
+      }
+    ]
+  },
+  {
+    "id": "country.australia",
+    "nameKey": "country.australia",
+    "adjectiveKey": "country.australia.adj",
+    "flagAssetId": "flag.australia",
+    "color": "#3e8f9c",
+    "capitalCityId": "city.canberra",
+    "government": "federal_republic",
+    "population": 27000000,
+    "gdp": 1700000000000,
+    "startingResources": {
+      "money": 22000,
+      "fuel": 3600,
+      "ammunition": 1700,
+      "industry": 420,
+      "manpower": 7800,
+      "energy": 340,
+      "materials": 820,
+      "rareEarth": 240
+    },
+    "startingTechs": [
+      "tech.logistics_doctrine",
+      "tech.advanced_radar"
+    ],
+    "aiProfile": "defensive",
+    "taxRate": 1,
+    "playable": true,
+    "territory": [
+      [
+        [
+          113,
+          -22
+        ],
+        [
+          114,
+          -26
+        ],
+        [
+          116,
+          -33
+        ],
+        [
+          121,
+          -34
+        ],
+        [
+          129,
+          -32
+        ],
+        [
+          135,
+          -35
+        ],
+        [
+          140,
+          -38
+        ],
+        [
+          146,
+          -39
+        ],
+        [
+          150,
+          -37
+        ],
+        [
+          153,
+          -30
+        ],
+        [
+          153,
+          -25
+        ],
+        [
+          149,
+          -21
+        ],
+        [
+          146,
+          -18
+        ],
+        [
+          142,
+          -11
+        ],
+        [
+          136,
+          -12
+        ],
+        [
+          130,
+          -11
+        ],
+        [
+          125,
+          -14
+        ],
+        [
+          120,
+          -18
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.infantry",
+        "count": 4,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.mbt",
+        "count": 2,
+        "at": "city.brisbane"
+      },
+      {
+        "defId": "unit.fighter",
+        "count": 3,
+        "at": "city.perth"
+      },
+      {
+        "defId": "unit.destroyer",
+        "count": 2,
+        "at": "city.sydney"
+      },
+      {
+        "defId": "unit.recon_air",
+        "count": 1,
+        "at": "city.canberra"
+      }
+    ]
+  },
+  {
+    "id": "country.egypt",
+    "nameKey": "country.egypt",
+    "adjectiveKey": "country.egypt.adj",
+    "flagAssetId": "flag.egypt",
+    "color": "#b6a13f",
+    "capitalCityId": "city.cairo",
+    "government": "republic",
+    "population": 112000000,
+    "gdp": 400000000000,
+    "startingResources": {
+      "money": 12000,
+      "fuel": 2200,
+      "ammunition": 1500,
+      "industry": 320,
+      "manpower": 20000,
+      "energy": 280,
+      "materials": 420,
+      "rareEarth": 60
+    },
+    "startingTechs": [],
+    "aiProfile": "defensive",
+    "taxRate": 0.85,
+    "playable": true,
+    "territory": [
+      [
+        [
+          25,
+          22
+        ],
+        [
+          35,
+          22
+        ],
+        [
+          35,
+          31.5
+        ],
+        [
+          25,
+          31.5
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.infantry",
+        "count": 6,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.mbt",
+        "count": 2,
+        "at": "city.alexandria"
+      },
+      {
+        "defId": "unit.sam_sr",
+        "count": 2,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.fighter",
+        "count": 2,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.corvette",
+        "count": 1,
+        "at": "city.alexandria"
+      }
+    ]
+  },
+  {
+    "id": "country.nigeria",
+    "nameKey": "country.nigeria",
+    "adjectiveKey": "country.nigeria.adj",
+    "flagAssetId": "flag.nigeria",
+    "color": "#4a8f57",
+    "capitalCityId": "city.abuja",
+    "government": "federal_republic",
+    "population": 223000000,
+    "gdp": 470000000000,
+    "startingResources": {
+      "money": 14000,
+      "fuel": 2600,
+      "ammunition": 1200,
+      "industry": 300,
+      "manpower": 26000,
+      "energy": 260,
+      "materials": 480,
+      "rareEarth": 55
+    },
+    "startingTechs": [],
+    "aiProfile": "balanced",
+    "taxRate": 0.85,
+    "playable": true,
+    "territory": [
+      [
+        [
+          3,
+          4.5
+        ],
+        [
+          8,
+          4
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          14,
+          13
+        ],
+        [
+          10,
+          13.5
+        ],
+        [
+          3,
+          13
+        ]
+      ]
+    ],
+    "startingForces": [
+      {
+        "defId": "unit.infantry",
+        "count": 6,
+        "at": "capital"
+      },
+      {
+        "defId": "unit.mbt",
+        "count": 1,
+        "at": "city.kano"
+      },
+      {
+        "defId": "unit.recon",
+        "count": 1,
+        "at": "city.lagos"
+      },
+      {
+        "defId": "unit.corvette",
+        "count": 1,
+        "at": "city.lagos"
+      }
+    ]
+  }
+]

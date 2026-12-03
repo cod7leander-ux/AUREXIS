@@ -1,0 +1,11 @@
+[
+  { "id": "ocean", "code": "ocean", "symbol": "~", "nameKey": "terrain.ocean", "moveCost": 1, "cover": 0, "supplyFactor": 0, "passableLand": false, "passableSea": true, "color": "#123a56", "buildable": false },
+  { "id": "coast", "code": "coast", "symbol": "-", "nameKey": "terrain.coast", "moveCost": 1.15, "cover": 0, "supplyFactor": 0, "passableLand": false, "passableSea": true, "color": "#1c5570", "buildable": false },
+  { "id": "plains", "code": "plains", "symbol": ".", "nameKey": "terrain.plains", "moveCost": 1, "cover": 0.05, "supplyFactor": 1, "passableLand": true, "passableSea": false, "color": "#6f7d4a", "buildable": true },
+  { "id": "forest", "code": "forest", "symbol": "f", "nameKey": "terrain.forest", "moveCost": 1.7, "cover": 0.3, "supplyFactor": 0.85, "passableLand": true, "passableSea": false, "color": "#3f5d38", "buildable": true },
+  { "id": "desert", "code": "desert", "symbol": "d", "nameKey": "terrain.desert", "moveCost": 1.25, "cover": 0.02, "supplyFactor": 0.7, "passableLand": true, "passableSea": false, "color": "#b09a63", "buildable": true },
+  { "id": "mountain", "code": "mountain", "symbol": "m", "nameKey": "terrain.mountain", "moveCost": 3.2, "cover": 0.4, "supplyFactor": 0.5, "passableLand": true, "passableSea": false, "color": "#6b6459", "buildable": false },
+  { "id": "tundra", "code": "tundra", "symbol": "t", "nameKey": "terrain.tundra", "moveCost": 1.8, "cover": 0.05, "supplyFactor": 0.6, "passableLand": true, "passableSea": false, "color": "#8b9490", "buildable": true },
+  { "id": "swamp", "code": "swamp", "symbol": "s", "nameKey": "terrain.swamp", "moveCost": 2.4, "cover": 0.25, "supplyFactor": 0.55, "passableLand": true, "passableSea": false, "color": "#4a5b45", "buildable": false },
+  { "id": "urban", "code": "urban", "symbol": "#", "nameKey": "terrain.urban", "moveCost": 1.15, "cover": 0.45, "supplyFactor": 1.2, "passableLand": true, "passableSea": false, "color": "#7a7466", "buildable": true }
+]

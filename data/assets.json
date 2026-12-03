@@ -1,0 +1,1951 @@
+[
+ {
+  "id": "unit.infantry",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.mech_infantry",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.mbt",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.ifv",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.apc",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.spg",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.mlrs",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.recon",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.engineer",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#8a9a6b",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.sam_sr",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "hex",
+   "color": "#c2a35e",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.sam_mr",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "hex",
+   "color": "#c2a35e",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.sam_lr",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "hex",
+   "color": "#c2a35e",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.fighter",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.multirole",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.interceptor",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.bomber",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.attack_aircraft",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.transport_air",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.recon_air",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.awacs",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.helicopter_attack",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#7fb2d9",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.destroyer",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "diamond",
+   "color": "#4a86a8",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.frigate",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "diamond",
+   "color": "#4a86a8",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.corvette",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "diamond",
+   "color": "#4a86a8",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.submarine",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "diamond",
+   "color": "#4a86a8",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.carrier",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "diamond",
+   "color": "#4a86a8",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.amphib",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "diamond",
+   "color": "#4a86a8",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "unit.supply_ship",
+  "type": "sprite",
+  "path": null,
+  "width": 64,
+  "height": 64,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "diamond",
+   "color": "#4a86a8",
+   "accent": "#1b1f24"
+  },
+  "notes": "Unit sprite. Required contract: top-down orthographic, north-up, pivot centred, 128x128 source recommended."
+ },
+ {
+  "id": "building.hq",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.residential",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.industrial_plant",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.refinery",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.power_plant",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.ammo_plant",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.barracks",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.vehicle_factory",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.aircraft_factory",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.shipyard",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.airbase",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.naval_base",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.logistics_depot",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.radar_station",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.sam_site",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.research_lab",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "building.command_center",
+  "type": "sprite",
+  "path": null,
+  "width": 96,
+  "height": 96,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.65
+  },
+  "fallback": {
+   "shape": "rect",
+   "color": "#9a8c74",
+   "accent": "#4c4437"
+  },
+  "notes": "Building sprite. Top-down, north-up, footprint anchored at pivot."
+ },
+ {
+  "id": "flag.usa",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#3f6fb5",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "flag.uk",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#8b4fa8",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "flag.russia",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#b34b4b",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "flag.china",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#c8952f",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "flag.india",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#d4782e",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "flag.brazil",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#4f9c63",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "flag.australia",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#3e8f9c",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "flag.egypt",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#b6a13f",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "flag.nigeria",
+  "type": "icon",
+  "path": null,
+  "width": 64,
+  "height": 40,
+  "fallback": {
+   "shape": "rect",
+   "color": "#4a8f57",
+   "accent": "#ffffff"
+  },
+  "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+ },
+ {
+  "id": "icon.resource.money",
+  "type": "icon",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#d8c27a",
+   "accent": "#5a4a22"
+  },
+  "notes": "Resource icon, monochrome-friendly, 32x32 or 64x64."
+ },
+ {
+  "id": "icon.resource.fuel",
+  "type": "icon",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#d8c27a",
+   "accent": "#5a4a22"
+  },
+  "notes": "Resource icon, monochrome-friendly, 32x32 or 64x64."
+ },
+ {
+  "id": "icon.resource.ammunition",
+  "type": "icon",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#d8c27a",
+   "accent": "#5a4a22"
+  },
+  "notes": "Resource icon, monochrome-friendly, 32x32 or 64x64."
+ },
+ {
+  "id": "icon.resource.industry",
+  "type": "icon",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#d8c27a",
+   "accent": "#5a4a22"
+  },
+  "notes": "Resource icon, monochrome-friendly, 32x32 or 64x64."
+ },
+ {
+  "id": "icon.resource.manpower",
+  "type": "icon",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#d8c27a",
+   "accent": "#5a4a22"
+  },
+  "notes": "Resource icon, monochrome-friendly, 32x32 or 64x64."
+ },
+ {
+  "id": "icon.resource.energy",
+  "type": "icon",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#d8c27a",
+   "accent": "#5a4a22"
+  },
+  "notes": "Resource icon, monochrome-friendly, 32x32 or 64x64."
+ },
+ {
+  "id": "icon.resource.materials",
+  "type": "icon",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#d8c27a",
+   "accent": "#5a4a22"
+  },
+  "notes": "Resource icon, monochrome-friendly, 32x32 or 64x64."
+ },
+ {
+  "id": "icon.resource.rareEarth",
+  "type": "icon",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#d8c27a",
+   "accent": "#5a4a22"
+  },
+  "notes": "Resource icon, monochrome-friendly, 32x32 or 64x64."
+ },
+ {
+  "id": "terrain.ocean",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#123a56",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "terrain.coast",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#1c5570",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "terrain.plains",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#6f7d4a",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "terrain.forest",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#3f5d38",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "terrain.desert",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#b09a63",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "terrain.mountain",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#6b6459",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "terrain.tundra",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#8b9490",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "terrain.swamp",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#4a5b45",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "terrain.urban",
+  "type": "tileset",
+  "path": null,
+  "width": 256,
+  "height": 256,
+  "fallback": {
+   "shape": "rect",
+   "color": "#7a7466",
+   "accent": "#000000"
+  },
+  "notes": "Seamless terrain tile for grid rendering. 256x256 per tile recommended."
+ },
+ {
+  "id": "asset.vfx.explosion.small",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#ffb347",
+   "accent": "#ff5e3a"
+  },
+  "notes": "VFX sprite sheet, 600ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.explosion.medium",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#ff9b3d",
+   "accent": "#ff3d2e"
+  },
+  "notes": "VFX sprite sheet, 900ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.explosion.large",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#ffd27a",
+   "accent": "#d92f1f"
+  },
+  "notes": "VFX sprite sheet, 1400ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.smoke.plume",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#8a8a84",
+   "accent": "#4a4a46"
+  },
+  "notes": "VFX sprite sheet, 2600ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.fire",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "triangle",
+   "color": "#ff7a2a",
+   "accent": "#ffd166"
+  },
+  "notes": "VFX sprite sheet, 1800ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.muzzle.small",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#ffe08a",
+   "accent": "#ffbc42"
+  },
+  "notes": "VFX sprite sheet, 120ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.muzzle.large",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#fff2b8",
+   "accent": "#ff9d2e"
+  },
+  "notes": "VFX sprite sheet, 200ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.missile.trail",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#e6e6e6",
+   "accent": "#ffb347"
+  },
+  "notes": "VFX sprite sheet, 1600ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.aircraft.trail",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#dcdcdc",
+   "accent": "#b9c6d2"
+  },
+  "notes": "VFX sprite sheet, 2200ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.water.impact",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#bfe4f5",
+   "accent": "#5aa9cf"
+  },
+  "notes": "VFX sprite sheet, 1000ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.dust",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#cdbb96",
+   "accent": "#a48f68"
+  },
+  "notes": "VFX sprite sheet, 1200ms, additive blending."
+ },
+ {
+  "id": "asset.vfx.ui.pulse",
+  "type": "vfx",
+  "path": null,
+  "width": 128,
+  "height": 128,
+  "pivot": {
+   "x": 0.5,
+   "y": 0.5
+  },
+  "fallback": {
+   "shape": "circle",
+   "color": "#7fd1ff",
+   "accent": "#2b8fc4"
+  },
+  "notes": "VFX sprite sheet, 400ms, additive blending."
+ },
+ {
+  "id": "asset.audio.weapon.cannon",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.weapon.autocannon",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.weapon.mg",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.weapon.missile",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.weapon.artillery",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.weapon.rocket",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.weapon.torpedo",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.weapon.bomb",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.weapon.ciws",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.aircraft",
+  "type": "sound",
+  "path": null,
+  "loop": true,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.vehicle",
+  "type": "sound",
+  "path": null,
+  "loop": true,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.infantry",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.naval",
+  "type": "sound",
+  "path": null,
+  "loop": true,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.ui.click",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.ui.confirm",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.ui.error",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.ui.alarm",
+  "type": "sound",
+  "path": null,
+  "loop": false,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.music.menu",
+  "type": "music",
+  "path": null,
+  "loop": true,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Music track, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.music.strategic",
+  "type": "music",
+  "path": null,
+  "loop": true,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Music track, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.ambient.wind",
+  "type": "sound",
+  "path": null,
+  "loop": true,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "asset.audio.ambient.ocean",
+  "type": "sound",
+  "path": null,
+  "loop": true,
+  "fallback": {
+   "shape": "circle",
+   "color": "#6d7fa3",
+   "accent": "#2b3550"
+  },
+  "notes": "Sound effect, ogg/mp3."
+ },
+ {
+  "id": "icon.ui.play",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.pause",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.speed",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.menu",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.close",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.save",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.load",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.settings",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.zoomIn",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.zoomOut",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.move",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.attack",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.capture",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.produce",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.research",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.diplomacy",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.logistics",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.intel",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.economy",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.warning",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.unit",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.building",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.city",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.region",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.ui.globe",
+  "type": "ui",
+  "path": null,
+  "width": 32,
+  "height": 32,
+  "fallback": {
+   "shape": "circle",
+   "color": "#cfd6e4",
+   "accent": "#3a4353"
+  },
+  "notes": "UI glyph, 32x32 vector-friendly."
+ },
+ {
+  "id": "icon.stat.income",
+  "type": "ui",
+  "path": null,
+  "width": 24,
+  "height": 24,
+  "fallback": {
+   "shape": "diamond",
+   "color": "#d8c27a",
+   "accent": "#4a3f20"
+  },
+  "notes": "Statistic glyph for panels."
+ },
+ {
+  "id": "icon.stat.expense",
+  "type": "ui",
+  "path": null,
+  "width": 24,
+  "height": 24,
+  "fallback": {
+   "shape": "diamond",
+   "color": "#d8c27a",
+   "accent": "#4a3f20"
+  },
+  "notes": "Statistic glyph for panels."
+ },
+ {
+  "id": "icon.stat.supply",
+  "type": "ui",
+  "path": null,
+  "width": 24,
+  "height": 24,
+  "fallback": {
+   "shape": "diamond",
+   "color": "#d8c27a",
+   "accent": "#4a3f20"
+  },
+  "notes": "Statistic glyph for panels."
+ },
+ {
+  "id": "icon.stat.readiness",
+  "type": "ui",
+  "path": null,
+  "width": 24,
+  "height": 24,
+  "fallback": {
+   "shape": "diamond",
+   "color": "#d8c27a",
+   "accent": "#4a3f20"
+  },
+  "notes": "Statistic glyph for panels."
+ },
+ {
+  "id": "icon.stat.morale",
+  "type": "ui",
+  "path": null,
+  "width": 24,
+  "height": 24,
+  "fallback": {
+   "shape": "diamond",
+   "color": "#d8c27a",
+   "accent": "#4a3f20"
+  },
+  "notes": "Statistic glyph for panels."
+ }
+]

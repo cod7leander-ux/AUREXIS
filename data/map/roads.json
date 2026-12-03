@@ -1,0 +1,205 @@
+{
+ "version": 1,
+ "links": [
+  {
+   "a": "city.washington",
+   "b": "city.new_york",
+   "type": "road"
+  },
+  {
+   "a": "city.washington",
+   "b": "city.chicago",
+   "type": "road"
+  },
+  {
+   "a": "city.washington",
+   "b": "city.houston",
+   "type": "rail"
+  },
+  {
+   "a": "city.washington",
+   "b": "city.atlanta",
+   "type": "road"
+  },
+  {
+   "a": "city.chicago",
+   "b": "city.atlanta",
+   "type": "road"
+  },
+  {
+   "a": "city.los_angeles",
+   "b": "city.denver",
+   "type": "road"
+  },
+  {
+   "a": "city.houston",
+   "b": "city.atlanta",
+   "type": "road"
+  },
+  {
+   "a": "city.seattle",
+   "b": "city.los_angeles",
+   "type": "rail"
+  },
+  {
+   "a": "city.london",
+   "b": "city.manchester",
+   "type": "road"
+  },
+  {
+   "a": "city.london",
+   "b": "city.glasgow",
+   "type": "road"
+  },
+  {
+   "a": "city.glasgow",
+   "b": "city.manchester",
+   "type": "road"
+  },
+  {
+   "a": "city.moscow",
+   "b": "city.st_petersburg",
+   "type": "road"
+  },
+  {
+   "a": "city.moscow",
+   "b": "city.yekaterinburg",
+   "type": "rail"
+  },
+  {
+   "a": "city.yekaterinburg",
+   "b": "city.novosibirsk",
+   "type": "rail"
+  },
+  {
+   "a": "city.beijing",
+   "b": "city.shanghai",
+   "type": "road"
+  },
+  {
+   "a": "city.beijing",
+   "b": "city.guangzhou",
+   "type": "rail"
+  },
+  {
+   "a": "city.beijing",
+   "b": "city.chengdu",
+   "type": "rail"
+  },
+  {
+   "a": "city.beijing",
+   "b": "city.wuhan",
+   "type": "road"
+  },
+  {
+   "a": "city.shanghai",
+   "b": "city.wuhan",
+   "type": "road"
+  },
+  {
+   "a": "city.guangzhou",
+   "b": "city.wuhan",
+   "type": "road"
+  },
+  {
+   "a": "city.chengdu",
+   "b": "city.wuhan",
+   "type": "road"
+  },
+  {
+   "a": "city.new_delhi",
+   "b": "city.mumbai",
+   "type": "road"
+  },
+  {
+   "a": "city.new_delhi",
+   "b": "city.chennai",
+   "type": "rail"
+  },
+  {
+   "a": "city.new_delhi",
+   "b": "city.kolkata",
+   "type": "rail"
+  },
+  {
+   "a": "city.new_delhi",
+   "b": "city.bengaluru",
+   "type": "rail"
+  },
+  {
+   "a": "city.mumbai",
+   "b": "city.bengaluru",
+   "type": "road"
+  },
+  {
+   "a": "city.chennai",
+   "b": "city.bengaluru",
+   "type": "road"
+  },
+  {
+   "a": "city.brasilia",
+   "b": "city.sao_paulo",
+   "type": "road"
+  },
+  {
+   "a": "city.brasilia",
+   "b": "city.rio",
+   "type": "road"
+  },
+  {
+   "a": "city.brasilia",
+   "b": "city.recife",
+   "type": "rail"
+  },
+  {
+   "a": "city.brasilia",
+   "b": "city.manaus",
+   "type": "rail"
+  },
+  {
+   "a": "city.sao_paulo",
+   "b": "city.rio",
+   "type": "road"
+  },
+  {
+   "a": "city.canberra",
+   "b": "city.sydney",
+   "type": "road"
+  },
+  {
+   "a": "city.canberra",
+   "b": "city.melbourne",
+   "type": "road"
+  },
+  {
+   "a": "city.canberra",
+   "b": "city.brisbane",
+   "type": "road"
+  },
+  {
+   "a": "city.brisbane",
+   "b": "city.sydney",
+   "type": "road"
+  },
+  {
+   "a": "city.cairo",
+   "b": "city.alexandria",
+   "type": "road"
+  },
+  {
+   "a": "city.cairo",
+   "b": "city.aswan",
+   "type": "road"
+  },
+  {
+   "a": "city.abuja",
+   "b": "city.lagos",
+   "type": "road"
+  },
+  {
+   "a": "city.abuja",
+   "b": "city.kano",
+   "type": "road"
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+[
+  {
+    "id": "tech.logistics_doctrine", "nameKey": "tech.logisticsDoctrine",
+    "descriptionKey": "tech.logisticsDoctrine.desc", "category": "logistics",
+    "cost": { "money": 2500, "industry": 60 }, "timeHours": 72, "prerequisites": [],
+    "unlocksUnits": [], "unlocksBuildings": [], "effects": { "logistics": 0.15 }, "aiWeight": 1.4
+  },
+  {
+    "id": "tech.fuel_efficiency", "nameKey": "tech.fuelEfficiency",
+    "descriptionKey": "tech.fuelEfficiency.desc", "category": "logistics",
+    "cost": { "money": 3200, "industry": 90, "materials": 40 }, "timeHours": 84,
+    "prerequisites": ["tech.logistics_doctrine"], "unlocksUnits": [], "unlocksBuildings": [],
+    "effects": { "logistics": 0.2 }, "aiWeight": 1.1
+  },
+  {
+    "id": "tech.composite_armor", "nameKey": "tech.compositeArmor",
+    "descriptionKey": "tech.compositeArmor.desc", "category": "military",
+    "cost": { "money": 3500, "industry": 120, "materials": 60 }, "timeHours": 96, "prerequisites": [],
+    "unlocksUnits": [], "unlocksBuildings": [], "effects": { "groundCombat": 0.12 }, "aiWeight": 1.3
+  },
+  {
+    "id": "tech.armored_warfare", "nameKey": "tech.armoredWarfare",
+    "descriptionKey": "tech.armoredWarfare.desc", "category": "military",
+    "cost": { "money": 4200, "industry": 160, "materials": 80 }, "timeHours": 110,
+    "prerequisites": ["tech.composite_armor"], "unlocksUnits": [], "unlocksBuildings": [],
+    "effects": { "groundCombat": 0.15, "combat": 0.05 }, "aiWeight": 1.3
+  },
+  {
+    "id": "tech.precision_munitions", "nameKey": "tech.precisionMunitions",
+    "descriptionKey": "tech.precisionMunitions.desc", "category": "military",
+    "cost": { "money": 5200, "industry": 220, "materials": 120, "rareEarth": 25 }, "timeHours": 130,
+    "prerequisites": [], "unlocksUnits": ["unit.mlrs", "unit.multirole"], "unlocksBuildings": [],
+    "effects": { "combat": 0.12 }, "aiWeight": 1.6
+  },
+  {
+    "id": "tech.air_superiority", "nameKey": "tech.airSuperiority",
+    "descriptionKey": "tech.airSuperiority.desc", "category": "military",
+    "cost": { "money": 6000, "industry": 260, "materials": 140, "rareEarth": 40 }, "timeHours": 150,
+    "prerequisites": [], "unlocksUnits": ["unit.awacs"], "unlocksBuildings": [],
+    "effects": { "airCombat": 0.15 }, "aiWeight": 1.5
+  },
+  {
+    "id": "tech.air_defense_network", "nameKey": "tech.airDefenseNetwork",
+    "descriptionKey": "tech.airDefenseNetwork.desc", "category": "military",
+    "cost": { "money": 4800, "industry": 200, "materials": 100, "rareEarth": 30 }, "timeHours": 120,
+    "prerequisites": ["tech.advanced_radar"], "unlocksUnits": ["unit.sam_lr"],
+    "unlocksBuildings": ["building.sam_site"], "effects": { "detection": 0.1, "combat": 0.04 }, "aiWeight": 1.3
+  },
+  {
+    "id": "tech.advanced_radar", "nameKey": "tech.advancedRadar",
+    "descriptionKey": "tech.advancedRadar.desc", "category": "intelligence",
+    "cost": { "money": 3000, "industry": 140, "materials": 90, "rareEarth": 20 }, "timeHours": 80,
+    "prerequisites": [], "unlocksUnits": [], "unlocksBuildings": [], "effects": { "detection": 0.2 }, "aiWeight": 1.2
+  },
+  {
+    "id": "tech.encryption", "nameKey": "tech.encryption",
+    "descriptionKey": "tech.encryption.desc", "category": "intelligence",
+    "cost": { "money": 2600, "industry": 100 }, "timeHours": 70, "prerequisites": [],
+    "unlocksUnits": [], "unlocksBuildings": [], "effects": { "detection": 0.1, "research": 0.05 }, "aiWeight": 1.0
+  },
+  {
+    "id": "tech.industrial_automation", "nameKey": "tech.industrialAutomation",
+    "descriptionKey": "tech.industrialAutomation.desc", "category": "industry",
+    "cost": { "money": 3800, "industry": 200, "materials": 160 }, "timeHours": 100, "prerequisites": [],
+    "unlocksUnits": [], "unlocksBuildings": [], "effects": { "production": 0.15, "economy": 0.1 }, "aiWeight": 1.5
+  },
+  {
+    "id": "tech.modular_production", "nameKey": "tech.modularProduction",
+    "descriptionKey": "tech.modularProduction.desc", "category": "industry",
+    "cost": { "money": 4400, "industry": 240, "materials": 180 }, "timeHours": 110,
+    "prerequisites": ["tech.industrial_automation"], "unlocksUnits": [], "unlocksBuildings": [],
+    "effects": { "production": 0.12, "economy": 0.05 }, "aiWeight": 1.4
+  },
+  {
+    "id": "tech.digital_command", "nameKey": "tech.digitalCommand",
+    "descriptionKey": "tech.digitalCommand.desc", "category": "military",
+    "cost": { "money": 5400, "industry": 230, "materials": 120, "rareEarth": 35 }, "timeHours": 135,
+    "prerequisites": [], "unlocksUnits": [], "unlocksBuildings": [], "effects": { "combat": 0.1, "detection": 0.1 }, "aiWeight": 1.4
+  },
+  {
+    "id": "tech.missile_defense", "nameKey": "tech.missileDefense",
+    "descriptionKey": "tech.missileDefense.desc", "category": "military",
+    "cost": { "money": 5600, "industry": 250, "materials": 150, "rareEarth": 45 }, "timeHours": 140,
+    "prerequisites": ["tech.air_defense_network"], "unlocksUnits": [], "unlocksBuildings": [],
+    "effects": { "combat": 0.06, "detection": 0.12 }, "aiWeight": 1.2
+  },
+  {
+    "id": "tech.naval_modernization", "nameKey": "tech.navalModernization",
+    "descriptionKey": "tech.navalModernization.desc", "category": "military",
+    "cost": { "money": 6200, "industry": 280, "materials": 180, "rareEarth": 40 }, "timeHours": 150,
+    "prerequisites": [], "unlocksUnits": ["unit.carrier"], "unlocksBuildings": [],
+    "effects": { "navalCombat": 0.15 }, "aiWeight": 1.1
+  }
+]

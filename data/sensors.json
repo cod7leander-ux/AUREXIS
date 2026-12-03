@@ -1,0 +1,12 @@
+[
+  { "id": "sensor.radar.long", "nameKey": "sensor.radarLong", "type": "radar", "rangeKm": 360, "detect": { "land": 0.15, "air": 0.95, "sea": 0.35 } },
+  { "id": "sensor.radar.medium", "nameKey": "sensor.radarMedium", "type": "radar", "rangeKm": 190, "detect": { "land": 0.25, "air": 0.85, "sea": 0.45 } },
+  { "id": "sensor.radar.short", "nameKey": "sensor.radarShort", "type": "radar", "rangeKm": 75, "detect": { "land": 0.2, "air": 0.7, "sea": 0.35 } },
+  { "id": "sensor.visual", "nameKey": "sensor.visual", "type": "visual", "rangeKm": 18, "detect": { "land": 0.75, "air": 0.5, "sea": 0.7 } },
+  { "id": "sensor.ir", "nameKey": "sensor.ir", "type": "ir", "rangeKm": 45, "detect": { "land": 0.2, "air": 0.75, "sea": 0.3 }, "passive": true },
+  { "id": "sensor.sonar", "nameKey": "sensor.sonar", "type": "sonar", "rangeKm": 65, "detect": { "land": 0, "air": 0, "sea": 0.85 }, "passive": true },
+  { "id": "sensor.satellite", "nameKey": "sensor.satellite", "type": "satellite", "rangeKm": 420, "detect": { "land": 0.65, "air": 0.15, "sea": 0.6 }, "passive": true, "counterStealth": 0.3 },
+  { "id": "sensor.ew", "nameKey": "sensor.ew", "type": "ew", "rangeKm": 240, "detect": { "land": 0.35, "air": 0.55, "sea": 0.4 }, "passive": true },
+  { "id": "sensor.aircraft.radar", "nameKey": "sensor.aircraftRadar", "type": "radar", "rangeKm": 150, "detect": { "land": 0.3, "air": 0.9, "sea": 0.6 } },
+  { "id": "sensor.awacs", "nameKey": "sensor.awacs", "type": "radar", "rangeKm": 420, "detect": { "land": 0.55, "air": 0.95, "sea": 0.7 } }
+]

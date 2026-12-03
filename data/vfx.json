@@ -1,0 +1,14 @@
+[
+  { "id": "vfx.explosion.small", "nameKey": "vfx.explosionSmall", "durationMs": 600, "shape": "circle", "color": "#ffb347", "accent": "#ff5e3a" },
+  { "id": "vfx.explosion.medium", "nameKey": "vfx.explosionMedium", "durationMs": 900, "shape": "circle", "color": "#ff9b3d", "accent": "#ff3d2e" },
+  { "id": "vfx.explosion.large", "nameKey": "vfx.explosionLarge", "durationMs": 1400, "shape": "circle", "color": "#ffd27a", "accent": "#d92f1f" },
+  { "id": "vfx.smoke.plume", "nameKey": "vfx.smokePlume", "durationMs": 2600, "shape": "circle", "color": "#8a8a84", "accent": "#4a4a46" },
+  { "id": "vfx.fire", "nameKey": "vfx.fire", "durationMs": 1800, "shape": "triangle", "color": "#ff7a2a", "accent": "#ffd166" },
+  { "id": "vfx.muzzle.small", "nameKey": "vfx.muzzleSmall", "durationMs": 120, "shape": "circle", "color": "#ffe08a", "accent": "#ffbc42" },
+  { "id": "vfx.muzzle.large", "nameKey": "vfx.muzzleLarge", "durationMs": 200, "shape": "circle", "color": "#fff2b8", "accent": "#ff9d2e" },
+  { "id": "vfx.missile.trail", "nameKey": "vfx.missileTrail", "durationMs": 1600, "shape": "circle", "color": "#e6e6e6", "accent": "#ffb347" },
+  { "id": "vfx.aircraft.trail", "nameKey": "vfx.aircraftTrail", "durationMs": 2200, "shape": "circle", "color": "#dcdcdc", "accent": "#b9c6d2" },
+  { "id": "vfx.water.impact", "nameKey": "vfx.waterImpact", "durationMs": 1000, "shape": "circle", "color": "#bfe4f5", "accent": "#5aa9cf" },
+  { "id": "vfx.dust", "nameKey": "vfx.dust", "durationMs": 1200, "shape": "circle", "color": "#cdbb96", "accent": "#a48f68" },
+  { "id": "vfx.ui.pulse", "nameKey": "vfx.uiPulse", "durationMs": 400, "shape": "circle", "color": "#7fd1ff", "accent": "#2b8fc4" }
+]

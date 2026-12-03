@@ -1,0 +1,289 @@
+[
+  {
+    "id": "unit.infantry", "nameKey": "unit.infantry", "category": "ground", "domain": "land", "role": "infantry",
+    "cost": { "money": 300, "manpower": 1200, "ammunition": 30, "industry": 15 }, "buildTimeHours": 8,
+    "maintenance": 1.5, "hp": 110, "armor": 8, "speedKmh": 5, "operationalRangeKm": 500,
+    "fuelCapacity": 60, "ammoCapacity": 150, "supplyUse": 1, "sensorIds": ["sensor.visual"],
+    "weaponIds": ["weapon.mg.762", "weapon.atgm"], "requiresTechs": [], "producedBy": ["building.barracks"],
+    "stealth": 0.15, "visionKm": 16, "canCapture": true, "transportCapacity": 0,
+    "visualAssetId": "unit.infantry", "audioPrefix": "audio.infantry", "aiWeight": 1.0, "crew": 120,
+    "tags": ["infantry"]
+  },
+  {
+    "id": "unit.mech_infantry", "nameKey": "unit.mechInfantry", "category": "ground", "domain": "land", "role": "mechanized",
+    "cost": { "money": 700, "manpower": 900, "ammunition": 60, "industry": 40, "materials": 30 }, "buildTimeHours": 16,
+    "maintenance": 2.6, "hp": 190, "armor": 28, "speedKmh": 9, "operationalRangeKm": 550,
+    "fuelCapacity": 180, "ammoCapacity": 260, "supplyUse": 1.6, "sensorIds": ["sensor.visual"],
+    "weaponIds": ["weapon.autocannon.30", "weapon.atgm", "weapon.mg.762"], "requiresTechs": [],
+    "producedBy": ["building.barracks", "building.vehicle_factory"], "stealth": 0.08, "visionKm": 18,
+    "canCapture": true, "transportCapacity": 0, "visualAssetId": "unit.mech_infantry",
+    "audioPrefix": "audio.vehicle", "aiWeight": 1.2, "crew": 90, "tags": ["infantry", "armor"]
+  },
+  {
+    "id": "unit.mbt", "nameKey": "unit.mbt", "category": "ground", "domain": "land", "role": "mbt",
+    "cost": { "money": 4200, "manpower": 300, "ammunition": 90, "industry": 220, "materials": 180, "fuel": 90, "rareEarth": 15 },
+    "buildTimeHours": 40, "maintenance": 9, "hp": 520, "armor": 120, "speedKmh": 55,
+    "operationalRangeKm": 480, "fuelCapacity": 1200, "ammoCapacity": 400, "supplyUse": 3,
+    "sensorIds": ["sensor.visual", "sensor.ir"], "weaponIds": ["weapon.cannon.120", "weapon.mg.762"],
+    "requiresTechs": [], "producedBy": ["building.vehicle_factory"], "stealth": 0.05, "visionKm": 20,
+    "canCapture": true, "transportCapacity": 0, "visualAssetId": "unit.mbt", "audioPrefix": "audio.vehicle",
+    "aiWeight": 2.2, "crew": 4, "tags": ["armor"]
+  },
+  {
+    "id": "unit.ifv", "nameKey": "unit.ifv", "category": "ground", "domain": "land", "role": "ifv",
+    "cost": { "money": 2100, "manpower": 200, "ammunition": 60, "industry": 110, "materials": 90, "fuel": 40 },
+    "buildTimeHours": 26, "maintenance": 4.5, "hp": 300, "armor": 65, "speedKmh": 45,
+    "operationalRangeKm": 550, "fuelCapacity": 700, "ammoCapacity": 300, "supplyUse": 2,
+    "sensorIds": ["sensor.visual"], "weaponIds": ["weapon.autocannon.30", "weapon.atgm"],
+    "requiresTechs": [], "producedBy": ["building.vehicle_factory"], "stealth": 0.06, "visionKm": 18,
+    "canCapture": true, "transportCapacity": 0, "visualAssetId": "unit.ifv", "audioPrefix": "audio.vehicle",
+    "aiWeight": 1.8, "crew": 3, "tags": ["armor"]
+  },
+  {
+    "id": "unit.apc", "nameKey": "unit.apc", "category": "ground", "domain": "land", "role": "apc",
+    "cost": { "money": 1200, "manpower": 150, "ammunition": 30, "industry": 70, "materials": 60, "fuel": 25 },
+    "buildTimeHours": 18, "maintenance": 2.8, "hp": 260, "armor": 45, "speedKmh": 60,
+    "operationalRangeKm": 600, "fuelCapacity": 600, "ammoCapacity": 200, "supplyUse": 1.5,
+    "sensorIds": ["sensor.visual"], "weaponIds": ["weapon.mg.762"], "requiresTechs": [],
+    "producedBy": ["building.vehicle_factory"], "stealth": 0.06, "visionKm": 16,
+    "canCapture": true, "transportCapacity": 12, "visualAssetId": "unit.apc", "audioPrefix": "audio.vehicle",
+    "aiWeight": 1.1, "crew": 3, "tags": ["transport"]
+  },
+  {
+    "id": "unit.spg", "nameKey": "unit.spg", "category": "ground", "domain": "land", "role": "spg",
+    "cost": { "money": 3600, "manpower": 220, "ammunition": 120, "industry": 200, "materials": 150, "fuel": 70 },
+    "buildTimeHours": 36, "maintenance": 7.5, "hp": 330, "armor": 40, "speedKmh": 40,
+    "operationalRangeKm": 450, "fuelCapacity": 900, "ammoCapacity": 250, "supplyUse": 2.5,
+    "sensorIds": ["sensor.visual"], "weaponIds": ["weapon.artillery.155", "weapon.mg.762"],
+    "requiresTechs": [], "producedBy": ["building.vehicle_factory"], "stealth": 0.04, "visionKm": 18,
+    "canCapture": false, "transportCapacity": 0, "visualAssetId": "unit.spg", "audioPrefix": "audio.vehicle",
+    "aiWeight": 1.6, "crew": 5, "tags": ["artillery"]
+  },
+  {
+    "id": "unit.mlrs", "nameKey": "unit.mlrs", "category": "ground", "domain": "land", "role": "mlrs",
+    "cost": { "money": 4800, "manpower": 240, "ammunition": 180, "industry": 260, "materials": 200, "fuel": 100, "rareEarth": 20 },
+    "buildTimeHours": 44, "maintenance": 9.5, "hp": 320, "armor": 35, "speedKmh": 45,
+    "operationalRangeKm": 480, "fuelCapacity": 1000, "ammoCapacity": 240, "supplyUse": 3,
+    "sensorIds": ["sensor.visual"], "weaponIds": ["weapon.mlrs.300", "weapon.mg.762"],
+    "requiresTechs": ["tech.precision_munitions"], "producedBy": ["building.vehicle_factory"],
+    "stealth": 0.04, "visionKm": 18, "canCapture": false, "transportCapacity": 0,
+    "visualAssetId": "unit.mlrs", "audioPrefix": "audio.vehicle", "aiWeight": 1.5, "crew": 4, "tags": ["artillery"]
+  },
+  {
+    "id": "unit.recon", "nameKey": "unit.recon", "category": "ground", "domain": "land", "role": "recon",
+    "cost": { "money": 900, "manpower": 120, "ammunition": 20, "industry": 50, "materials": 30, "fuel": 25 },
+    "buildTimeHours": 14, "maintenance": 2.2, "hp": 150, "armor": 20, "speedKmh": 90,
+    "operationalRangeKm": 700, "fuelCapacity": 500, "ammoCapacity": 80, "supplyUse": 1.2,
+    "sensorIds": ["sensor.visual", "sensor.ir"], "weaponIds": ["weapon.mg.762"], "requiresTechs": [],
+    "producedBy": ["building.vehicle_factory"], "stealth": 0.25, "visionKm": 32,
+    "canCapture": true, "transportCapacity": 0, "visualAssetId": "unit.recon", "audioPrefix": "audio.vehicle",
+    "aiWeight": 1.0, "crew": 4, "tags": ["recon"]
+  },
+  {
+    "id": "unit.engineer", "nameKey": "unit.engineer", "category": "ground", "domain": "land", "role": "engineer",
+    "cost": { "money": 800, "manpower": 160, "industry": 60, "materials": 70 }, "buildTimeHours": 16,
+    "maintenance": 2.0, "hp": 180, "armor": 25, "speedKmh": 35, "operationalRangeKm": 420,
+    "fuelCapacity": 400, "ammoCapacity": 60, "supplyUse": 1.3, "sensorIds": ["sensor.visual"],
+    "weaponIds": ["weapon.mg.762"], "requiresTechs": [], "producedBy": ["building.vehicle_factory"],
+    "stealth": 0.05, "visionKm": 16, "canCapture": true, "transportCapacity": 0,
+    "visualAssetId": "unit.engineer", "audioPrefix": "audio.vehicle", "aiWeight": 0.8, "crew": 8, "tags": ["support"]
+  },
+  {
+    "id": "unit.sam_sr", "nameKey": "unit.samSR", "category": "airDefense", "domain": "land", "role": "samShort",
+    "cost": { "money": 1500, "manpower": 100, "ammunition": 40, "industry": 90, "materials": 60, "rareEarth": 10 },
+    "buildTimeHours": 20, "maintenance": 4, "hp": 170, "armor": 22, "speedKmh": 50,
+    "operationalRangeKm": 420, "fuelCapacity": 400, "ammoCapacity": 120, "supplyUse": 1.4,
+    "sensorIds": ["sensor.radar.short"], "weaponIds": ["weapon.sam.short"], "requiresTechs": [],
+    "producedBy": ["building.vehicle_factory"], "stealth": 0.1, "visionKm": 75,
+    "canCapture": false, "transportCapacity": 0, "visualAssetId": "unit.sam_sr",
+    "audioPrefix": "audio.vehicle", "aiWeight": 1.3, "crew": 4, "tags": ["airDefense"]
+  },
+  {
+    "id": "unit.sam_mr", "nameKey": "unit.samMR", "category": "airDefense", "domain": "land", "role": "samMedium",
+    "cost": { "money": 3200, "manpower": 140, "ammunition": 60, "industry": 160, "materials": 120, "rareEarth": 25 },
+    "buildTimeHours": 30, "maintenance": 6.5, "hp": 220, "armor": 28, "speedKmh": 40,
+    "operationalRangeKm": 400, "fuelCapacity": 500, "ammoCapacity": 140, "supplyUse": 1.8,
+    "sensorIds": ["sensor.radar.medium"], "weaponIds": ["weapon.sam.medium"], "requiresTechs": [],
+    "producedBy": ["building.vehicle_factory"], "stealth": 0.05, "visionKm": 120,
+    "canCapture": false, "transportCapacity": 0, "visualAssetId": "unit.sam_mr",
+    "audioPrefix": "audio.vehicle", "aiWeight": 1.5, "crew": 6, "tags": ["airDefense"]
+  },
+  {
+    "id": "unit.sam_lr", "nameKey": "unit.samLR", "category": "airDefense", "domain": "land", "role": "samLong",
+    "cost": { "money": 6500, "manpower": 200, "ammunition": 100, "industry": 320, "materials": 240, "rareEarth": 45 },
+    "buildTimeHours": 48, "maintenance": 11, "hp": 260, "armor": 32, "speedKmh": 30,
+    "operationalRangeKm": 380, "fuelCapacity": 600, "ammoCapacity": 160, "supplyUse": 2.4,
+    "sensorIds": ["sensor.radar.long"], "weaponIds": ["weapon.sam.long", "weapon.ciws"],
+    "requiresTechs": ["tech.air_defense_network"], "producedBy": ["building.vehicle_factory"],
+    "stealth": 0.05, "visionKm": 200, "canCapture": false, "transportCapacity": 0,
+    "visualAssetId": "unit.sam_lr", "audioPrefix": "audio.vehicle", "aiWeight": 1.7, "crew": 8, "tags": ["airDefense"]
+  },
+
+  {
+    "id": "unit.fighter", "nameKey": "unit.fighter", "category": "air", "domain": "air", "role": "fighter",
+    "cost": { "money": 6500, "manpower": 60, "ammunition": 60, "industry": 420, "materials": 260, "fuel": 140, "rareEarth": 60 },
+    "buildTimeHours": 60, "maintenance": 16, "hp": 220, "armor": 15, "speedKmh": 1800,
+    "operationalRangeKm": 1200, "fuelCapacity": 3000, "ammoCapacity": 200, "supplyUse": 4,
+    "sensorIds": ["sensor.aircraft.radar"], "weaponIds": ["weapon.aam.short", "weapon.aam.medium"],
+    "requiresTechs": [], "producedBy": ["building.aircraft_factory"], "stealth": 0.1, "visionKm": 150,
+    "canCapture": false, "transportCapacity": 0, "altitude": 12000, "visualAssetId": "unit.fighter",
+    "audioPrefix": "audio.aircraft", "aiWeight": 2.0, "crew": 1, "tags": ["airSuperiority"]
+  },
+  {
+    "id": "unit.multirole", "nameKey": "unit.multirole", "category": "air", "domain": "air", "role": "multirole",
+    "cost": { "money": 7800, "manpower": 60, "ammunition": 90, "industry": 480, "materials": 300, "fuel": 160, "rareEarth": 70 },
+    "buildTimeHours": 66, "maintenance": 19, "hp": 240, "armor": 18, "speedKmh": 1600,
+    "operationalRangeKm": 1100, "fuelCapacity": 3400, "ammoCapacity": 260, "supplyUse": 4.5,
+    "sensorIds": ["sensor.aircraft.radar"], "weaponIds": ["weapon.aam.medium", "weapon.bomb.guided"],
+    "requiresTechs": ["tech.precision_munitions"], "producedBy": ["building.aircraft_factory"],
+    "stealth": 0.12, "visionKm": 150, "canCapture": false, "transportCapacity": 0, "altitude": 11000,
+    "visualAssetId": "unit.multirole", "audioPrefix": "audio.aircraft", "aiWeight": 2.2, "crew": 1,
+    "tags": ["strike", "airSuperiority"]
+  },
+  {
+    "id": "unit.interceptor", "nameKey": "unit.interceptor", "category": "air", "domain": "air", "role": "interceptor",
+    "cost": { "money": 5900, "manpower": 50, "ammunition": 50, "industry": 380, "materials": 230, "fuel": 130, "rareEarth": 55 },
+    "buildTimeHours": 54, "maintenance": 14, "hp": 200, "armor": 12, "speedKmh": 2400,
+    "operationalRangeKm": 900, "fuelCapacity": 2800, "ammoCapacity": 160, "supplyUse": 4,
+    "sensorIds": ["sensor.aircraft.radar"], "weaponIds": ["weapon.aam.medium"], "requiresTechs": [],
+    "producedBy": ["building.aircraft_factory"], "stealth": 0.08, "visionKm": 140,
+    "canCapture": false, "transportCapacity": 0, "altitude": 15000, "visualAssetId": "unit.interceptor",
+    "audioPrefix": "audio.aircraft", "aiWeight": 1.3, "crew": 1, "tags": ["interceptor"]
+  },
+  {
+    "id": "unit.bomber", "nameKey": "unit.bomber", "category": "air", "domain": "air", "role": "bomber",
+    "cost": { "money": 12000, "manpower": 80, "ammunition": 160, "industry": 700, "materials": 520, "fuel": 300, "rareEarth": 90 },
+    "buildTimeHours": 96, "maintenance": 28, "hp": 420, "armor": 30, "speedKmh": 900,
+    "operationalRangeKm": 3200, "fuelCapacity": 9000, "ammoCapacity": 320, "supplyUse": 7,
+    "sensorIds": ["sensor.aircraft.radar"], "weaponIds": ["weapon.bomb.guided"], "requiresTechs": [],
+    "producedBy": ["building.aircraft_factory"], "stealth": 0.04, "visionKm": 120,
+    "canCapture": false, "transportCapacity": 0, "altitude": 13000, "visualAssetId": "unit.bomber",
+    "audioPrefix": "audio.aircraft", "aiWeight": 1.4, "crew": 2, "tags": ["strike"]
+  },
+  {
+    "id": "unit.attack_aircraft", "nameKey": "unit.attackAircraft", "category": "air", "domain": "air", "role": "attack",
+    "cost": { "money": 4200, "manpower": 40, "ammunition": 70, "industry": 280, "materials": 180, "fuel": 90, "rareEarth": 30 },
+    "buildTimeHours": 48, "maintenance": 12, "hp": 190, "armor": 20, "speedKmh": 750,
+    "operationalRangeKm": 800, "fuelCapacity": 2000, "ammoCapacity": 220, "supplyUse": 3.2,
+    "sensorIds": ["sensor.aircraft.radar"], "weaponIds": ["weapon.rocketpod.80", "weapon.bomb.guided"],
+    "requiresTechs": [], "producedBy": ["building.aircraft_factory"], "stealth": 0.08, "visionKm": 90,
+    "canCapture": false, "transportCapacity": 0, "altitude": 6000, "visualAssetId": "unit.attack_aircraft",
+    "audioPrefix": "audio.aircraft", "aiWeight": 1.5, "crew": 1, "tags": ["closeSupport"]
+  },
+  {
+    "id": "unit.transport_air", "nameKey": "unit.transportAir", "category": "air", "domain": "air", "role": "transport",
+    "cost": { "money": 3800, "manpower": 50, "ammunition": 10, "industry": 200, "materials": 160, "fuel": 110 },
+    "buildTimeHours": 44, "maintenance": 10, "hp": 260, "armor": 10, "speedKmh": 800,
+    "operationalRangeKm": 2400, "fuelCapacity": 6000, "ammoCapacity": 20, "supplyUse": 3,
+    "sensorIds": ["sensor.visual"], "weaponIds": [], "requiresTechs": [],
+    "producedBy": ["building.aircraft_factory"], "stealth": 0.03, "visionKm": 60,
+    "canCapture": false, "transportCapacity": 40, "altitude": 9000, "visualAssetId": "unit.transport_air",
+    "audioPrefix": "audio.aircraft", "aiWeight": 0.6, "crew": 3, "tags": ["logistics"]
+  },
+  {
+    "id": "unit.recon_air", "nameKey": "unit.reconAir", "category": "air", "domain": "air", "role": "recon",
+    "cost": { "money": 3000, "manpower": 20, "ammunition": 5, "industry": 180, "materials": 120, "fuel": 80, "rareEarth": 35 },
+    "buildTimeHours": 30, "maintenance": 8, "hp": 150, "armor": 8, "speedKmh": 1100,
+    "operationalRangeKm": 2600, "fuelCapacity": 4000, "ammoCapacity": 20, "supplyUse": 2.4,
+    "sensorIds": ["sensor.radar.long", "sensor.ir"], "weaponIds": [], "requiresTechs": [],
+    "producedBy": ["building.aircraft_factory"], "stealth": 0.3, "visionKm": 220,
+    "canCapture": false, "transportCapacity": 0, "altitude": 16000, "visualAssetId": "unit.recon_air",
+    "audioPrefix": "audio.aircraft", "aiWeight": 0.9, "crew": 1, "tags": ["recon"]
+  },
+  {
+    "id": "unit.awacs", "nameKey": "unit.awacs", "category": "air", "domain": "air", "role": "awacs",
+    "cost": { "money": 9500, "manpower": 80, "ammunition": 5, "industry": 500, "materials": 380, "fuel": 220, "rareEarth": 80 },
+    "buildTimeHours": 84, "maintenance": 24, "hp": 300, "armor": 10, "speedKmh": 850,
+    "operationalRangeKm": 3000, "fuelCapacity": 8000, "ammoCapacity": 20, "supplyUse": 5,
+    "sensorIds": ["sensor.awacs"], "weaponIds": [], "requiresTechs": ["tech.air_superiority"],
+    "producedBy": ["building.aircraft_factory"], "stealth": 0.02, "visionKm": 300,
+    "canCapture": false, "transportCapacity": 0, "altitude": 10000, "visualAssetId": "unit.awacs",
+    "audioPrefix": "audio.aircraft", "aiWeight": 0.8, "crew": 12, "tags": ["support", "recon"]
+  },
+  {
+    "id": "unit.helicopter_attack", "nameKey": "unit.helicopterAttack", "category": "air", "domain": "air", "role": "helicopter",
+    "cost": { "money": 3400, "manpower": 40, "ammunition": 60, "industry": 220, "materials": 150, "fuel": 60, "rareEarth": 25 },
+    "buildTimeHours": 34, "maintenance": 9, "hp": 170, "armor": 18, "speedKmh": 280,
+    "operationalRangeKm": 600, "fuelCapacity": 1100, "ammoCapacity": 120, "supplyUse": 2,
+    "sensorIds": ["sensor.visual", "sensor.ir"], "weaponIds": ["weapon.rocketpod.80", "weapon.atgm", "weapon.mg.762"],
+    "requiresTechs": [], "producedBy": ["building.aircraft_factory"], "stealth": 0.12, "visionKm": 60,
+    "canCapture": false, "transportCapacity": 0, "altitude": 2000, "visualAssetId": "unit.helicopter_attack",
+    "audioPrefix": "audio.aircraft", "aiWeight": 1.4, "crew": 2, "tags": ["closeSupport", "recon"]
+  },
+
+  {
+    "id": "unit.destroyer", "nameKey": "unit.destroyer", "category": "naval", "domain": "sea", "role": "destroyer",
+    "cost": { "money": 22000, "manpower": 900, "ammunition": 300, "industry": 1200, "materials": 900, "fuel": 600, "rareEarth": 120 },
+    "buildTimeHours": 180, "maintenance": 55, "hp": 1200, "armor": 140, "speedKmh": 55,
+    "operationalRangeKm": 6000, "fuelCapacity": 12000, "ammoCapacity": 800, "supplyUse": 10,
+    "sensorIds": ["sensor.radar.long", "sensor.sonar"],
+    "weaponIds": ["weapon.ashm", "weapon.navalgun.127", "weapon.sam.medium", "weapon.ciws", "weapon.torpedo"],
+    "requiresTechs": [], "producedBy": ["building.shipyard"], "stealth": 0.06, "visionKm": 200,
+    "canCapture": false, "transportCapacity": 0, "visualAssetId": "unit.destroyer",
+    "audioPrefix": "audio.naval", "aiWeight": 2.0, "crew": 280, "tags": ["escort"]
+  },
+  {
+    "id": "unit.frigate", "nameKey": "unit.frigate", "category": "naval", "domain": "sea", "role": "frigate",
+    "cost": { "money": 14000, "manpower": 600, "ammunition": 220, "industry": 800, "materials": 620, "fuel": 420, "rareEarth": 80 },
+    "buildTimeHours": 140, "maintenance": 38, "hp": 900, "armor": 100, "speedKmh": 58,
+    "operationalRangeKm": 5500, "fuelCapacity": 9000, "ammoCapacity": 600, "supplyUse": 8,
+    "sensorIds": ["sensor.radar.medium", "sensor.sonar"],
+    "weaponIds": ["weapon.ashm", "weapon.navalgun.127", "weapon.sam.short", "weapon.ciws"],
+    "requiresTechs": [], "producedBy": ["building.shipyard"], "stealth": 0.08, "visionKm": 160,
+    "canCapture": false, "transportCapacity": 0, "visualAssetId": "unit.frigate",
+    "audioPrefix": "audio.naval", "aiWeight": 1.8, "crew": 190, "tags": ["escort"]
+  },
+  {
+    "id": "unit.corvette", "nameKey": "unit.corvette", "category": "naval", "domain": "sea", "role": "corvette",
+    "cost": { "money": 7000, "manpower": 300, "ammunition": 120, "industry": 420, "materials": 320, "fuel": 220, "rareEarth": 40 },
+    "buildTimeHours": 90, "maintenance": 20, "hp": 520, "armor": 60, "speedKmh": 65,
+    "operationalRangeKm": 4000, "fuelCapacity": 5000, "ammoCapacity": 350, "supplyUse": 5,
+    "sensorIds": ["sensor.radar.short", "sensor.sonar"],
+    "weaponIds": ["weapon.navalgun.127", "weapon.sam.short", "weapon.ciws"],
+    "requiresTechs": [], "producedBy": ["building.shipyard"], "stealth": 0.12, "visionKm": 120,
+    "canCapture": false, "transportCapacity": 0, "visualAssetId": "unit.corvette",
+    "audioPrefix": "audio.naval", "aiWeight": 1.4, "crew": 90, "tags": ["patrol"]
+  },
+  {
+    "id": "unit.submarine", "nameKey": "unit.submarine", "category": "naval", "domain": "sea", "role": "submarine",
+    "cost": { "money": 18000, "manpower": 260, "ammunition": 180, "industry": 950, "materials": 700, "fuel": 520, "rareEarth": 100 },
+    "buildTimeHours": 160, "maintenance": 44, "hp": 700, "armor": 80, "speedKmh": 45,
+    "operationalRangeKm": 8000, "fuelCapacity": 9000, "ammoCapacity": 320, "supplyUse": 6,
+    "sensorIds": ["sensor.sonar", "sensor.ew"], "weaponIds": ["weapon.torpedo", "weapon.ashm"],
+    "requiresTechs": [], "producedBy": ["building.shipyard"], "stealth": 0.65, "visionKm": 90,
+    "canCapture": false, "transportCapacity": 0, "visualAssetId": "unit.submarine",
+    "audioPrefix": "audio.naval", "aiWeight": 1.7, "crew": 65, "tags": ["submarine"]
+  },
+  {
+    "id": "unit.carrier", "nameKey": "unit.carrier", "category": "naval", "domain": "sea", "role": "carrier",
+    "cost": { "money": 60000, "manpower": 1800, "ammunition": 600, "industry": 3000, "materials": 2400, "fuel": 1800, "rareEarth": 380 },
+    "buildTimeHours": 480, "maintenance": 140, "hp": 3000, "armor": 180, "speedKmh": 50,
+    "operationalRangeKm": 12000, "fuelCapacity": 30000, "ammoCapacity": 1600, "supplyUse": 24,
+    "sensorIds": ["sensor.awacs", "sensor.sonar"],
+    "weaponIds": ["weapon.ciws", "weapon.sam.short"],
+    "requiresTechs": ["tech.naval_modernization"], "producedBy": ["building.shipyard"],
+    "stealth": 0.01, "visionKm": 260, "canCapture": false, "transportCapacity": 120,
+    "visualAssetId": "unit.carrier", "audioPrefix": "audio.naval", "aiWeight": 0.9, "crew": 3200,
+    "tags": ["carrier"]
+  },
+  {
+    "id": "unit.amphib", "nameKey": "unit.amphib", "category": "naval", "domain": "sea", "role": "amphibious",
+    "cost": { "money": 16000, "manpower": 700, "ammunition": 200, "industry": 800, "materials": 600, "fuel": 400, "rareEarth": 60 },
+    "buildTimeHours": 120, "maintenance": 34, "hp": 1000, "armor": 90, "speedKmh": 48,
+    "operationalRangeKm": 7000, "fuelCapacity": 10000, "ammoCapacity": 500, "supplyUse": 9,
+    "sensorIds": ["sensor.radar.medium"], "weaponIds": ["weapon.ciws"], "requiresTechs": [],
+    "producedBy": ["building.shipyard"], "stealth": 0.05, "visionKm": 120,
+    "canCapture": false, "transportCapacity": 80, "visualAssetId": "unit.amphib",
+    "audioPrefix": "audio.naval", "aiWeight": 1.0, "crew": 400, "tags": ["transport"]
+  },
+  {
+    "id": "unit.supply_ship", "nameKey": "unit.supplyShip", "category": "naval", "domain": "sea", "role": "supply",
+    "cost": { "money": 5000, "manpower": 160, "ammunition": 20, "industry": 260, "materials": 200, "fuel": 140, "rareEarth": 20 },
+    "buildTimeHours": 70, "maintenance": 14, "hp": 500, "armor": 30, "speedKmh": 42,
+    "operationalRangeKm": 6000, "fuelCapacity": 7000, "ammoCapacity": 100, "supplyUse": 4,
+    "sensorIds": ["sensor.visual"], "weaponIds": ["weapon.ciws"], "requiresTechs": [],
+    "producedBy": ["building.shipyard"], "stealth": 0.04, "visionKm": 80,
+    "canCapture": false, "transportCapacity": 120, "visualAssetId": "unit.supply_ship",
+    "audioPrefix": "audio.naval", "aiWeight": 0.7, "crew": 80, "tags": ["logistics"]
+  }
+]

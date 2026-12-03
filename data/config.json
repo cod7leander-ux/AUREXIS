@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "startDate": { "year": 2027, "month": 3, "day": 1 },
+  "playerCountryDefault": "country.usa",
+  "tuning": {
+    "taxBaseMultiplier": 0.085,
+    "supplyConsumptionMultiplier": 1.0,
+    "captureRatePerHour": 0.22,
+    "attritionRatePerHour": 0.02,
+    "repairRatePerDay": 0.35
+  }
+}

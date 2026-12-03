@@ -1,0 +1,82 @@
+[
+  {
+    "id": "event.oil_price_spike", "titleKey": "event.oilSpike.title", "bodyKey": "event.oilSpike.body",
+    "weight": 6, "cooldownDays": 120, "minDay": 5,
+    "effects": [
+      { "type": "resource", "target": "*", "resource": "fuel", "amount": -180 },
+      { "type": "notification", "target": "*", "textKey": "notify.oilSpike" }
+    ]
+  },
+  {
+    "id": "event.good_harvest", "titleKey": "event.goodHarvest.title", "bodyKey": "event.goodHarvest.body",
+    "weight": 7, "cooldownDays": 90, "minDay": 3,
+    "effects": [
+      { "type": "resource", "target": "*", "resource": "materials", "amount": 120 },
+      { "type": "resource", "target": "*", "resource": "money", "amount": 600 }
+    ]
+  },
+  {
+    "id": "event.border_incident", "titleKey": "event.borderIncident.title", "bodyKey": "event.borderIncident.body",
+    "weight": 8, "cooldownDays": 45, "minDay": 2,
+    "effects": [
+      { "type": "relation", "target": "randomPair", "relationDelta": -14 },
+      { "type": "notification", "target": "player", "textKey": "notify.borderIncident" }
+    ]
+  },
+  {
+    "id": "event.ceasefire_offer", "titleKey": "event.ceasefire.title", "bodyKey": "event.ceasefire.body",
+    "weight": 5, "cooldownDays": 60, "requiresWar": true,
+    "effects": [
+      { "type": "notification", "target": "player", "textKey": "notify.ceasefire" }
+    ]
+  },
+  {
+    "id": "event.arms_deal", "titleKey": "event.armsDeal.title", "bodyKey": "event.armsDeal.body",
+    "weight": 5, "cooldownDays": 60, "minDay": 4,
+    "effects": [
+      { "type": "resource", "target": "player", "resource": "money", "amount": -2000 },
+      { "type": "resource", "target": "player", "resource": "ammunition", "amount": 400 },
+      { "type": "notification", "target": "player", "textKey": "notify.armsDeal" }
+    ]
+  },
+  {
+    "id": "event.earthquake", "titleKey": "event.earthquake.title", "bodyKey": "event.earthquake.body",
+    "weight": 3, "cooldownDays": 180, "minDay": 10,
+    "effects": [
+      { "type": "resource", "target": "*", "resource": "materials", "amount": -90 },
+      { "type": "stability", "target": "*", "amount": -4 }
+    ]
+  },
+  {
+    "id": "event.tech_breakthrough", "titleKey": "event.techBreakthrough.title", "bodyKey": "event.techBreakthrough.body",
+    "weight": 4, "cooldownDays": 100, "minDay": 6,
+    "effects": [
+      { "type": "resource", "target": "*", "resource": "industry", "amount": 90 },
+      { "type": "notification", "target": "player", "textKey": "notify.techBreakthrough" }
+    ]
+  },
+  {
+    "id": "event.refugee_crisis", "titleKey": "event.refugeeCrisis.title", "bodyKey": "event.refugeeCrisis.body",
+    "weight": 4, "cooldownDays": 120, "minDay": 8, "requiresWar": true,
+    "effects": [
+      { "type": "resource", "target": "*", "resource": "manpower", "amount": -400 },
+      { "type": "stability", "target": "*", "amount": -3 }
+    ]
+  },
+  {
+    "id": "event.defense_expo", "titleKey": "event.defenseExpo.title", "bodyKey": "event.defenseExpo.body",
+    "weight": 4, "cooldownDays": 150, "minDay": 12,
+    "effects": [
+      { "type": "resource", "target": "player", "resource": "money", "amount": -1200 },
+      { "type": "resource", "target": "player", "resource": "industry", "amount": 140 }
+    ]
+  },
+  {
+    "id": "event.morale_surge", "titleKey": "event.moraleSurge.title", "bodyKey": "event.moraleSurge.body",
+    "weight": 5, "cooldownDays": 80, "requiresPeace": true,
+    "effects": [
+      { "type": "morale", "target": "*", "amount": 8 },
+      { "type": "notification", "target": "player", "textKey": "notify.moraleSurge" }
+    ]
+  }
+]

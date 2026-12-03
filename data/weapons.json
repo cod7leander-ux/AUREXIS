@@ -1,0 +1,108 @@
+[
+  {
+    "id": "weapon.cannon.120", "nameKey": "weapon.cannon120", "category": "cannon",
+    "targets": ["land"], "rangeKm": 2.5, "damage": 95, "penetration": 88, "accuracy": 0.74,
+    "salvo": 1, "ammoResource": "ammunition", "ammoPerSalvo": 1, "reloadMinutes": 1,
+    "vfxId": "vfx.muzzle.large", "audioEventId": "audio.weapon.cannon", "roleTag": "directFire"
+  },
+  {
+    "id": "weapon.autocannon.30", "nameKey": "weapon.autocannon30", "category": "autocannon",
+    "targets": ["land", "air"], "rangeKm": 2.2, "damage": 26, "penetration": 34, "accuracy": 0.62,
+    "salvo": 3, "ammoResource": "ammunition", "ammoPerSalvo": 1, "reloadMinutes": 0.5,
+    "vfxId": "vfx.muzzle.small", "audioEventId": "audio.weapon.autocannon", "roleTag": "directFire"
+  },
+  {
+    "id": "weapon.mg.762", "nameKey": "weapon.mg762", "category": "machinegun",
+    "targets": ["land", "air"], "rangeKm": 1.2, "damage": 9, "penetration": 6, "accuracy": 0.55,
+    "salvo": 4, "ammoResource": "ammunition", "ammoPerSalvo": 1, "reloadMinutes": 0.4,
+    "vfxId": "vfx.muzzle.small", "audioEventId": "audio.weapon.mg", "roleTag": "directFire"
+  },
+  {
+    "id": "weapon.atgm", "nameKey": "weapon.atgm", "category": "atgm",
+    "targets": ["land"], "rangeKm": 4.5, "damage": 130, "penetration": 140, "accuracy": 0.8,
+    "salvo": 1, "ammoResource": "ammunition", "ammoPerSalvo": 2, "reloadMinutes": 3,
+    "vfxId": "vfx.missile.trail", "audioEventId": "audio.weapon.missile", "roleTag": "antiArmor"
+  },
+  {
+    "id": "weapon.artillery.155", "nameKey": "weapon.artillery155", "category": "artillery",
+    "targets": ["land"], "rangeKm": 26, "minRangeKm": 3, "damage": 115, "penetration": 42, "accuracy": 0.55,
+    "salvo": 1, "ammoResource": "ammunition", "ammoPerSalvo": 4, "reloadMinutes": 2,
+    "vfxId": "vfx.explosion.medium", "audioEventId": "audio.weapon.artillery", "roleTag": "indirectFire"
+  },
+  {
+    "id": "weapon.mlrs.300", "nameKey": "weapon.mlrs300", "category": "rocketArtillery",
+    "targets": ["land"], "rangeKm": 72, "minRangeKm": 12, "damage": 70, "penetration": 48, "accuracy": 0.45,
+    "salvo": 6, "ammoResource": "ammunition", "ammoPerSalvo": 12, "reloadMinutes": 8,
+    "vfxId": "vfx.explosion.medium", "audioEventId": "audio.weapon.rocket", "roleTag": "indirectFire"
+  },
+  {
+    "id": "weapon.rocketpod.80", "nameKey": "weapon.rocketpod80", "category": "rocketArtillery",
+    "targets": ["land"], "rangeKm": 8, "damage": 42, "penetration": 30, "accuracy": 0.5,
+    "salvo": 8, "ammoResource": "ammunition", "ammoPerSalvo": 8, "reloadMinutes": 5,
+    "vfxId": "vfx.explosion.small", "audioEventId": "audio.weapon.rocket", "roleTag": "closeSupport"
+  },
+  {
+    "id": "weapon.sam.short", "nameKey": "weapon.samShort", "category": "sam",
+    "targets": ["air"], "rangeKm": 16, "damage": 85, "penetration": 60, "accuracy": 0.72,
+    "salvo": 1, "ammoResource": "ammunition", "ammoPerSalvo": 1, "reloadMinutes": 1.5,
+    "interceptsAir": true, "antiAirMultiplier": 1.3, "maxAltitude": 9000,
+    "vfxId": "vfx.missile.trail", "audioEventId": "audio.weapon.missile", "roleTag": "airDefense"
+  },
+  {
+    "id": "weapon.sam.medium", "nameKey": "weapon.samMedium", "category": "sam",
+    "targets": ["air"], "rangeKm": 55, "damage": 100, "penetration": 70, "accuracy": 0.74,
+    "salvo": 1, "ammoResource": "ammunition", "ammoPerSalvo": 2, "reloadMinutes": 3,
+    "interceptsAir": true, "antiAirMultiplier": 1.35, "maxAltitude": 18000,
+    "vfxId": "vfx.missile.trail", "audioEventId": "audio.weapon.missile", "roleTag": "airDefense"
+  },
+  {
+    "id": "weapon.sam.long", "nameKey": "weapon.samLong", "category": "sam",
+    "targets": ["air"], "rangeKm": 160, "damage": 125, "penetration": 90, "accuracy": 0.7,
+    "salvo": 2, "ammoResource": "ammunition", "ammoPerSalvo": 4, "reloadMinutes": 6,
+    "interceptsAir": true, "antiAirMultiplier": 1.4, "maxAltitude": 30000,
+    "vfxId": "vfx.missile.trail", "audioEventId": "audio.weapon.missile", "roleTag": "airDefense"
+  },
+  {
+    "id": "weapon.aam.short", "nameKey": "weapon.aamShort", "category": "aam",
+    "targets": ["air"], "rangeKm": 22, "damage": 72, "penetration": 55, "accuracy": 0.66,
+    "salvo": 1, "ammoResource": "ammunition", "ammoPerSalvo": 1, "reloadMinutes": 2,
+    "vfxId": "vfx.missile.trail", "audioEventId": "audio.weapon.missile", "roleTag": "airCombat"
+  },
+  {
+    "id": "weapon.aam.medium", "nameKey": "weapon.aamMedium", "category": "aam",
+    "targets": ["air"], "rangeKm": 85, "damage": 88, "penetration": 65, "accuracy": 0.68,
+    "salvo": 2, "ammoResource": "ammunition", "ammoPerSalvo": 2, "reloadMinutes": 4,
+    "vfxId": "vfx.missile.trail", "audioEventId": "audio.weapon.missile", "roleTag": "airCombat"
+  },
+  {
+    "id": "weapon.ashm", "nameKey": "weapon.ashm", "category": "ashm",
+    "targets": ["sea"], "rangeKm": 185, "damage": 210, "penetration": 120, "accuracy": 0.76,
+    "salvo": 2, "ammoResource": "ammunition", "ammoPerSalvo": 2, "reloadMinutes": 10,
+    "vfxId": "vfx.missile.trail", "audioEventId": "audio.weapon.missile", "roleTag": "antiShip"
+  },
+  {
+    "id": "weapon.navalgun.127", "nameKey": "weapon.navalgun127", "category": "cannon",
+    "targets": ["land", "sea"], "rangeKm": 20, "damage": 68, "penetration": 50, "accuracy": 0.62,
+    "salvo": 1, "ammoResource": "ammunition", "ammoPerSalvo": 2, "reloadMinutes": 1.5,
+    "vfxId": "vfx.muzzle.large", "audioEventId": "audio.weapon.cannon", "roleTag": "navalGun"
+  },
+  {
+    "id": "weapon.torpedo", "nameKey": "weapon.torpedo", "category": "torpedo",
+    "targets": ["sea"], "rangeKm": 32, "damage": 260, "penetration": 150, "accuracy": 0.6,
+    "salvo": 2, "ammoResource": "ammunition", "ammoPerSalvo": 2, "reloadMinutes": 7,
+    "vfxId": "vfx.water.impact", "audioEventId": "audio.weapon.torpedo", "roleTag": "antiShip"
+  },
+  {
+    "id": "weapon.bomb.guided", "nameKey": "weapon.bombGuided", "category": "bomb",
+    "targets": ["land", "sea"], "rangeKm": 9, "damage": 190, "penetration": 105, "accuracy": 0.7,
+    "salvo": 2, "ammoResource": "ammunition", "ammoPerSalvo": 4, "reloadMinutes": 4,
+    "vfxId": "vfx.explosion.large", "audioEventId": "audio.weapon.bomb", "roleTag": "strike"
+  },
+  {
+    "id": "weapon.ciws", "nameKey": "weapon.ciws", "category": "ciws",
+    "targets": ["air"], "rangeKm": 5, "damage": 34, "penetration": 20, "accuracy": 0.5,
+    "salvo": 2, "ammoResource": "ammunition", "ammoPerSalvo": 2, "reloadMinutes": 0.5,
+    "interceptsAir": true, "antiAirMultiplier": 1.2,
+    "vfxId": "vfx.muzzle.small", "audioEventId": "audio.weapon.ciws", "roleTag": "airDefense"
+  }
+]

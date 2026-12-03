@@ -1,0 +1,23 @@
+[
+  { "id": "audio.weapon.cannon", "nameKey": "audio.cannon", "category": "weapon", "loop": false },
+  { "id": "audio.weapon.autocannon", "nameKey": "audio.autocannon", "category": "weapon", "loop": false },
+  { "id": "audio.weapon.mg", "nameKey": "audio.mg", "category": "weapon", "loop": false },
+  { "id": "audio.weapon.missile", "nameKey": "audio.missile", "category": "weapon", "loop": false },
+  { "id": "audio.weapon.artillery", "nameKey": "audio.artillery", "category": "weapon", "loop": false },
+  { "id": "audio.weapon.rocket", "nameKey": "audio.rocket", "category": "weapon", "loop": false },
+  { "id": "audio.weapon.torpedo", "nameKey": "audio.torpedo", "category": "weapon", "loop": false },
+  { "id": "audio.weapon.bomb", "nameKey": "audio.bomb", "category": "weapon", "loop": false },
+  { "id": "audio.weapon.ciws", "nameKey": "audio.ciws", "category": "weapon", "loop": false },
+  { "id": "audio.aircraft", "nameKey": "audio.aircraftEngine", "category": "unit", "loop": true },
+  { "id": "audio.vehicle", "nameKey": "audio.vehicleEngine", "category": "unit", "loop": true },
+  { "id": "audio.infantry", "nameKey": "audio.infantry", "category": "unit", "loop": false },
+  { "id": "audio.naval", "nameKey": "audio.navalEngine", "category": "unit", "loop": true },
+  { "id": "audio.ui.click", "nameKey": "audio.uiClick", "category": "ui", "loop": false },
+  { "id": "audio.ui.confirm", "nameKey": "audio.uiConfirm", "category": "ui", "loop": false },
+  { "id": "audio.ui.error", "nameKey": "audio.uiError", "category": "ui", "loop": false },
+  { "id": "audio.ui.alarm", "nameKey": "audio.uiAlarm", "category": "ui", "loop": false },
+  { "id": "audio.music.menu", "nameKey": "audio.musicMenu", "category": "music", "loop": true },
+  { "id": "audio.music.strategic", "nameKey": "audio.musicStrategic", "category": "music", "loop": true },
+  { "id": "audio.ambient.wind", "nameKey": "audio.ambientWind", "category": "ambient", "loop": true },
+  { "id": "audio.ambient.ocean", "nameKey": "audio.ambientOcean", "category": "ambient", "loop": true }
+]
