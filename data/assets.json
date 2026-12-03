@@ -845,7 +845,7 @@
   {
     "id": "flag.australia",
     "type": "icon",
-    "path": null,
+    "path": "flag/flag.australia.png",
     "width": 64,
     "height": 40,
     "fallback": {
@@ -858,7 +858,7 @@
   {
     "id": "flag.egypt",
     "type": "icon",
-    "path": null,
+    "path": "flag/flag.egypt.png",
     "width": 64,
     "height": 40,
     "fallback": {
@@ -871,7 +871,7 @@
   {
     "id": "flag.nigeria",
     "type": "icon",
-    "path": null,
+    "path": "flag/flag.nigeria.png",
     "width": 64,
     "height": 40,
     "fallback": {
@@ -1947,5 +1947,2861 @@
       "accent": "#4a3f20"
     },
     "notes": "Statistic glyph for panels."
+  },
+  {
+    "id": "flag.afghanistan",
+    "type": "icon",
+    "path": "flag/flag.afghanistan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#468c4f",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.angola",
+    "type": "icon",
+    "path": "flag/flag.angola.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#299a9f",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.albania",
+    "type": "icon",
+    "path": "flag/flag.albania.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#533028",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.united_arab_emirates",
+    "type": "icon",
+    "path": "flag/flag.united_arab_emirates.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#c8741e",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.argentina",
+    "type": "icon",
+    "path": "flag/flag.argentina.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#e5e5a9",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.armenia",
+    "type": "icon",
+    "path": "flag/flag.armenia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#2d17f4",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.antarctica",
+    "type": "icon",
+    "path": "flag/flag.antarctica.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#8413df",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.fr_s_antarctic_lands",
+    "type": "icon",
+    "path": "flag/flag.fr_s_antarctic_lands.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#6b0765",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.austria",
+    "type": "icon",
+    "path": "flag/flag.austria.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#a70f71",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.azerbaijan",
+    "type": "icon",
+    "path": "flag/flag.azerbaijan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#62e0f9",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.burundi",
+    "type": "icon",
+    "path": "flag/flag.burundi.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#7f982e",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.belgium",
+    "type": "icon",
+    "path": "flag/flag.belgium.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#d71338",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.benin",
+    "type": "icon",
+    "path": "flag/flag.benin.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#d1a2d3",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.burkina_faso",
+    "type": "icon",
+    "path": "flag/flag.burkina_faso.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#5448ee",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.bangladesh",
+    "type": "icon",
+    "path": "flag/flag.bangladesh.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#11a2b5",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.bulgaria",
+    "type": "icon",
+    "path": "flag/flag.bulgaria.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#6b4fea",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.bahamas",
+    "type": "icon",
+    "path": "flag/flag.bahamas.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#c8a515",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.bosnia_and_herz",
+    "type": "icon",
+    "path": "flag/flag.bosnia_and_herz.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#bf2881",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.belarus",
+    "type": "icon",
+    "path": "flag/flag.belarus.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#d47acd",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.belize",
+    "type": "icon",
+    "path": "flag/flag.belize.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#61d0c1",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.bolivia",
+    "type": "icon",
+    "path": "flag/flag.bolivia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#e8a18a",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.brunei",
+    "type": "icon",
+    "path": "flag/flag.brunei.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#1d29e4",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.bhutan",
+    "type": "icon",
+    "path": "flag/flag.bhutan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#9054e8",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.botswana",
+    "type": "icon",
+    "path": "flag/flag.botswana.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#5f8c2d",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.central_african_rep",
+    "type": "icon",
+    "path": "flag/flag.central_african_rep.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#351bfd",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.canada",
+    "type": "icon",
+    "path": "flag/flag.canada.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#df1365",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.switzerland",
+    "type": "icon",
+    "path": "flag/flag.switzerland.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ee2421",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.chile",
+    "type": "icon",
+    "path": "flag/flag.chile.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#e10500",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.c_te_d_ivoire",
+    "type": "icon",
+    "path": "flag/flag.c_te_d_ivoire.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#1209c4",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.cameroon",
+    "type": "icon",
+    "path": "flag/flag.cameroon.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#f0356c",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.dem_rep_congo",
+    "type": "icon",
+    "path": "flag/flag.dem_rep_congo.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#fc41cc",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.congo",
+    "type": "icon",
+    "path": "flag/flag.congo.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#e445cd",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.colombia",
+    "type": "icon",
+    "path": "flag/flag.colombia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#5d0dda",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.costa_rica",
+    "type": "icon",
+    "path": "flag/flag.costa_rica.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#cea003",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.cuba",
+    "type": "icon",
+    "path": "flag/flag.cuba.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#203851",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.n_cyprus",
+    "type": "icon",
+    "path": "flag/flag.n_cyprus.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#49bd23",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.cyprus",
+    "type": "icon",
+    "path": "flag/flag.cyprus.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#32722f",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.czech_rep",
+    "type": "icon",
+    "path": "flag/flag.czech_rep.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#16e07a",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.germany",
+    "type": "icon",
+    "path": "flag/flag.germany.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ad63f1",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.djibouti",
+    "type": "icon",
+    "path": "flag/flag.djibouti.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ea87d1",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.denmark",
+    "type": "icon",
+    "path": "flag/flag.denmark.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#c254f9",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.dominican_rep",
+    "type": "icon",
+    "path": "flag/flag.dominican_rep.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#b9dfa1",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.algeria",
+    "type": "icon",
+    "path": "flag/flag.algeria.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#9b862d",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.ecuador",
+    "type": "icon",
+    "path": "flag/flag.ecuador.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#9c1a2e",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.eritrea",
+    "type": "icon",
+    "path": "flag/flag.eritrea.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#9486e0",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.spain",
+    "type": "icon",
+    "path": "flag/flag.spain.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#c601ad",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.estonia",
+    "type": "icon",
+    "path": "flag/flag.estonia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#e20da9",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.ethiopia",
+    "type": "icon",
+    "path": "flag/flag.ethiopia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#77bd78",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.finland",
+    "type": "icon",
+    "path": "flag/flag.finland.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#61b886",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.fiji",
+    "type": "icon",
+    "path": "flag/flag.fiji.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#216962",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.falkland_is",
+    "type": "icon",
+    "path": "flag/flag.falkland_is.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#526235",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.france",
+    "type": "icon",
+    "path": "flag/flag.france.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#e774b8",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.gabon",
+    "type": "icon",
+    "path": "flag/flag.gabon.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#161a8b",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.georgia",
+    "type": "icon",
+    "path": "flag/flag.georgia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#85791c",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.ghana",
+    "type": "icon",
+    "path": "flag/flag.ghana.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#194537",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.guinea",
+    "type": "icon",
+    "path": "flag/flag.guinea.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ca370e",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.gambia",
+    "type": "icon",
+    "path": "flag/flag.gambia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#b205e5",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.guinea_bissau",
+    "type": "icon",
+    "path": "flag/flag.guinea_bissau.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#4b04cb",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.eq_guinea",
+    "type": "icon",
+    "path": "flag/flag.eq_guinea.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#082b9e",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.greece",
+    "type": "icon",
+    "path": "flag/flag.greece.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#9dfd0c",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.greenland",
+    "type": "icon",
+    "path": "flag/flag.greenland.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#b04840",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.guatemala",
+    "type": "icon",
+    "path": "flag/flag.guatemala.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#d5333c",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.guyana",
+    "type": "icon",
+    "path": "flag/flag.guyana.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#d14d48",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.honduras",
+    "type": "icon",
+    "path": "flag/flag.honduras.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#957b14",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.croatia",
+    "type": "icon",
+    "path": "flag/flag.croatia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#1402ec",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.haiti",
+    "type": "icon",
+    "path": "flag/flag.haiti.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#244ce9",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.hungary",
+    "type": "icon",
+    "path": "flag/flag.hungary.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#a611b0",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.indonesia",
+    "type": "icon",
+    "path": "flag/flag.indonesia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#dbc17b",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.ireland",
+    "type": "icon",
+    "path": "flag/flag.ireland.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#f13504",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.iran",
+    "type": "icon",
+    "path": "flag/flag.iran.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#22e736",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.iraq",
+    "type": "icon",
+    "path": "flag/flag.iraq.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#22e739",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.iceland",
+    "type": "icon",
+    "path": "flag/flag.iceland.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#58839a",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.israel",
+    "type": "icon",
+    "path": "flag/flag.israel.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#1b9fe3",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.italy",
+    "type": "icon",
+    "path": "flag/flag.italy.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#3ae887",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.jamaica",
+    "type": "icon",
+    "path": "flag/flag.jamaica.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#40e672",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.jordan",
+    "type": "icon",
+    "path": "flag/flag.jordan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#982548",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.japan",
+    "type": "icon",
+    "path": "flag/flag.japan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#4093ea",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.kazakhstan",
+    "type": "icon",
+    "path": "flag/flag.kazakhstan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#842690",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.kenya",
+    "type": "icon",
+    "path": "flag/flag.kenya.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#507840",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.kyrgyzstan",
+    "type": "icon",
+    "path": "flag/flag.kyrgyzstan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#2c0af8",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.cambodia",
+    "type": "icon",
+    "path": "flag/flag.cambodia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#c467ba",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.korea",
+    "type": "icon",
+    "path": "flag/flag.korea.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#55108e",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.kosovo",
+    "type": "icon",
+    "path": "flag/flag.kosovo.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#4d9e1f",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.kuwait",
+    "type": "icon",
+    "path": "flag/flag.kuwait.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#a3c685",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.lao_pdr",
+    "type": "icon",
+    "path": "flag/flag.lao_pdr.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#0b9d98",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.lebanon",
+    "type": "icon",
+    "path": "flag/flag.lebanon.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#45d09b",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.liberia",
+    "type": "icon",
+    "path": "flag/flag.liberia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#1b12d7",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.libya",
+    "type": "icon",
+    "path": "flag/flag.libya.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#603431",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.sri_lanka",
+    "type": "icon",
+    "path": "flag/flag.sri_lanka.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#dc16fa",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.lesotho",
+    "type": "icon",
+    "path": "flag/flag.lesotho.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#3bd30d",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.lithuania",
+    "type": "icon",
+    "path": "flag/flag.lithuania.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#15b619",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.luxembourg",
+    "type": "icon",
+    "path": "flag/flag.luxembourg.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#10301f",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.latvia",
+    "type": "icon",
+    "path": "flag/flag.latvia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#3dbab6",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.morocco",
+    "type": "icon",
+    "path": "flag/flag.morocco.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#242cdd",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.moldova",
+    "type": "icon",
+    "path": "flag/flag.moldova.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#cacf0c",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.madagascar",
+    "type": "icon",
+    "path": "flag/flag.madagascar.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#86e7c8",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.mexico",
+    "type": "icon",
+    "path": "flag/flag.mexico.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#2c915e",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.macedonia",
+    "type": "icon",
+    "path": "flag/flag.macedonia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ff1260",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.mali",
+    "type": "icon",
+    "path": "flag/flag.mali.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#247a31",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.myanmar",
+    "type": "icon",
+    "path": "flag/flag.myanmar.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#44c482",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.montenegro",
+    "type": "icon",
+    "path": "flag/flag.montenegro.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#6e53a1",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.mongolia",
+    "type": "icon",
+    "path": "flag/flag.mongolia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#22d220",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.mozambique",
+    "type": "icon",
+    "path": "flag/flag.mozambique.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#e5aa85",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.mauritania",
+    "type": "icon",
+    "path": "flag/flag.mauritania.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#323cab",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.malawi",
+    "type": "icon",
+    "path": "flag/flag.malawi.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#eea343",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.malaysia",
+    "type": "icon",
+    "path": "flag/flag.malaysia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#d1fb62",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.namibia",
+    "type": "icon",
+    "path": "flag/flag.namibia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#dd5cb4",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.new_caledonia",
+    "type": "icon",
+    "path": "flag/flag.new_caledonia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ea4785",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.niger",
+    "type": "icon",
+    "path": "flag/flag.niger.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#7c739d",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.nicaragua",
+    "type": "icon",
+    "path": "flag/flag.nicaragua.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#3859b4",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.netherlands",
+    "type": "icon",
+    "path": "flag/flag.netherlands.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#a22338",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.norway",
+    "type": "icon",
+    "path": "flag/flag.norway.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#6bcf29",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.nepal",
+    "type": "icon",
+    "path": "flag/flag.nepal.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#7ac368",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.new_zealand",
+    "type": "icon",
+    "path": "flag/flag.new_zealand.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#7113b2",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.oman",
+    "type": "icon",
+    "path": "flag/flag.oman.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#258eab",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.pakistan",
+    "type": "icon",
+    "path": "flag/flag.pakistan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#2eae3b",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.panama",
+    "type": "icon",
+    "path": "flag/flag.panama.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#0e14a6",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.peru",
+    "type": "icon",
+    "path": "flag/flag.peru.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#25e718",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.philippines",
+    "type": "icon",
+    "path": "flag/flag.philippines.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#470781",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.papua_new_guinea",
+    "type": "icon",
+    "path": "flag/flag.papua_new_guinea.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#26855b",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.poland",
+    "type": "icon",
+    "path": "flag/flag.poland.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#d27518",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.puerto_rico",
+    "type": "icon",
+    "path": "flag/flag.puerto_rico.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#f4ea5b",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.dem_rep_korea",
+    "type": "icon",
+    "path": "flag/flag.dem_rep_korea.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#6d0c8d",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.portugal",
+    "type": "icon",
+    "path": "flag/flag.portugal.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#53928d",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.paraguay",
+    "type": "icon",
+    "path": "flag/flag.paraguay.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#aa6def",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.palestine",
+    "type": "icon",
+    "path": "flag/flag.palestine.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ba098a",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.qatar",
+    "type": "icon",
+    "path": "flag/flag.qatar.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#a34779",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.romania",
+    "type": "icon",
+    "path": "flag/flag.romania.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#56ac6a",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.rwanda",
+    "type": "icon",
+    "path": "flag/flag.rwanda.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#a811e1",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.w_sahara",
+    "type": "icon",
+    "path": "flag/flag.w_sahara.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#a9161c",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.saudi_arabia",
+    "type": "icon",
+    "path": "flag/flag.saudi_arabia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#0e4505",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.sudan",
+    "type": "icon",
+    "path": "flag/flag.sudan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#c851d3",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.s_sudan",
+    "type": "icon",
+    "path": "flag/flag.s_sudan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#c39814",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.senegal",
+    "type": "icon",
+    "path": "flag/flag.senegal.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#3c3f62",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.solomon_is",
+    "type": "icon",
+    "path": "flag/flag.solomon_is.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#0e3744",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.sierra_leone",
+    "type": "icon",
+    "path": "flag/flag.sierra_leone.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#55141f",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.el_salvador",
+    "type": "icon",
+    "path": "flag/flag.el_salvador.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#639d28",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.somaliland",
+    "type": "icon",
+    "path": "flag/flag.somaliland.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ddf679",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.somalia",
+    "type": "icon",
+    "path": "flag/flag.somalia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#3ce05e",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.serbia",
+    "type": "icon",
+    "path": "flag/flag.serbia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#66d14d",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.suriname",
+    "type": "icon",
+    "path": "flag/flag.suriname.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#be36e7",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.slovakia",
+    "type": "icon",
+    "path": "flag/flag.slovakia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#3905a5",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.slovenia",
+    "type": "icon",
+    "path": "flag/flag.slovenia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#3ae264",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.sweden",
+    "type": "icon",
+    "path": "flag/flag.sweden.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#5e96a0",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.swaziland",
+    "type": "icon",
+    "path": "flag/flag.swaziland.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#41be74",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.syria",
+    "type": "icon",
+    "path": "flag/flag.syria.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#ca58c8",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.chad",
+    "type": "icon",
+    "path": "flag/flag.chad.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#200768",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.togo",
+    "type": "icon",
+    "path": "flag/flag.togo.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#27dcc3",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.thailand",
+    "type": "icon",
+    "path": "flag/flag.thailand.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#eb15e5",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.tajikistan",
+    "type": "icon",
+    "path": "flag/flag.tajikistan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#464500",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.turkmenistan",
+    "type": "icon",
+    "path": "flag/flag.turkmenistan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#86f4ea",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.timor_leste",
+    "type": "icon",
+    "path": "flag/flag.timor_leste.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#9ede11",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.trinidad_and_tobago",
+    "type": "icon",
+    "path": "flag/flag.trinidad_and_tobago.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#13b150",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.tunisia",
+    "type": "icon",
+    "path": "flag/flag.tunisia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#720358",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.turkey",
+    "type": "icon",
+    "path": "flag/flag.turkey.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#fd4363",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.taiwan",
+    "type": "icon",
+    "path": "flag/flag.taiwan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#df827c",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.tanzania",
+    "type": "icon",
+    "path": "flag/flag.tanzania.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#b93781",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.uganda",
+    "type": "icon",
+    "path": "flag/flag.uganda.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#e523b2",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.ukraine",
+    "type": "icon",
+    "path": "flag/flag.ukraine.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#7c5ea8",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.uruguay",
+    "type": "icon",
+    "path": "flag/flag.uruguay.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#9b7757",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.uzbekistan",
+    "type": "icon",
+    "path": "flag/flag.uzbekistan.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#9c3898",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.venezuela",
+    "type": "icon",
+    "path": "flag/flag.venezuela.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#08d6b2",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.vietnam",
+    "type": "icon",
+    "path": "flag/flag.vietnam.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#4a6b96",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.vanuatu",
+    "type": "icon",
+    "path": "flag/flag.vanuatu.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#22c001",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.yemen",
+    "type": "icon",
+    "path": "flag/flag.yemen.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#15bb2f",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.south_africa",
+    "type": "icon",
+    "path": "flag/flag.south_africa.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#548894",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.zambia",
+    "type": "icon",
+    "path": "flag/flag.zambia.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#1e19d3",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
+  },
+  {
+    "id": "flag.zimbabwe",
+    "type": "icon",
+    "path": "flag/flag.zimbabwe.png",
+    "width": 64,
+    "height": 40,
+    "pivot": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "fallback": {
+      "shape": "rect",
+      "color": "#2ae6ca",
+      "accent": "#ffffff"
+    },
+    "notes": "Flag icon, 4:3 or 3:2, used in UI lists."
   }
 ]

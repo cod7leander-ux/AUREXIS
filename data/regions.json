@@ -1,38 +1,2633 @@
 [
-  { "id": "region.usa_west", "nameKey": "region.usaWest", "countryId": "country.usa", "anchor": { "lat": 37, "lon": -119 }, "populationShare": 0.18, "resources": { "materials": 18, "rareEarth": 3 }, "terrain": "mountain", "strategicValue": 1.2 },
-  { "id": "region.usa_mountain", "nameKey": "region.usaMountain", "countryId": "country.usa", "anchor": { "lat": 40, "lon": -105 }, "populationShare": 0.08, "resources": { "materials": 14, "fuel": 8 }, "terrain": "plains", "strategicValue": 0.9 },
-  { "id": "region.usa_south", "nameKey": "region.usaSouth", "countryId": "country.usa", "anchor": { "lat": 32, "lon": -95 }, "populationShare": 0.24, "resources": { "fuel": 26, "materials": 10 }, "terrain": "plains", "strategicValue": 1.4 },
-  { "id": "region.usa_midwest", "nameKey": "region.usaMidwest", "countryId": "country.usa", "anchor": { "lat": 42, "lon": -89 }, "populationShare": 0.21, "resources": { "industry": 8, "materials": 16 }, "terrain": "plains", "strategicValue": 1.3 },
-  { "id": "region.usa_northeast", "nameKey": "region.usaNortheast", "countryId": "country.usa", "anchor": { "lat": 42, "lon": -75 }, "populationShare": 0.29, "resources": { "industry": 10 }, "terrain": "forest", "strategicValue": 1.6 },
-
-  { "id": "region.uk_england", "nameKey": "region.ukEngland", "countryId": "country.uk", "anchor": { "lat": 52, "lon": -2 }, "populationShare": 0.83, "resources": { "industry": 6, "fuel": 4 }, "terrain": "plains", "strategicValue": 1.5 },
-  { "id": "region.uk_scotland", "nameKey": "region.ukScotland", "countryId": "country.uk", "anchor": { "lat": 56.5, "lon": -4.5 }, "populationShare": 0.17, "resources": { "fuel": 6, "materials": 4 }, "terrain": "mountain", "strategicValue": 0.8 },
-
-  { "id": "region.russia_west", "nameKey": "region.russiaWest", "countryId": "country.russia", "anchor": { "lat": 56, "lon": 37 }, "populationShare": 0.4, "resources": { "industry": 12, "materials": 16 }, "terrain": "forest", "strategicValue": 1.7 },
-  { "id": "region.russia_urals", "nameKey": "region.russiaUrals", "countryId": "country.russia", "anchor": { "lat": 56, "lon": 60 }, "populationShare": 0.24, "resources": { "materials": 26, "fuel": 12 }, "terrain": "forest", "strategicValue": 1.3 },
-  { "id": "region.russia_siberia", "nameKey": "region.russiaSiberia", "countryId": "country.russia", "anchor": { "lat": 58, "lon": 95 }, "populationShare": 0.22, "resources": { "fuel": 34, "materials": 20, "rareEarth": 6 }, "terrain": "tundra", "strategicValue": 1.1 },
-  { "id": "region.russia_east", "nameKey": "region.russiaEast", "countryId": "country.russia", "anchor": { "lat": 52, "lon": 130 }, "populationShare": 0.14, "resources": { "materials": 18, "rareEarth": 8 }, "terrain": "forest", "strategicValue": 1.0 },
-
-  { "id": "region.china_north", "nameKey": "region.chinaNorth", "countryId": "country.china", "anchor": { "lat": 40, "lon": 112 }, "populationShare": 0.24, "resources": { "materials": 22, "industry": 10 }, "terrain": "plains", "strategicValue": 1.6 },
-  { "id": "region.china_east", "nameKey": "region.chinaEast", "countryId": "country.china", "anchor": { "lat": 32, "lon": 118 }, "populationShare": 0.36, "resources": { "industry": 14, "rareEarth": 8 }, "terrain": "plains", "strategicValue": 1.8 },
-  { "id": "region.china_south", "nameKey": "region.chinaSouth", "countryId": "country.china", "anchor": { "lat": 25, "lon": 111 }, "populationShare": 0.3, "resources": { "industry": 10, "materials": 12 }, "terrain": "forest", "strategicValue": 1.4 },
-  { "id": "region.china_west", "nameKey": "region.chinaWest", "countryId": "country.china", "anchor": { "lat": 38, "lon": 88 }, "populationShare": 0.1, "resources": { "materials": 24, "rareEarth": 14 }, "terrain": "desert", "strategicValue": 0.9 },
-
-  { "id": "region.india_north", "nameKey": "region.indiaNorth", "countryId": "country.india", "anchor": { "lat": 28, "lon": 77 }, "populationShare": 0.3, "resources": { "industry": 8, "materials": 10 }, "terrain": "plains", "strategicValue": 1.6 },
-  { "id": "region.india_west", "nameKey": "region.indiaWest", "countryId": "country.india", "anchor": { "lat": 22, "lon": 73 }, "populationShare": 0.24, "resources": { "fuel": 10, "materials": 12 }, "terrain": "desert", "strategicValue": 1.2 },
-  { "id": "region.india_south", "nameKey": "region.indiaSouth", "countryId": "country.india", "anchor": { "lat": 13, "lon": 78 }, "populationShare": 0.26, "resources": { "rareEarth": 5, "materials": 8 }, "terrain": "forest", "strategicValue": 1.1 },
-  { "id": "region.india_east", "nameKey": "region.indiaEast", "countryId": "country.india", "anchor": { "lat": 23, "lon": 86 }, "populationShare": 0.2, "resources": { "materials": 14, "industry": 5 }, "terrain": "forest", "strategicValue": 1.0 },
-
-  { "id": "region.brazil_north", "nameKey": "region.brazilNorth", "countryId": "country.brazil", "anchor": { "lat": -3, "lon": -60 }, "populationShare": 0.18, "resources": { "materials": 20, "rareEarth": 6 }, "terrain": "forest", "strategicValue": 0.9 },
-  { "id": "region.brazil_northeast", "nameKey": "region.brazilNortheast", "countryId": "country.brazil", "anchor": { "lat": -8, "lon": -40 }, "populationShare": 0.32, "resources": { "materials": 10, "fuel": 8 }, "terrain": "desert", "strategicValue": 1.1 },
-  { "id": "region.brazil_south", "nameKey": "region.brazilSouth", "countryId": "country.brazil", "anchor": { "lat": -22, "lon": -48 }, "populationShare": 0.5, "resources": { "industry": 7, "materials": 12 }, "terrain": "forest", "strategicValue": 1.5 },
-
-  { "id": "region.australia_west", "nameKey": "region.australiaWest", "countryId": "country.australia", "anchor": { "lat": -25, "lon": 122 }, "populationShare": 0.15, "resources": { "materials": 26, "rareEarth": 9 }, "terrain": "desert", "strategicValue": 0.9 },
-  { "id": "region.australia_east", "nameKey": "region.australiaEast", "countryId": "country.australia", "anchor": { "lat": -30, "lon": 148 }, "populationShare": 0.85, "resources": { "materials": 14, "fuel": 6 }, "terrain": "plains", "strategicValue": 1.4 },
-
-  { "id": "region.egypt_lower", "nameKey": "region.egyptLower", "countryId": "country.egypt", "anchor": { "lat": 30, "lon": 31 }, "populationShare": 0.7, "resources": { "fuel": 8, "materials": 4 }, "terrain": "desert", "strategicValue": 1.4 },
-  { "id": "region.egypt_upper", "nameKey": "region.egyptUpper", "countryId": "country.egypt", "anchor": { "lat": 26, "lon": 32 }, "populationShare": 0.3, "resources": { "materials": 6, "rareEarth": 2 }, "terrain": "desert", "strategicValue": 0.7 },
-
-  { "id": "region.nigeria_north", "nameKey": "region.nigeriaNorth", "countryId": "country.nigeria", "anchor": { "lat": 10, "lon": 8 }, "populationShare": 0.45, "resources": { "materials": 8 }, "terrain": "desert", "strategicValue": 0.8 },
-  { "id": "region.nigeria_south", "nameKey": "region.nigeriaSouth", "countryId": "country.nigeria", "anchor": { "lat": 6, "lon": 6 }, "populationShare": 0.55, "resources": { "fuel": 16, "materials": 5 }, "terrain": "forest", "strategicValue": 1.3 }
+  {
+    "id": "region.usa_west",
+    "nameKey": "region.usaWest",
+    "countryId": "country.usa",
+    "anchor": {
+      "lat": 37,
+      "lon": -119
+    },
+    "populationShare": 0.18,
+    "resources": {
+      "materials": 18,
+      "rareEarth": 3
+    },
+    "terrain": "mountain",
+    "strategicValue": 1.2
+  },
+  {
+    "id": "region.usa_mountain",
+    "nameKey": "region.usaMountain",
+    "countryId": "country.usa",
+    "anchor": {
+      "lat": 40,
+      "lon": -105
+    },
+    "populationShare": 0.08,
+    "resources": {
+      "materials": 14,
+      "fuel": 8
+    },
+    "terrain": "plains",
+    "strategicValue": 0.9
+  },
+  {
+    "id": "region.usa_south",
+    "nameKey": "region.usaSouth",
+    "countryId": "country.usa",
+    "anchor": {
+      "lat": 32,
+      "lon": -95
+    },
+    "populationShare": 0.24,
+    "resources": {
+      "fuel": 26,
+      "materials": 10
+    },
+    "terrain": "plains",
+    "strategicValue": 1.4
+  },
+  {
+    "id": "region.usa_midwest",
+    "nameKey": "region.usaMidwest",
+    "countryId": "country.usa",
+    "anchor": {
+      "lat": 42,
+      "lon": -89
+    },
+    "populationShare": 0.21,
+    "resources": {
+      "industry": 8,
+      "materials": 16
+    },
+    "terrain": "plains",
+    "strategicValue": 1.3
+  },
+  {
+    "id": "region.usa_northeast",
+    "nameKey": "region.usaNortheast",
+    "countryId": "country.usa",
+    "anchor": {
+      "lat": 42,
+      "lon": -75
+    },
+    "populationShare": 0.29,
+    "resources": {
+      "industry": 10
+    },
+    "terrain": "forest",
+    "strategicValue": 1.6
+  },
+  {
+    "id": "region.uk_england",
+    "nameKey": "region.ukEngland",
+    "countryId": "country.uk",
+    "anchor": {
+      "lat": 52,
+      "lon": -2
+    },
+    "populationShare": 0.83,
+    "resources": {
+      "industry": 6,
+      "fuel": 4
+    },
+    "terrain": "plains",
+    "strategicValue": 1.5
+  },
+  {
+    "id": "region.uk_scotland",
+    "nameKey": "region.ukScotland",
+    "countryId": "country.uk",
+    "anchor": {
+      "lat": 56.5,
+      "lon": -4.5
+    },
+    "populationShare": 0.17,
+    "resources": {
+      "fuel": 6,
+      "materials": 4
+    },
+    "terrain": "mountain",
+    "strategicValue": 0.8
+  },
+  {
+    "id": "region.russia_west",
+    "nameKey": "region.russiaWest",
+    "countryId": "country.russia",
+    "anchor": {
+      "lat": 56,
+      "lon": 37
+    },
+    "populationShare": 0.4,
+    "resources": {
+      "industry": 12,
+      "materials": 16
+    },
+    "terrain": "forest",
+    "strategicValue": 1.7
+  },
+  {
+    "id": "region.russia_urals",
+    "nameKey": "region.russiaUrals",
+    "countryId": "country.russia",
+    "anchor": {
+      "lat": 56,
+      "lon": 60
+    },
+    "populationShare": 0.24,
+    "resources": {
+      "materials": 26,
+      "fuel": 12
+    },
+    "terrain": "forest",
+    "strategicValue": 1.3
+  },
+  {
+    "id": "region.russia_siberia",
+    "nameKey": "region.russiaSiberia",
+    "countryId": "country.russia",
+    "anchor": {
+      "lat": 58,
+      "lon": 95
+    },
+    "populationShare": 0.22,
+    "resources": {
+      "fuel": 34,
+      "materials": 20,
+      "rareEarth": 6
+    },
+    "terrain": "tundra",
+    "strategicValue": 1.1
+  },
+  {
+    "id": "region.russia_east",
+    "nameKey": "region.russiaEast",
+    "countryId": "country.russia",
+    "anchor": {
+      "lat": 52,
+      "lon": 130
+    },
+    "populationShare": 0.14,
+    "resources": {
+      "materials": 18,
+      "rareEarth": 8
+    },
+    "terrain": "forest",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.china_north",
+    "nameKey": "region.chinaNorth",
+    "countryId": "country.china",
+    "anchor": {
+      "lat": 40,
+      "lon": 112
+    },
+    "populationShare": 0.24,
+    "resources": {
+      "materials": 22,
+      "industry": 10
+    },
+    "terrain": "plains",
+    "strategicValue": 1.6
+  },
+  {
+    "id": "region.china_east",
+    "nameKey": "region.chinaEast",
+    "countryId": "country.china",
+    "anchor": {
+      "lat": 32,
+      "lon": 118
+    },
+    "populationShare": 0.36,
+    "resources": {
+      "industry": 14,
+      "rareEarth": 8
+    },
+    "terrain": "plains",
+    "strategicValue": 1.8
+  },
+  {
+    "id": "region.china_south",
+    "nameKey": "region.chinaSouth",
+    "countryId": "country.china",
+    "anchor": {
+      "lat": 25,
+      "lon": 111
+    },
+    "populationShare": 0.3,
+    "resources": {
+      "industry": 10,
+      "materials": 12
+    },
+    "terrain": "forest",
+    "strategicValue": 1.4
+  },
+  {
+    "id": "region.china_west",
+    "nameKey": "region.chinaWest",
+    "countryId": "country.china",
+    "anchor": {
+      "lat": 38,
+      "lon": 88
+    },
+    "populationShare": 0.1,
+    "resources": {
+      "materials": 24,
+      "rareEarth": 14
+    },
+    "terrain": "desert",
+    "strategicValue": 0.9
+  },
+  {
+    "id": "region.india_north",
+    "nameKey": "region.indiaNorth",
+    "countryId": "country.india",
+    "anchor": {
+      "lat": 28,
+      "lon": 77
+    },
+    "populationShare": 0.3,
+    "resources": {
+      "industry": 8,
+      "materials": 10
+    },
+    "terrain": "plains",
+    "strategicValue": 1.6
+  },
+  {
+    "id": "region.india_west",
+    "nameKey": "region.indiaWest",
+    "countryId": "country.india",
+    "anchor": {
+      "lat": 22,
+      "lon": 73
+    },
+    "populationShare": 0.24,
+    "resources": {
+      "fuel": 10,
+      "materials": 12
+    },
+    "terrain": "desert",
+    "strategicValue": 1.2
+  },
+  {
+    "id": "region.india_south",
+    "nameKey": "region.indiaSouth",
+    "countryId": "country.india",
+    "anchor": {
+      "lat": 13,
+      "lon": 78
+    },
+    "populationShare": 0.26,
+    "resources": {
+      "rareEarth": 5,
+      "materials": 8
+    },
+    "terrain": "forest",
+    "strategicValue": 1.1
+  },
+  {
+    "id": "region.india_east",
+    "nameKey": "region.indiaEast",
+    "countryId": "country.india",
+    "anchor": {
+      "lat": 23,
+      "lon": 86
+    },
+    "populationShare": 0.2,
+    "resources": {
+      "materials": 14,
+      "industry": 5
+    },
+    "terrain": "forest",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.brazil_north",
+    "nameKey": "region.brazilNorth",
+    "countryId": "country.brazil",
+    "anchor": {
+      "lat": -3,
+      "lon": -60
+    },
+    "populationShare": 0.18,
+    "resources": {
+      "materials": 20,
+      "rareEarth": 6
+    },
+    "terrain": "forest",
+    "strategicValue": 0.9
+  },
+  {
+    "id": "region.brazil_northeast",
+    "nameKey": "region.brazilNortheast",
+    "countryId": "country.brazil",
+    "anchor": {
+      "lat": -8,
+      "lon": -40
+    },
+    "populationShare": 0.32,
+    "resources": {
+      "materials": 10,
+      "fuel": 8
+    },
+    "terrain": "desert",
+    "strategicValue": 1.1
+  },
+  {
+    "id": "region.brazil_south",
+    "nameKey": "region.brazilSouth",
+    "countryId": "country.brazil",
+    "anchor": {
+      "lat": -22,
+      "lon": -48
+    },
+    "populationShare": 0.5,
+    "resources": {
+      "industry": 7,
+      "materials": 12
+    },
+    "terrain": "forest",
+    "strategicValue": 1.5
+  },
+  {
+    "id": "region.australia_west",
+    "nameKey": "region.australiaWest",
+    "countryId": "country.australia",
+    "anchor": {
+      "lat": -25,
+      "lon": 122
+    },
+    "populationShare": 0.15,
+    "resources": {
+      "materials": 26,
+      "rareEarth": 9
+    },
+    "terrain": "desert",
+    "strategicValue": 0.9
+  },
+  {
+    "id": "region.australia_east",
+    "nameKey": "region.australiaEast",
+    "countryId": "country.australia",
+    "anchor": {
+      "lat": -30,
+      "lon": 148
+    },
+    "populationShare": 0.85,
+    "resources": {
+      "materials": 14,
+      "fuel": 6
+    },
+    "terrain": "plains",
+    "strategicValue": 1.4
+  },
+  {
+    "id": "region.egypt_lower",
+    "nameKey": "region.egyptLower",
+    "countryId": "country.egypt",
+    "anchor": {
+      "lat": 30,
+      "lon": 31
+    },
+    "populationShare": 0.7,
+    "resources": {
+      "fuel": 8,
+      "materials": 4
+    },
+    "terrain": "desert",
+    "strategicValue": 1.4
+  },
+  {
+    "id": "region.egypt_upper",
+    "nameKey": "region.egyptUpper",
+    "countryId": "country.egypt",
+    "anchor": {
+      "lat": 26,
+      "lon": 32
+    },
+    "populationShare": 0.3,
+    "resources": {
+      "materials": 6,
+      "rareEarth": 2
+    },
+    "terrain": "desert",
+    "strategicValue": 0.7
+  },
+  {
+    "id": "region.nigeria_north",
+    "nameKey": "region.nigeriaNorth",
+    "countryId": "country.nigeria",
+    "anchor": {
+      "lat": 10,
+      "lon": 8
+    },
+    "populationShare": 0.45,
+    "resources": {
+      "materials": 8
+    },
+    "terrain": "desert",
+    "strategicValue": 0.8
+  },
+  {
+    "id": "region.nigeria_south",
+    "nameKey": "region.nigeriaSouth",
+    "countryId": "country.nigeria",
+    "anchor": {
+      "lat": 6,
+      "lon": 6
+    },
+    "populationShare": 0.55,
+    "resources": {
+      "fuel": 16,
+      "materials": 5
+    },
+    "terrain": "forest",
+    "strategicValue": 1.3
+  },
+  {
+    "id": "region.afghanistan",
+    "nameKey": "region.afghanistan",
+    "countryId": "country.afghanistan",
+    "anchor": {
+      "lat": 34.803653563727416,
+      "lon": 67.69108663715475
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.angola",
+    "nameKey": "region.angola",
+    "countryId": "country.angola",
+    "anchor": {
+      "lat": -10.239707484582674,
+      "lon": 16.840492503874678
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.albania",
+    "nameKey": "region.albania",
+    "countryId": "country.albania",
+    "anchor": {
+      "lat": 41.27321848048172,
+      "lon": 20.10958815926143
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.united_arab_emirates",
+    "nameKey": "region.united_arab_emirates",
+    "countryId": "country.united_arab_emirates",
+    "anchor": {
+      "lat": 24.19537921987858,
+      "lon": 54.2434011722495
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.argentina",
+    "nameKey": "region.argentina",
+    "countryId": "country.argentina",
+    "anchor": {
+      "lat": -38.53493062765874,
+      "lon": -65.31775949948879
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.armenia",
+    "nameKey": "region.armenia",
+    "countryId": "country.armenia",
+    "anchor": {
+      "lat": 40.06156275080734,
+      "lon": 45.16424358498839
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.antarctica",
+    "nameKey": "region.antarctica",
+    "countryId": "country.antarctica",
+    "anchor": {
+      "lat": -73.376912559032,
+      "lon": -16.65827505952834
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.fr_s_antarctic_lands",
+    "nameKey": "region.fr_s_antarctic_lands",
+    "countryId": "country.fr_s_antarctic_lands",
+    "anchor": {
+      "lat": -49.11861111111111,
+      "lon": 69.46083333333334
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.austria",
+    "nameKey": "region.austria",
+    "countryId": "country.austria",
+    "anchor": {
+      "lat": 47.644698809198275,
+      "lon": 13.484573184053136
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.azerbaijan",
+    "nameKey": "region.azerbaijan",
+    "countryId": "country.azerbaijan",
+    "anchor": {
+      "lat": 40.155408091420895,
+      "lon": 47.00665355998986
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.burundi",
+    "nameKey": "region.burundi",
+    "countryId": "country.burundi",
+    "anchor": {
+      "lat": -3.39428266609576,
+      "lon": 29.955376449072673
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.belgium",
+    "nameKey": "region.belgium",
+    "countryId": "country.belgium",
+    "anchor": {
+      "lat": 50.66802042635979,
+      "lon": 4.392190491021063
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.benin",
+    "nameKey": "region.benin",
+    "countryId": "country.benin",
+    "anchor": {
+      "lat": 9.808400067580854,
+      "lon": 2.327252622089162
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.burkina_faso",
+    "nameKey": "region.burkina_faso",
+    "countryId": "country.burkina_faso",
+    "anchor": {
+      "lat": 12.092759831128319,
+      "lon": -1.8503605583912934
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.bangladesh",
+    "nameKey": "region.bangladesh",
+    "countryId": "country.bangladesh",
+    "anchor": {
+      "lat": 23.39893382414563,
+      "lon": 90.61132082403014
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.bulgaria",
+    "nameKey": "region.bulgaria",
+    "countryId": "country.bulgaria",
+    "anchor": {
+      "lat": 42.893661200525706,
+      "lon": 24.687321085022738
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.bahamas",
+    "nameKey": "region.bahamas",
+    "countryId": "country.bahamas",
+    "anchor": {
+      "lat": 25.735870476190474,
+      "lon": -77.82141428571428
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.bosnia_and_herz",
+    "nameKey": "region.bosnia_and_herz",
+    "countryId": "country.bosnia_and_herz",
+    "anchor": {
+      "lat": 44.25481479606859,
+      "lon": 17.89232774507827
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.belarus",
+    "nameKey": "region.belarus",
+    "countryId": "country.belarus",
+    "anchor": {
+      "lat": 53.32459721167952,
+      "lon": 28.114469860739902
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.belize",
+    "nameKey": "region.belize",
+    "countryId": "country.belize",
+    "anchor": {
+      "lat": 17.417164577702437,
+      "lon": -88.63038302280594
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.bolivia",
+    "nameKey": "region.bolivia",
+    "countryId": "country.bolivia",
+    "anchor": {
+      "lat": -16.521309075590878,
+      "lon": -64.01870226031058
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.brunei",
+    "nameKey": "region.brunei",
+    "countryId": "country.brunei",
+    "anchor": {
+      "lat": 4.628412889011955,
+      "lon": 114.84262744553732
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.bhutan",
+    "nameKey": "region.bhutan",
+    "countryId": "country.bhutan",
+    "anchor": {
+      "lat": 27.467787036176137,
+      "lon": 90.61513240259059
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.botswana",
+    "nameKey": "region.botswana",
+    "countryId": "country.botswana",
+    "anchor": {
+      "lat": -22.387776574393648,
+      "lon": 24.376750156357048
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.central_african_rep",
+    "nameKey": "region.central_african_rep",
+    "countryId": "country.central_african_rep",
+    "anchor": {
+      "lat": 6.329532277065845,
+      "lon": 20.50798605131386
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.canada",
+    "nameKey": "region.canada",
+    "countryId": "country.canada",
+    "anchor": {
+      "lat": 65.26193621172273,
+      "lon": -90.85537201800248
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.switzerland",
+    "nameKey": "region.switzerland",
+    "countryId": "country.switzerland",
+    "anchor": {
+      "lat": 46.79685426321765,
+      "lon": 8.306507551719202
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.chile",
+    "nameKey": "region.chile",
+    "countryId": "country.chile",
+    "anchor": {
+      "lat": -40.96602250256388,
+      "lon": -71.20419459420928
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.c_te_d_ivoire",
+    "nameKey": "region.c_te_d_ivoire",
+    "countryId": "country.c_te_d_ivoire",
+    "anchor": {
+      "lat": 7.831305243354194,
+      "lon": -6.233057446799816
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.cameroon",
+    "nameKey": "region.cameroon",
+    "countryId": "country.cameroon",
+    "anchor": {
+      "lat": 6.732651585509549,
+      "lon": 13.145333959916336
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.dem_rep_congo",
+    "nameKey": "region.dem_rep_congo",
+    "countryId": "country.dem_rep_congo",
+    "anchor": {
+      "lat": -3.7710890291264754,
+      "lon": 23.013603980154105
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.congo",
+    "nameKey": "region.congo",
+    "countryId": "country.congo",
+    "anchor": {
+      "lat": -1.0893009146720305,
+      "lon": 14.815730944776767
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.colombia",
+    "nameKey": "region.colombia",
+    "countryId": "country.colombia",
+    "anchor": {
+      "lat": 4.47664954265718,
+      "lon": -72.73793059964669
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.costa_rica",
+    "nameKey": "region.costa_rica",
+    "countryId": "country.costa_rica",
+    "anchor": {
+      "lat": 9.784893291096022,
+      "lon": -84.17348351943343
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.cuba",
+    "nameKey": "region.cuba",
+    "countryId": "country.cuba",
+    "anchor": {
+      "lat": 21.722816740301816,
+      "lon": -79.73309492326949
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.n_cyprus",
+    "nameKey": "region.n_cyprus",
+    "countryId": "country.n_cyprus",
+    "anchor": {
+      "lat": 35.17730726271001,
+      "lon": 33.42654725010256
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.cyprus",
+    "nameKey": "region.cyprus",
+    "countryId": "country.cyprus",
+    "anchor": {
+      "lat": 35.019165106744204,
+      "lon": 33.3269549225604
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.czech_rep",
+    "nameKey": "region.czech_rep",
+    "countryId": "country.czech_rep",
+    "anchor": {
+      "lat": 49.706953704273204,
+      "lon": 15.903553803319063
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.germany",
+    "nameKey": "region.germany",
+    "countryId": "country.germany",
+    "anchor": {
+      "lat": 51.06550624773089,
+      "lon": 10.6187505814435
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.djibouti",
+    "nameKey": "region.djibouti",
+    "countryId": "country.djibouti",
+    "anchor": {
+      "lat": 11.810872564151277,
+      "lon": 42.57079390612996
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.denmark",
+    "nameKey": "region.denmark",
+    "countryId": "country.denmark",
+    "anchor": {
+      "lat": 56.15645953533626,
+      "lon": 10.249463891245226
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.dominican_rep",
+    "nameKey": "region.dominican_rep",
+    "countryId": "country.dominican_rep",
+    "anchor": {
+      "lat": 18.790197048411056,
+      "lon": -70.4935767357993
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.algeria",
+    "nameKey": "region.algeria",
+    "countryId": "country.algeria",
+    "anchor": {
+      "lat": 29.60248864949178,
+      "lon": 3.3498752402783163
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.ecuador",
+    "nameKey": "region.ecuador",
+    "countryId": "country.ecuador",
+    "anchor": {
+      "lat": -1.7355847688664472,
+      "lon": -78.85389637651922
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.eritrea",
+    "nameKey": "region.eritrea",
+    "countryId": "country.eritrea",
+    "anchor": {
+      "lat": 14.644881502131684,
+      "lon": 39.799836442724036
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.spain",
+    "nameKey": "region.spain",
+    "countryId": "country.spain",
+    "anchor": {
+      "lat": 40.26906434769529,
+      "lon": -4.4817232436001
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.estonia",
+    "nameKey": "region.estonia",
+    "countryId": "country.estonia",
+    "anchor": {
+      "lat": 58.5065689752703,
+      "lon": 25.709913651594462
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.ethiopia",
+    "nameKey": "region.ethiopia",
+    "countryId": "country.ethiopia",
+    "anchor": {
+      "lat": 9.101322567610515,
+      "lon": 39.04164319502066
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.finland",
+    "nameKey": "region.finland",
+    "countryId": "country.finland",
+    "anchor": {
+      "lat": 65.47707592145369,
+      "lon": 25.77184412647125
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.fiji",
+    "nameKey": "region.fiji",
+    "countryId": "country.fiji",
+    "anchor": {
+      "lat": -16.993540244179986,
+      "lon": 97.15208241497538
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.falkland_is",
+    "nameKey": "region.falkland_is",
+    "countryId": "country.falkland_is",
+    "anchor": {
+      "lat": -51.735,
+      "lon": -59.585
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.france",
+    "nameKey": "region.france",
+    "countryId": "country.france",
+    "anchor": {
+      "lat": 35.37918098358442,
+      "lon": -10.747889658830418
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.gabon",
+    "nameKey": "region.gabon",
+    "countryId": "country.gabon",
+    "anchor": {
+      "lat": -0.538766502521022,
+      "lon": 11.885480768128739
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.georgia",
+    "nameKey": "region.georgia",
+    "countryId": "country.georgia",
+    "anchor": {
+      "lat": 42.179316345108354,
+      "lon": 43.430270182746206
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.ghana",
+    "nameKey": "region.ghana",
+    "countryId": "country.ghana",
+    "anchor": {
+      "lat": 8.086745982287505,
+      "lon": -0.9291656640566782
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.guinea",
+    "nameKey": "region.guinea",
+    "countryId": "country.guinea",
+    "anchor": {
+      "lat": 10.348828210021633,
+      "lon": -10.909395758497647
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.gambia",
+    "nameKey": "region.gambia",
+    "countryId": "country.gambia",
+    "anchor": {
+      "lat": 13.473803208871558,
+      "lon": -15.295171983287323
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.guinea_bissau",
+    "nameKey": "region.guinea_bissau",
+    "countryId": "country.guinea_bissau",
+    "anchor": {
+      "lat": 11.908241214279219,
+      "lon": -15.132555090254533
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.eq_guinea",
+    "nameKey": "region.eq_guinea",
+    "countryId": "country.eq_guinea",
+    "anchor": {
+      "lat": 1.4073747245877988,
+      "lon": 10.047480096078383
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.greece",
+    "nameKey": "region.greece",
+    "countryId": "country.greece",
+    "anchor": {
+      "lat": 38.88504824865067,
+      "lon": 23.559378597438737
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.greenland",
+    "nameKey": "region.greenland",
+    "countryId": "country.greenland",
+    "anchor": {
+      "lat": 74.14763175732783,
+      "lon": -41.03145590909091
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.guatemala",
+    "nameKey": "region.guatemala",
+    "countryId": "country.guatemala",
+    "anchor": {
+      "lat": 15.508185492408344,
+      "lon": -90.20885588832566
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.guyana",
+    "nameKey": "region.guyana",
+    "countryId": "country.guyana",
+    "anchor": {
+      "lat": 4.643209143487924,
+      "lon": -58.978813722353664
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.honduras",
+    "nameKey": "region.honduras",
+    "countryId": "country.honduras",
+    "anchor": {
+      "lat": 14.71101904560785,
+      "lon": -86.38114599937083
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.croatia",
+    "nameKey": "region.croatia",
+    "countryId": "country.croatia",
+    "anchor": {
+      "lat": 44.88755495996596,
+      "lon": 16.437159370074284
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.haiti",
+    "nameKey": "region.haiti",
+    "countryId": "country.haiti",
+    "anchor": {
+      "lat": 18.84919553900219,
+      "lon": -72.7729008411329
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.hungary",
+    "nameKey": "region.hungary",
+    "countryId": "country.hungary",
+    "anchor": {
+      "lat": 47.414137130378286,
+      "lon": 19.055115659790477
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.indonesia",
+    "nameKey": "region.indonesia",
+    "countryId": "country.indonesia",
+    "anchor": {
+      "lat": -3.2171332405767115,
+      "lon": 119.6668769064128
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.ireland",
+    "nameKey": "region.ireland",
+    "countryId": "country.ireland",
+    "anchor": {
+      "lat": 53.53152310774475,
+      "lon": -7.7233234865998845
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.iran",
+    "nameKey": "region.iran",
+    "countryId": "country.iran",
+    "anchor": {
+      "lat": 33.40009673463293,
+      "lon": 53.41602013915299
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.iraq",
+    "nameKey": "region.iraq",
+    "countryId": "country.iraq",
+    "anchor": {
+      "lat": 33.565823153884665,
+      "lon": 44.606247498017844
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.iceland",
+    "nameKey": "region.iceland",
+    "countryId": "country.iceland",
+    "anchor": {
+      "lat": 65.27802873398113,
+      "lon": -19.26597741339761
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.israel",
+    "nameKey": "region.israel",
+    "countryId": "country.israel",
+    "anchor": {
+      "lat": 32.16029770339831,
+      "lon": 35.20100822896319
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.italy",
+    "nameKey": "region.italy",
+    "countryId": "country.italy",
+    "anchor": {
+      "lat": 42.05652794464054,
+      "lon": 12.450261942876201
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.jamaica",
+    "nameKey": "region.jamaica",
+    "countryId": "country.jamaica",
+    "anchor": {
+      "lat": 18.187741456108693,
+      "lon": -77.34805218632025
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.jordan",
+    "nameKey": "region.jordan",
+    "countryId": "country.jordan",
+    "anchor": {
+      "lat": 31.1324710256397,
+      "lon": 36.65072502491286
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.japan",
+    "nameKey": "region.japan",
+    "countryId": "country.japan",
+    "anchor": {
+      "lat": 37.20227733006025,
+      "lon": 137.166001981603
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.kazakhstan",
+    "nameKey": "region.kazakhstan",
+    "countryId": "country.kazakhstan",
+    "anchor": {
+      "lat": 47.20175364352438,
+      "lon": 65.10595070689548
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.kenya",
+    "nameKey": "region.kenya",
+    "countryId": "country.kenya",
+    "anchor": {
+      "lat": 1.2176717337672402,
+      "lon": 37.87212089459024
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.kyrgyzstan",
+    "nameKey": "region.kyrgyzstan",
+    "countryId": "country.kyrgyzstan",
+    "anchor": {
+      "lat": 41.363750893134906,
+      "lon": 73.97675917231997
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.cambodia",
+    "nameKey": "region.cambodia",
+    "countryId": "country.cambodia",
+    "anchor": {
+      "lat": 12.549848358128738,
+      "lon": 104.94884352610723
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.korea",
+    "nameKey": "region.korea",
+    "countryId": "country.korea",
+    "anchor": {
+      "lat": 36.761904373130015,
+      "lon": 127.58190527387174
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.kosovo",
+    "nameKey": "region.kosovo",
+    "countryId": "country.kosovo",
+    "anchor": {
+      "lat": 42.555348542717255,
+      "lon": 20.965219094733445
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.kuwait",
+    "nameKey": "region.kuwait",
+    "countryId": "country.kuwait",
+    "anchor": {
+      "lat": 29.336788438427202,
+      "lon": 47.74247467088195
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.lao_pdr",
+    "nameKey": "region.lao_pdr",
+    "countryId": "country.lao_pdr",
+    "anchor": {
+      "lat": 18.28554037391228,
+      "lon": 103.63447105225232
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.lebanon",
+    "nameKey": "region.lebanon",
+    "countryId": "country.lebanon",
+    "anchor": {
+      "lat": 33.798193356768905,
+      "lon": 35.85166966027962
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.liberia",
+    "nameKey": "region.liberia",
+    "countryId": "country.liberia",
+    "anchor": {
+      "lat": 6.630890430343027,
+      "lon": -9.115772633249343
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.libya",
+    "nameKey": "region.libya",
+    "countryId": "country.libya",
+    "anchor": {
+      "lat": 28.492243969718555,
+      "lon": 16.456980935457803
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.sri_lanka",
+    "nameKey": "region.sri_lanka",
+    "countryId": "country.sri_lanka",
+    "anchor": {
+      "lat": 7.631441473822145,
+      "lon": 80.86381904492937
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.lesotho",
+    "nameKey": "region.lesotho",
+    "countryId": "country.lesotho",
+    "anchor": {
+      "lat": -29.584757175415277,
+      "lon": 28.370332404636926
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.lithuania",
+    "nameKey": "region.lithuania",
+    "countryId": "country.lithuania",
+    "anchor": {
+      "lat": 55.13318475157865,
+      "lon": 23.81848775443938
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.luxembourg",
+    "nameKey": "region.luxembourg",
+    "countryId": "country.luxembourg",
+    "anchor": {
+      "lat": 49.81208719106678,
+      "lon": 5.981349550582219
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.latvia",
+    "nameKey": "region.latvia",
+    "countryId": "country.latvia",
+    "anchor": {
+      "lat": 56.79205410792624,
+      "lon": 24.65692192038517
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.morocco",
+    "nameKey": "region.morocco",
+    "countryId": "country.morocco",
+    "anchor": {
+      "lat": 28.761614739692938,
+      "lon": -9.46368357488058
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.moldova",
+    "nameKey": "region.moldova",
+    "countryId": "country.moldova",
+    "anchor": {
+      "lat": 47.04663959560404,
+      "lon": 28.470352139337844
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.madagascar",
+    "nameKey": "region.madagascar",
+    "countryId": "country.madagascar",
+    "anchor": {
+      "lat": -17.971485126314818,
+      "lon": 46.98921508905141
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.mexico",
+    "nameKey": "region.mexico",
+    "countryId": "country.mexico",
+    "anchor": {
+      "lat": 23.83536535157752,
+      "lon": -103.01318773895328
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.macedonia",
+    "nameKey": "region.macedonia",
+    "countryId": "country.macedonia",
+    "anchor": {
+      "lat": 41.6460864383952,
+      "lon": 21.58221232702516
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.mali",
+    "nameKey": "region.mali",
+    "countryId": "country.mali",
+    "anchor": {
+      "lat": 14.10814773412766,
+      "lon": -5.810730503114721
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.myanmar",
+    "nameKey": "region.myanmar",
+    "countryId": "country.myanmar",
+    "anchor": {
+      "lat": 19.997216396560418,
+      "lon": 97.1452076761794
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.montenegro",
+    "nameKey": "region.montenegro",
+    "countryId": "country.montenegro",
+    "anchor": {
+      "lat": 42.73648579648989,
+      "lon": 19.431629343276516
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.mongolia",
+    "nameKey": "region.mongolia",
+    "countryId": "country.mongolia",
+    "anchor": {
+      "lat": 47.20451503897611,
+      "lon": 104.5854264017951
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.mozambique",
+    "nameKey": "region.mozambique",
+    "countryId": "country.mozambique",
+    "anchor": {
+      "lat": -17.91259252276455,
+      "lon": 34.865522264916564
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.mauritania",
+    "nameKey": "region.mauritania",
+    "countryId": "country.mauritania",
+    "anchor": {
+      "lat": 18.667714628622235,
+      "lon": -12.299476946737713
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.malawi",
+    "nameKey": "region.malawi",
+    "countryId": "country.malawi",
+    "anchor": {
+      "lat": -12.995803050534137,
+      "lon": 34.12693259202407
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.malaysia",
+    "nameKey": "region.malaysia",
+    "countryId": "country.malaysia",
+    "anchor": {
+      "lat": 3.9517154258403644,
+      "lon": 109.67769368670922
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.namibia",
+    "nameKey": "region.namibia",
+    "countryId": "country.namibia",
+    "anchor": {
+      "lat": -21.647454485397727,
+      "lon": 17.847776819446466
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.new_caledonia",
+    "nameKey": "region.new_caledonia",
+    "countryId": "country.new_caledonia",
+    "anchor": {
+      "lat": -21.17765753470656,
+      "lon": 165.5116580000957
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.niger",
+    "nameKey": "region.niger",
+    "countryId": "country.niger",
+    "anchor": {
+      "lat": 15.289917589139002,
+      "lon": 8.51853580991586
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.nicaragua",
+    "nameKey": "region.nicaragua",
+    "countryId": "country.nicaragua",
+    "anchor": {
+      "lat": 13.081707781968195,
+      "lon": -85.01747007848687
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.netherlands",
+    "nameKey": "region.netherlands",
+    "countryId": "country.netherlands",
+    "anchor": {
+      "lat": 52.15860693740246,
+      "lon": 5.585888270121212
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.norway",
+    "nameKey": "region.norway",
+    "countryId": "country.norway",
+    "anchor": {
+      "lat": 71.75913840558334,
+      "lon": 18.57685155201747
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.nepal",
+    "nameKey": "region.nepal",
+    "countryId": "country.nepal",
+    "anchor": {
+      "lat": 28.209141281776407,
+      "lon": 84.55865384665951
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.new_zealand",
+    "nameKey": "region.new_zealand",
+    "countryId": "country.new_zealand",
+    "anchor": {
+      "lat": -40.52619878885863,
+      "lon": 173.45162323095516
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.oman",
+    "nameKey": "region.oman",
+    "countryId": "country.oman",
+    "anchor": {
+      "lat": 21.48795420122272,
+      "lon": 56.6135365412309
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.pakistan",
+    "nameKey": "region.pakistan",
+    "countryId": "country.pakistan",
+    "anchor": {
+      "lat": 30.815219455759703,
+      "lon": 69.4029660224719
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.panama",
+    "nameKey": "region.panama",
+    "countryId": "country.panama",
+    "anchor": {
+      "lat": 8.468009074956049,
+      "lon": -80.32735981611084
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.peru",
+    "nameKey": "region.peru",
+    "countryId": "country.peru",
+    "anchor": {
+      "lat": -7.927868833257641,
+      "lon": -74.07779536823242
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.philippines",
+    "nameKey": "region.philippines",
+    "countryId": "country.philippines",
+    "anchor": {
+      "lat": 11.503880932511306,
+      "lon": 122.81031857901054
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.papua_new_guinea",
+    "nameKey": "region.papua_new_guinea",
+    "countryId": "country.papua_new_guinea",
+    "anchor": {
+      "lat": -6.2190477810316676,
+      "lon": 149.75295652249895
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.poland",
+    "nameKey": "region.poland",
+    "countryId": "country.poland",
+    "anchor": {
+      "lat": 51.682448314456984,
+      "lon": 19.287538545189413
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.puerto_rico",
+    "nameKey": "region.puerto_rico",
+    "countryId": "country.puerto_rico",
+    "anchor": {
+      "lat": 18.275953387022998,
+      "lon": -66.4335047629877
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.dem_rep_korea",
+    "nameKey": "region.dem_rep_korea",
+    "countryId": "country.dem_rep_korea",
+    "anchor": {
+      "lat": 39.88595463672672,
+      "lon": 127.3290936673597
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.portugal",
+    "nameKey": "region.portugal",
+    "countryId": "country.portugal",
+    "anchor": {
+      "lat": 39.764078520687576,
+      "lon": -8.038668314367237
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.paraguay",
+    "nameKey": "region.paraguay",
+    "countryId": "country.paraguay",
+    "anchor": {
+      "lat": -23.364773513083733,
+      "lon": -57.70684717963261
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.palestine",
+    "nameKey": "region.palestine",
+    "countryId": "country.palestine",
+    "anchor": {
+      "lat": 31.90924697974247,
+      "lon": 35.25739121090723
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.qatar",
+    "nameKey": "region.qatar",
+    "countryId": "country.qatar",
+    "anchor": {
+      "lat": 25.25710923467101,
+      "lon": 51.15130478518957
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.romania",
+    "nameKey": "region.romania",
+    "countryId": "country.romania",
+    "anchor": {
+      "lat": 45.911169051878346,
+      "lon": 25.062760432460642
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.rwanda",
+    "nameKey": "region.rwanda",
+    "countryId": "country.rwanda",
+    "anchor": {
+      "lat": -1.9759196289807106,
+      "lon": 29.887922804491083
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.w_sahara",
+    "nameKey": "region.w_sahara",
+    "countryId": "country.w_sahara",
+    "anchor": {
+      "lat": 24.75857490110187,
+      "lon": -12.03201291257812
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.saudi_arabia",
+    "nameKey": "region.saudi_arabia",
+    "countryId": "country.saudi_arabia",
+    "anchor": {
+      "lat": 23.869037388493567,
+      "lon": 43.69693303917831
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.sudan",
+    "nameKey": "region.sudan",
+    "countryId": "country.sudan",
+    "anchor": {
+      "lat": 12.933765405290814,
+      "lon": 29.45805546636576
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.s_sudan",
+    "nameKey": "region.s_sudan",
+    "countryId": "country.s_sudan",
+    "anchor": {
+      "lat": 8.10429813635963,
+      "lon": 30.14223020017165
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.senegal",
+    "nameKey": "region.senegal",
+    "countryId": "country.senegal",
+    "anchor": {
+      "lat": 13.877521812758708,
+      "lon": -14.59147873673207
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.solomon_is",
+    "nameKey": "region.solomon_is",
+    "countryId": "country.solomon_is",
+    "anchor": {
+      "lat": -8.792477880656548,
+      "lon": 159.84738738922414
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.sierra_leone",
+    "nameKey": "region.sierra_leone",
+    "countryId": "country.sierra_leone",
+    "anchor": {
+      "lat": 8.507121403616726,
+      "lon": -11.620067437448169
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.el_salvador",
+    "nameKey": "region.el_salvador",
+    "countryId": "country.el_salvador",
+    "anchor": {
+      "lat": 13.80265264531493,
+      "lon": -88.84191145501708
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.somaliland",
+    "nameKey": "region.somaliland",
+    "countryId": "country.somaliland",
+    "anchor": {
+      "lat": 10.310382786761297,
+      "lon": 46.13542545860491
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.somalia",
+    "nameKey": "region.somalia",
+    "countryId": "country.somalia",
+    "anchor": {
+      "lat": 6.787068831218928,
+      "lon": 47.0665795163022
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.serbia",
+    "nameKey": "region.serbia",
+    "countryId": "country.serbia",
+    "anchor": {
+      "lat": 43.81918803962268,
+      "lon": 20.98414329017099
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.suriname",
+    "nameKey": "region.suriname",
+    "countryId": "country.suriname",
+    "anchor": {
+      "lat": 3.838234525502185,
+      "lon": -55.97126101496297
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.slovakia",
+    "nameKey": "region.slovakia",
+    "countryId": "country.slovakia",
+    "anchor": {
+      "lat": 48.77627997249722,
+      "lon": 19.239564859767306
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.slovenia",
+    "nameKey": "region.slovenia",
+    "countryId": "country.slovenia",
+    "anchor": {
+      "lat": 46.107082627947406,
+      "lon": 14.995377909683235
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.sweden",
+    "nameKey": "region.sweden",
+    "countryId": "country.sweden",
+    "anchor": {
+      "lat": 62.91107824874216,
+      "lon": 16.84217517463746
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.swaziland",
+    "nameKey": "region.swaziland",
+    "countryId": "country.swaziland",
+    "anchor": {
+      "lat": -26.420252189015308,
+      "lon": 31.437017819589606
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.syria",
+    "nameKey": "region.syria",
+    "countryId": "country.syria",
+    "anchor": {
+      "lat": 35.171003096834504,
+      "lon": 38.06399183905311
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.chad",
+    "nameKey": "region.chad",
+    "countryId": "country.chad",
+    "anchor": {
+      "lat": 12.879854184569721,
+      "lon": 17.834489984390565
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.togo",
+    "nameKey": "region.togo",
+    "countryId": "country.togo",
+    "anchor": {
+      "lat": 8.629217915969091,
+      "lon": 0.920569492200723
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.thailand",
+    "nameKey": "region.thailand",
+    "countryId": "country.thailand",
+    "anchor": {
+      "lat": 13.148159729840922,
+      "lon": 100.62035602214057
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.tajikistan",
+    "nameKey": "region.tajikistan",
+    "countryId": "country.tajikistan",
+    "anchor": {
+      "lat": 38.58847304847438,
+      "lon": 70.86484305999039
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.turkmenistan",
+    "nameKey": "region.turkmenistan",
+    "countryId": "country.turkmenistan",
+    "anchor": {
+      "lat": 39.21647345938445,
+      "lon": 58.61818751633922
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.timor_leste",
+    "nameKey": "region.timor_leste",
+    "countryId": "country.timor_leste",
+    "anchor": {
+      "lat": -8.745535872952651,
+      "lon": 125.90554332156552
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.trinidad_and_tobago",
+    "nameKey": "region.trinidad_and_tobago",
+    "countryId": "country.trinidad_and_tobago",
+    "anchor": {
+      "lat": 10.47875,
+      "lon": -61.459375
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.tunisia",
+    "nameKey": "region.tunisia",
+    "countryId": "country.tunisia",
+    "anchor": {
+      "lat": 34.0167603425853,
+      "lon": 9.841517840743212
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.turkey",
+    "nameKey": "region.turkey",
+    "countryId": "country.turkey",
+    "anchor": {
+      "lat": 39.04240219706561,
+      "lon": 34.635170544083714
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.taiwan",
+    "nameKey": "region.taiwan",
+    "countryId": "country.taiwan",
+    "anchor": {
+      "lat": 23.861400571290137,
+      "lon": 121.10506531968528
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.tanzania",
+    "nameKey": "region.tanzania",
+    "countryId": "country.tanzania",
+    "anchor": {
+      "lat": -6.514937505735497,
+      "lon": 34.342976409252685
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.uganda",
+    "nameKey": "region.uganda",
+    "countryId": "country.uganda",
+    "anchor": {
+      "lat": 1.2557206601928372,
+      "lon": 31.917150253194077
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.ukraine",
+    "nameKey": "region.ukraine",
+    "countryId": "country.ukraine",
+    "anchor": {
+      "lat": 48.46392658722025,
+      "lon": 30.651480057961926
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.uruguay",
+    "nameKey": "region.uruguay",
+    "countryId": "country.uruguay",
+    "anchor": {
+      "lat": -32.69753629016607,
+      "lon": -56.13862763414361
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.uzbekistan",
+    "nameKey": "region.uzbekistan",
+    "countryId": "country.uzbekistan",
+    "anchor": {
+      "lat": 41.07957535645497,
+      "lon": 65.48460445882185
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.venezuela",
+    "nameKey": "region.venezuela",
+    "countryId": "country.venezuela",
+    "anchor": {
+      "lat": 7.2849673969553805,
+      "lon": -66.96679190740353
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.vietnam",
+    "nameKey": "region.vietnam",
+    "countryId": "country.vietnam",
+    "anchor": {
+      "lat": 16.95682058355997,
+      "lon": 106.02318280531352
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.vanuatu",
+    "nameKey": "region.vanuatu",
+    "countryId": "country.vanuatu",
+    "anchor": {
+      "lat": -15.707735996160542,
+      "lon": 167.18004652330205
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.yemen",
+    "nameKey": "region.yemen",
+    "countryId": "country.yemen",
+    "anchor": {
+      "lat": 15.458507646135354,
+      "lon": 46.496698781489926
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.south_africa",
+    "nameKey": "region.south_africa",
+    "countryId": "country.south_africa",
+    "anchor": {
+      "lat": -28.61220104787867,
+      "lon": 24.90464848171326
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.zambia",
+    "nameKey": "region.zambia",
+    "countryId": "country.zambia",
+    "anchor": {
+      "lat": -12.849440522925283,
+      "lon": 28.011100592231706
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  },
+  {
+    "id": "region.zimbabwe",
+    "nameKey": "region.zimbabwe",
+    "countryId": "country.zimbabwe",
+    "anchor": {
+      "lat": -18.870222967091866,
+      "lon": 29.65872665399396
+    },
+    "populationShare": 1,
+    "resources": {},
+    "terrain": "plains",
+    "strategicValue": 1
+  }
 ]

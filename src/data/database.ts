@@ -89,13 +89,29 @@ function pointInPolygon(lon: number, lat: number, poly: Array<[number, number]>)
   return inside;
 }
 
+function polygonArea(poly: Array<[number, number]>): number {
+  let s = 0;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]!;
+    const [xj, yj] = poly[j]!;
+    s += (xj - xi) * (yi + yj);
+  }
+  return Math.abs(s) / 2;
+}
+
 function countryClaimIndex(countries: CountryDef[], lon: number, lat: number): number {
+  let best = -1;
+  let bestArea = Infinity;
   for (let i = 0; i < countries.length; i++) {
     for (const poly of countries[i]!.territory) {
-      if (pointInPolygon(lon, lat, poly)) return i;
+      if (pointInPolygon(lon, lat, poly)) {
+        const a = polygonArea(poly);
+        if (a < bestArea) { bestArea = a; best = i; }
+        break;
+      }
     }
   }
-  return -1;
+  return best;
 }
 
 function nearestRegionOfCountry(
@@ -211,6 +227,46 @@ export function buildDatabase(raw: RawContent = rawContent()): DatabaseResult {
   for (let cell = 0; cell < cellCount; cell++) {
     const ri = regionIndexGrid[cell]!;
     if (ri >= 0) regionCells[ri]!.push(cell);
+  }
+  // Ensure every region (and thus every country) owns at least one map cell,
+  // even for tiny states whose territory contains no 1-degree grid centre.
+  // Reassign the nearest passable-land cell to the region's country.
+  for (let ri = 0; ri < regionOrder.length; ri++) {
+    if (regionCells[ri]!.length > 0) continue;
+    const ci = regionCountryIndex[ri];
+    if (ci === undefined || ci < 0) continue;
+    const anchor = regionList[ri]!.anchor;
+    const cosLat = Math.cos((anchor.lat * Math.PI) / 180);
+    let bestCell = -1;
+    let bestD = Infinity;
+    for (let cell = 0; cell < cellCount; cell++) {
+      const row = Math.floor(cell / cols);
+      const col = cell % cols;
+      const line = terrainRows[row] ?? '';
+      const symbol = line[col] ?? '~';
+      const code = Object.keys(symbols).find((c) => symbols[c] === symbol);
+      if (!code) continue;
+      const t = terrain.get(code as TerrainDef['code']);
+      if (!t.passableLand) continue;
+      const lon = -180 + ((col + 0.5) * 360) / cols;
+      const lat = 90 - ((row + 0.5) * 180) / rows;
+      const dx = (anchor.lon - lon) * cosLat;
+      const dy = anchor.lat - lat;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; bestCell = cell; }
+    }
+    if (bestCell >= 0) {
+      const oldRi = regionIndexGrid[bestCell]!;
+      if (oldRi >= 0 && oldRi !== ri && (regionCells[oldRi]?.length ?? 0) > 1) {
+        regionCells[oldRi] = regionCells[oldRi]!.filter((x) => x !== bestCell);
+        regionIndexGrid[bestCell] = ri;
+        countryGrid[bestCell] = ci;
+        regionCells[ri]!.push(bestCell);
+      } else {
+        // Donor would be emptied: keep grid as-is, record virtual ownership.
+        regionCells[ri]!.push(bestCell);
+      }
+    }
   }
   const regionNeighborSets: Set<number>[] = regionOrder.map(() => new Set<number>());
   const regionIsCoastal: boolean[] = regionOrder.map(() => false);
