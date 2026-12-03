@@ -1,0 +1,98 @@
+{
+  "name": "AUREXIS Phase 2 sample package",
+  "version": 1,
+  "notes": [
+    "Placeholder art that exercises the Phase 2 pipeline only.",
+    "Replace files in place; keep ids, dimensions and pivots stable."
+  ],
+  "assets": [
+    {
+      "id": "unit.mbt",
+      "path": "./sample-assets/unit-mbt.png",
+      "width": 64,
+      "height": 64,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "notes": "ground MBT sprite"
+    },
+    {
+      "id": "unit.fighter",
+      "path": "./sample-assets/unit-fighter.png",
+      "width": 64,
+      "height": 64,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "notes": "air superiority sprite"
+    },
+    {
+      "id": "unit.destroyer",
+      "path": "./sample-assets/unit-destroyer.png",
+      "width": 64,
+      "height": 64,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "notes": "naval destroyer sprite"
+    },
+    {
+      "id": "unit.sam_mr",
+      "path": "./sample-assets/unit-sam.png",
+      "width": 64,
+      "height": 64,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "notes": "air-defence sprite"
+    },
+    {
+      "id": "building.vehicle_factory",
+      "path": "./sample-assets/building-factory.png",
+      "width": 96,
+      "height": 96,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "notes": "building sprite"
+    },
+    {
+      "id": "terrain.forest",
+      "path": "./sample-assets/terrain-forest.png",
+      "width": 256,
+      "height": 256,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "notes": "terrain tile"
+    },
+    {
+      "id": "icon.resource.money",
+      "path": "./sample-assets/icon-money.png",
+      "width": 32,
+      "height": 32,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "notes": "resource icon"
+    },
+    {
+      "id": "asset.vfx.explosion.small",
+      "path": "./sample-assets/vfx-explosion.png",
+      "width": 128,
+      "height": 128,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "notes": "VFX sheet"
+    }
+  ]
+}
