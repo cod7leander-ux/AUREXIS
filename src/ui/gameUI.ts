@@ -16,9 +16,23 @@ import { enqueueProduction, cancelProduction } from '../sim/production';
 import { availableTechs, startResearch, cancelResearch } from '../sim/research';
 import { performDiplomacy, relationsOf } from '../sim/diplomacy';
 import { averageSupply } from '../sim/logistics';
-import { listSaves, deleteSave, serializeState, deserializeSave } from '../save/saveGame';
+import {
+  listSaves,
+  deleteSave,
+  serializeState,
+  deserializeSave,
+  readSaveMeta,
+  latestSave,
+  hasSave,
+  AUTOSAVE_SLOT,
+  QUICK_SLOT,
+  MANUAL_SLOTS,
+  formatPlaytime,
+  type SaveMeta,
+} from '../save/saveGame';
 import type { UnitState } from '../world/state';
 import { getLogEntries } from '../core/log';
+import { MainMenu, LoadingScreen, type MenuSaveInfo } from './menu';
 
 export interface GameShell {
   db: GameDatabase;
@@ -34,21 +48,20 @@ export interface GameShell {
   setInputMode(mode: InputMode): void;
   toggleDebug(): void;
   debugEnabled: boolean;
+  /** Summary for the main menu's Continue entry, or null when nothing is saved. */
+  menuInfo(): MenuSaveInfo | null;
 }
 
-type TabId = 'selection' | 'overview' | 'army' | 'production' | 'research' | 'diplomacy' | 'economy' | 'logistics' | 'intel';
+type PanelMode =
+  | 'context'
+  | 'army'
+  | 'production'
+  | 'research'
+  | 'diplomacy'
+  | 'logistics'
+  | 'events';
 
-const TABS: Array<{ id: TabId; key: string }> = [
-  { id: 'selection', key: 'panel.selection' },
-  { id: 'overview', key: 'panel.overview' },
-  { id: 'army', key: 'panel.army' },
-  { id: 'production', key: 'panel.production' },
-  { id: 'research', key: 'panel.research' },
-  { id: 'diplomacy', key: 'panel.diplomacy' },
-  { id: 'economy', key: 'panel.economy' },
-  { id: 'logistics', key: 'panel.logistics' },
-  { id: 'intel', key: 'panel.intel' },
-];
+type CityTab = 'overview' | 'production' | 'construction' | 'research' | 'logistics';
 
 interface Toast {
   node: HTMLElement;
@@ -56,47 +69,79 @@ interface Toast {
 }
 
 /**
- * DOM-based strategic UI. Reads simulation state and issues commands through
- * simulation APIs; it contains no combat/economy rules of its own. Layout uses
- * logical CSS properties, so Persian runs right-to-left without extra code.
+ * AUREXIS tactical HUD.
+ *
+ * Map first: the HUD is a compact top strip, a contextual side panel that only
+ * exists while something is selected, a small minimap card and a command bar at
+ * the bottom that changes with the selection. All values are read from the live
+ * simulation; all commands go through simulation APIs.
  */
 export class GameUI {
   readonly selection: SelectionState = { unitIds: [], regionId: null, cityId: null, hoverUnitId: null };
+  readonly menu: MainMenu;
+  readonly loading: LoadingScreen;
+
   private root: HTMLElement;
   private shell: GameShell;
   private canvas: HTMLCanvasElement;
   private topbar: HTMLElement;
-  private tabbar: HTMLElement;
+  private tools: HTMLElement;
   private panel: HTMLElement;
-  private bottom: HTMLElement;
-  private toasts: HTMLElement;
-  private modalRoot: HTMLElement;
+  private command: HTMLElement;
+  private minimapCard: HTMLElement;
   private minimap: HTMLCanvasElement;
-  private activeTab: TabId = 'overview';
+  private toasts: HTMLElement;
+  private saveFlag: HTMLElement;
+  private modalRoot: HTMLElement;
+
+  private panelMode: PanelMode = 'context';
+  private cityTab: CityTab = 'overview';
   private productionCityId: string | null = null;
+  private orderKind: 'move' | 'attack' | 'capture' | 'patrol' | null = null;
   private toastList: Toast[] = [];
+  private saveState: 'saving' | 'saved' | null = null;
+  private saveStateTimer = 0;
   private refreshTimer = 0;
-  private orderKind: 'move' | 'attack' | 'capture' | null = null;
-  private lastSidebarBuild = 0;
+  private lastRefresh = 0;
   private listeners: Array<() => void> = [];
   private simListeners: Array<() => void> = [];
+  private panelOpen = false;
 
   constructor(root: HTMLElement, shell: GameShell, canvas: HTMLCanvasElement) {
     this.root = root;
     this.shell = shell;
     this.canvas = canvas;
-    this.minimap = el('canvas', { class: 'minimap-canvas', attrs: { width: 220, height: 110 } });
-    this.topbar = el('header', { class: 'topbar' });
-    this.tabbar = el('nav', { class: 'tabbar' });
-    this.panel = el('div', { class: 'panel-body' });
-    this.bottom = el('footer', { class: 'bottombar' });
+    this.minimap = el('canvas', { class: 'minimap-canvas', attrs: { width: 240, height: 132 } });
+    this.topbar = el('header', { class: 'hud-top' });
+    this.tools = el('div', { class: 'map-tools' });
+    this.panel = el('aside', { class: 'ctx-panel' });
+    this.command = el('footer', { class: 'cmd-bar' });
     this.toasts = el('div', { class: 'toasts' });
+    this.saveFlag = el('div', { class: 'save-flag' });
     this.modalRoot = el('div', { class: 'modal-root' });
+    this.minimapCard = el('div', { class: 'minimap-card' });
+
     this.build();
+
+    this.menu = new MainMenu(root, shell.db, {
+      onNewCampaign: () => this.openCountrySelect(),
+      onContinue: () => this.continueCampaign(),
+      onLoad: () => {
+        this.menu.hide();
+        this.openSaveLoad();
+      },
+      onSettings: () => this.openSettings(),
+      onHelp: () => this.openHelp(),
+      onLocale: (locale) => this.shell.setLocale(locale),
+    });
+    this.loading = new LoadingScreen(root);
+
     document.documentElement.dir = i18n.dir;
     document.documentElement.lang = i18n.locale;
     this.listeners.push(
       i18n.onChange(() => {
+        this.menu.refreshLocale();
+        this.loading.refreshLocale();
         this.rebuildChrome();
         this.refresh(true);
       }),
@@ -105,67 +150,88 @@ export class GameUI {
 
   private build(): void {
     clear(this.root);
-    const mapWrap = el('div', { class: 'map-wrap' }, [
-      this.canvas,
-      el('div', { class: 'minimap' }, [
-        this.minimap,
-        el('div', { class: 'minimap-label', text: t('panel.world') }),
+    this.minimapCard.append(
+      el('div', { class: 'minimap-head' }, [
+        el('span', { class: 'minimap-title', text: t('panel.world') }),
+        el('span', { class: 'minimap-scale', text: '1:40M' }),
       ]),
-      el('div', { class: 'map-hint', text: t('game.tutorialHint') }),
-    ]);
-    const workspace = el('div', { class: 'workspace' }, [
-      el('aside', { class: 'sidebar' }, [
-        el('div', { class: 'sidebar-title', text: t('app.title') }),
-        this.tabbar,
+      this.minimap,
+    );
+    this.panel.hidden = true;
+    this.root.appendChild(
+      el('div', { class: 'game-root' }, [
+        this.canvas,
+        el('div', { class: 'map-vignette' }),
+        this.topbar,
+        this.tools,
+        this.minimapCard,
         this.panel,
+        this.command,
+        this.saveFlag,
+        this.toasts,
+        this.modalRoot,
       ]),
-      mapWrap,
-    ]);
-    this.root.appendChild(el('div', { class: 'game-ui' }, [this.topbar, workspace, this.bottom, this.toasts, this.modalRoot]));
+    );
     this.rebuildChrome();
     this.minimap.addEventListener('pointerdown', (event) => {
+      event.stopPropagation();
       const p = this.shell.renderer.minimapClick(this.minimap, event.clientX, event.clientY);
-      this.shell.camera.focusWorld(p.x, p.y, Math.max(this.shell.camera.zoom, 0.12));
+      this.shell.camera.focusWorld(p.x, p.y, Math.max(this.shell.camera.zoom, 0.14));
+      this.refresh(true);
+    });
+    this.minimap.addEventListener('pointermove', (event) => {
+      if (event.buttons !== 1) return;
+      const p = this.shell.renderer.minimapClick(this.minimap, event.clientX, event.clientY);
+      this.shell.camera.focusWorld(p.x, p.y, Math.max(this.shell.camera.zoom, 0.14));
       this.refresh(true);
     });
   }
 
   private rebuildChrome(): void {
     this.buildTopbar();
-    this.buildTabs();
+    this.buildTools();
   }
+
+  // ---- Top HUD ----
 
   private buildTopbar(): void {
     clear(this.topbar);
     const sim = this.shell.sim;
     const state = sim?.ctx.state;
     const playerDef = state ? this.shell.db.countries.get(state.playerCountryId) : null;
+    const country = state ? state.countries[state.playerCountryId] : null;
+
     this.topbar.appendChild(
-      el('div', { class: 'brand' }, [
-        el('span', { class: 'brand-mark', text: '◈' }),
-        el('span', { class: 'brand-name', text: t('app.title') }),
+      el('div', { class: 'hud-faction' }, [
+        el('span', { class: 'faction-flag', style: { background: playerDef?.color ?? '#39424c' } }),
+        el('div', { class: 'faction-text' }, [
+          el('span', { class: 'faction-name', text: playerDef ? t(playerDef.nameKey) : t('game.selectCountry') }),
+          el('span', {
+            class: 'faction-sub',
+            text: state
+              ? t('hud.regionsControlled', {
+                  count: Object.values(state.regions).filter((r) => r.controllerId === state.playerCountryId).length,
+                })
+              : t('game.selectCountryHint'),
+          }),
+        ]),
       ]),
     );
-    this.topbar.appendChild(
-      el('div', { class: 'country-chip' }, [
-        playerDef ? el('span', { class: 'flag-dot', style: { background: playerDef.color } }) : null,
-        el('span', { text: playerDef ? t(playerDef.nameKey) : t('game.selectCountry') }),
-      ]),
-    );
-    if (state && sim) {
+
+    this.topbar.appendChild(el('div', { class: 'hud-brand', text: 'AUREXIS' }));
+
+    if (state && sim && country) {
       const clock = sim.ctx.clock;
-      this.topbar.appendChild(el('div', { class: 'date-chip' }, [el('span', { text: clock.formatDate() })]));
-      const resources = ['money', 'fuel', 'ammunition', 'industry'];
-      for (const rid of resources) {
-        const def = this.shell.db.resources.tryGet(rid);
-        if (!def) continue;
-        this.topbar.appendChild(
-          el('div', { class: 'resource-chip', title: t(def.nameKey) }, [
-            el('span', { class: 'resource-icon', text: rid === 'money' ? '¤' : rid === 'fuel' ? '⛽' : rid === 'ammunition' ? '▮' : '⚙' }),
-            el('span', { text: fmt(state.countries[state.playerCountryId]?.resources[rid] ?? 0) }),
-          ]),
-        );
-      }
+      const minutes = clock.totalMinutes % 1440;
+      const time = `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+      this.topbar.appendChild(
+        el('div', { class: 'hud-clock' }, [
+          el('span', { class: 'clock-date', text: clock.formatDate().split(' ').slice(0, 3).join(' ') }),
+          el('span', { class: 'clock-time', text: time }),
+        ]),
+      );
+
+      const speedButtons = el('div', { class: 'hud-speed' });
       const speeds: Array<{ speed: 0 | 1 | 2 | 4 | 8; label: string }> = [
         { speed: 0, label: '❚❚' },
         { speed: 1, label: '1×' },
@@ -173,10 +239,10 @@ export class GameUI {
         { speed: 4, label: '4×' },
         { speed: 8, label: '8×' },
       ];
-      const controls = el('div', { class: 'time-controls' });
       for (const entry of speeds) {
-        const active = entry.speed === 0 ? sim.ctx.clock.paused : !sim.ctx.clock.paused && sim.ctx.clock.speed === entry.speed;
-        controls.appendChild(
+        const active =
+          entry.speed === 0 ? clock.paused : !clock.paused && clock.speed === entry.speed;
+        speedButtons.appendChild(
           button(entry.label, () => {
             if (entry.speed === 0) sim.setPaused(true);
             else {
@@ -184,57 +250,112 @@ export class GameUI {
               sim.setSpeed(entry.speed);
             }
             this.refresh(true);
-          }, { class: `btn time-btn ${active ? 'active' : ''}`, title: t(entry.speed === 0 ? 'ui.pause' : 'ui.speed') }),
+          }, { class: `speed-btn ${active ? 'active' : ''}`, title: t(entry.speed === 0 ? 'ui.pause' : 'ui.speed') }),
         );
       }
-      this.topbar.appendChild(controls);
+      this.topbar.appendChild(speedButtons);
+
+      const resources: Array<{ id: string; icon: string }> = [
+        { id: 'money', icon: iconCoin() },
+        { id: 'fuel', icon: iconFuel() },
+        { id: 'ammunition', icon: iconAmmo() },
+        { id: 'industry', icon: iconGear() },
+        { id: 'manpower', icon: iconPeople() },
+      ];
+      const resourceRow = el('div', { class: 'hud-resources' });
+      for (const res of resources) {
+        const def = this.shell.db.resources.tryGet(res.id);
+        if (!def) continue;
+        resourceRow.appendChild(
+          el('div', { class: 'res-chip', title: t(def.nameKey) }, [
+            el('span', { class: 'res-icon', html: res.icon }),
+            el('span', { class: 'res-value', text: fmt(country.resources[res.id] ?? 0) }),
+          ]),
+        );
+      }
+      this.topbar.appendChild(resourceRow);
     }
+
+    const notified = this.shell.sim ? this.shell.sim.ctx.state.eventState.log.length : 0;
     this.topbar.appendChild(
-      el('div', { class: 'top-actions' }, [
-        button(t('ui.save'), () => this.openSaveLoad(), { class: 'btn btn-ghost' }),
-        button(t('ui.menu'), () => this.openMainMenu(), { class: 'btn btn-ghost' }),
+      el('div', { class: 'hud-icons' }, [
+        el('button', {
+          class: 'icon-btn',
+          attrs: { type: 'button', title: t('hud.notifications') },
+          html: `${iconBell()}${notified ? `<span class="icon-dot">${Math.min(9, notified % 10)}</span>` : ''}`,
+          on: { click: () => this.openPanel('events') },
+        }),
+        el('button', {
+          class: 'icon-btn',
+          attrs: { type: 'button', title: t('ui.menu') },
+          html: iconMenu(),
+          on: { click: () => this.openMainMenu() },
+        }),
       ]),
     );
   }
 
-  private buildTabs(): void {
-    clear(this.tabbar);
-    for (const tab of TABS) {
-      this.tabbar.appendChild(
-        button(t(tab.key), () => {
-          this.activeTab = tab.id;
-          this.refresh(true);
-        }, { class: `tab ${this.activeTab === tab.id ? 'active' : ''}` }),
-      );
+  private buildTools(): void {
+    clear(this.tools);
+    const tool = (label: string, html: string, action: () => void, title: string): HTMLElement =>
+      el('button', { class: 'tool-btn', attrs: { type: 'button', title }, html, on: { click: action } }, [
+        el('span', { class: 'tool-label', text: label }),
+      ]);
+    this.tools.append(
+      tool('', iconZoomIn(), () => {
+        this.shell.camera.setZoom(this.shell.camera.zoom * 1.45);
+        this.refresh(true);
+      }, t('ui.zoomIn')),
+      tool('', iconZoomOut(), () => {
+        this.shell.camera.setZoom(this.shell.camera.zoom / 1.45);
+        this.refresh(true);
+      }, t('ui.zoomOut')),
+      tool('', iconLayers(), () => this.cycleLayers(), t('hud.mapLayers')),
+      tool('', iconTarget(), () => this.focusHome(), t('hud.focusCapital')),
+    );
+  }
+
+  private cycleLayers(): void {
+    const layers = this.shell.renderer.layers;
+    // Three presets: political / terrain / supply.
+    if (layers.political) {
+      layers.political = false;
+      layers.supply = true;
+    } else if (layers.supply) {
+      layers.supply = false;
+      layers.political = true;
+      layers.roads = !layers.roads;
+    } else {
+      layers.political = true;
+      layers.roads = true;
     }
+    this.shell.renderer.invalidatePolitical();
+    this.refresh(true);
+  }
+
+  private focusHome(): void {
+    const sim = this.shell.sim;
+    if (!sim) return;
+    const country = this.shell.db.countries.get(sim.ctx.state.playerCountryId);
+    const capital = this.shell.db.cities.tryGet(country.capitalCityId);
+    if (!capital) return;
+    const p = latLonToWorld({ lat: capital.lat, lon: capital.lon });
+    this.shell.camera.focusWorld(p.x, p.y, Math.max(this.shell.camera.zoom, 0.32));
+    this.refresh(true);
   }
 
   attachSimulation(sim: Simulation): void {
     this.detachSimulation();
     const ctx = sim.ctx;
     this.simListeners.push(
-      ctx.events.on('ui:notify', (n) => {
-        this.toast(t(n.textKey, n.params), n.level ?? 'info');
-      }),
+      ctx.events.on('ui:notify', (n) => this.toast(t(n.textKey, n.params), n.level ?? 'info')),
     );
     this.simListeners.push(
-      ctx.events.on('event:world', (e) => {
-        this.toast(`${t(e.titleKey)} — ${t(e.bodyKey)}`, 'info', 8000);
-      }),
+      ctx.events.on('event:world', (e) => this.toast(`${t(e.titleKey)} — ${t(e.bodyKey)}`, 'info', 8000)),
     );
-    this.simListeners.push(
-      ctx.events.on('region:captured', () => {
-        this.shell.renderer.invalidatePolitical();
-      }),
-    );
-    this.simListeners.push(
-      ctx.events.on('sim:day', () => {
-        this.refresh(true);
-      }),
-    );
-    this.simListeners.push(
-      ctx.events.on('production:complete', () => this.refresh(true)),
-    );
+    this.simListeners.push(ctx.events.on('region:captured', () => this.shell.renderer.invalidatePolitical()));
+    this.simListeners.push(ctx.events.on('sim:day', () => this.refresh(true)));
+    this.simListeners.push(ctx.events.on('production:complete', () => this.refresh(true)));
     this.refresh(true);
   }
 
@@ -243,12 +364,58 @@ export class GameUI {
     this.simListeners = [];
   }
 
+  // ---- Menu / loading ----
+
+  showMainMenu(): void {
+    this.menu.show(this.shell.menuInfo());
+  }
+
+  hideMenu(): void {
+    this.menu.hide();
+  }
+
+  refreshMenuInfo(): void {
+    this.menu.setInfo(this.shell.menuInfo());
+  }
+
+  showLoading(): void {
+    this.loading.show();
+  }
+
+  hideLoading(): void {
+    this.loading.hide();
+  }
+
+  setLoadingProgress(step: number, fraction: number): void {
+    this.loading.setProgress(step, fraction);
+  }
+
+  setSaveState(state: 'saving' | 'saved' | null): void {
+    this.saveState = state;
+    this.saveStateTimer = state === 'saved' ? performance.now() + 1800 : 0;
+    this.renderSaveFlag();
+  }
+
+  private renderSaveFlag(): void {
+    clear(this.saveFlag);
+    if (!this.saveState) return;
+    this.saveFlag.className = `save-flag ${this.saveState}`;
+    this.saveFlag.append(
+      el('span', { class: 'save-spinner' }),
+      el('span', { text: this.saveState === 'saving' ? t('save.saving') : t('save.saved') }),
+    );
+  }
+
   // ---- Interaction ----
 
   tap(world: { x: number; y: number }, screen: { x: number; y: number }, shift: boolean): void {
     const sim = this.shell.sim;
     if (!sim) return;
     const ctx = sim.ctx;
+    if (this.orderKind) {
+      this.applyOrder(world, screen);
+      return;
+    }
     const unit = this.shell.renderer.unitAtScreen(ctx, screen.x, screen.y);
     if (unit) {
       if (shift && unit.ownerId === ctx.state.playerCountryId) {
@@ -259,26 +426,28 @@ export class GameUI {
         this.selection.regionId = unit.regionId;
         this.selection.cityId = null;
       }
-      this.activeTab = 'selection';
+      this.panelMode = 'context';
+      this.panelOpen = true;
       this.refresh(true);
       return;
     }
     const cell = this.shell.db.map.cellIndexOfWorld(world);
     const regionIdx = this.shell.db.map.regionIndexAtCell(cell);
     const regionId = regionIdx >= 0 ? this.shell.db.regionOrder[regionIdx] ?? null : null;
-    this.selection.regionId = regionId;
-    this.selection.cityId = null;
-    this.selection.unitIds = [];
     const city = this.cityAtWorld(world);
-    if (city) this.selection.cityId = city;
-    this.activeTab = 'selection';
+    this.selection.regionId = regionId;
+    this.selection.cityId = city;
+    this.selection.unitIds = [];
+    this.panelMode = 'context';
+    // Tapping open ground closes contextual panels, as in a real RTS.
+    this.panelOpen = city !== null;
     this.refresh(true);
   }
 
   private cityAtWorld(world: { x: number; y: number }): string | null {
     let best: { id: string; d: number } | null = null;
     const view = this.shell.camera.view();
-    const thresholdKm = 18 / view.scale;
+    const thresholdKm = 22 / Math.max(0.02, view.scale);
     for (const city of this.shell.db.cities.all()) {
       const p = latLonToWorld({ lat: city.lat, lon: city.lon });
       const d = Math.hypot(p.x - world.x, p.y - world.y);
@@ -287,9 +456,16 @@ export class GameUI {
     return best?.id ?? null;
   }
 
-  setOrderKind(kind: 'move' | 'attack' | 'capture' | null): void {
+  setOrderKind(kind: 'move' | 'attack' | 'capture' | 'patrol' | null): void {
     this.orderKind = kind;
     this.shell.setInputMode(kind ? 'order' : 'inspect');
+    const sim = this.shell.sim;
+    if (sim && kind && this.selection.unitIds.length) {
+      const unit = sim.ctx.unitIndex.get(this.selection.unitIds[0]!);
+      if (unit) this.shell.renderer.setOrderPreview({ kind, x: unit.x, y: unit.y });
+    } else {
+      this.shell.renderer.setOrderPreview(null);
+    }
     this.refresh(true);
   }
 
@@ -302,18 +478,22 @@ export class GameUI {
       .filter((u): u is UnitState => !!u);
     if (units.length === 0) {
       this.toast(t('notify.invalidTarget'), 'warn');
+      this.setOrderKind(null);
       return;
     }
     let changed = false;
-    if (this.orderKind === 'move') {
+    const kind = this.orderKind;
+    if (kind === 'move') {
       for (const unit of units) changed = issueOrder(ctx, unit, { type: 'move', x: world.x, y: world.y }) || changed;
-    } else if (this.orderKind === 'capture') {
+    } else if (kind === 'capture') {
       const cell = this.shell.db.map.cellIndexOfWorld(world);
       const idx = this.shell.db.map.regionIndexAtCell(cell);
       const regionId = idx >= 0 ? this.shell.db.regionOrder[idx] ?? null : null;
       for (const unit of units) changed = issueOrder(ctx, unit, { type: 'capture', x: world.x, y: world.y, regionId: regionId ?? undefined }) || changed;
-    } else if (this.orderKind === 'attack') {
-      const target = this.shell.renderer.unitAtScreen(ctx, screen.x, screen.y, 26);
+    } else if (kind === 'patrol') {
+      for (const unit of units) changed = issueOrder(ctx, unit, { type: 'patrol', x: world.x, y: world.y }) || changed;
+    } else if (kind === 'attack') {
+      const target = this.shell.renderer.unitAtScreen(ctx, screen.x, screen.y, 28);
       if (!target || !isAtWar(ctx.state, ctx.state.playerCountryId, target.ownerId)) {
         this.toast(t('notify.needWar'), 'warn');
         this.setOrderKind(null);
@@ -323,6 +503,7 @@ export class GameUI {
     }
     this.toast(t(changed ? 'notify.orderIssued' : 'notify.actionsBlocked'), changed ? 'info' : 'warn');
     this.setOrderKind(null);
+    this.shell.renderer.setOrderPreview(null);
     this.refresh(true);
   }
 
@@ -342,7 +523,9 @@ export class GameUI {
       if (p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY) ids.push(unit.id);
     }
     this.selection.unitIds = shift ? [...new Set([...this.selection.unitIds, ...ids])] : ids;
-    this.activeTab = 'selection';
+    this.selection.cityId = null;
+    this.panelMode = 'context';
+    this.panelOpen = ids.length > 0;
     this.refresh(true);
   }
 
@@ -357,16 +540,15 @@ export class GameUI {
     void world;
   }
 
-  // ---- Panels ----
+  // ---- Refresh ----
 
   refresh(force = false): void {
     const now = performance.now();
-    if (!force && now - this.lastSidebarBuild < 400) return;
-    this.lastSidebarBuild = now;
+    if (!force && now - this.lastRefresh < 320) return;
+    this.lastRefresh = now;
     this.buildTopbar();
-    this.buildTabs();
-    this.renderSidebar();
-    this.renderBottom();
+    this.renderCommandBar();
+    this.renderPanel();
     this.renderMinimap();
   }
 
@@ -376,144 +558,748 @@ export class GameUI {
     this.shell.renderer.renderMinimap(this.minimap, sim.ctx);
   }
 
-  private renderSidebar(): void {
+  private selectedUnits(): UnitState[] {
+    const sim = this.shell.sim;
+    if (!sim) return [];
+    return this.selection.unitIds
+      .map((id) => sim.ctx.unitIndex.get(id))
+      .filter((u): u is UnitState => !!u);
+  }
+
+  private hasContext(): boolean {
+    return this.selection.unitIds.length > 0 || !!this.selection.cityId || (!!this.selection.regionId && this.panelMode === 'context');
+  }
+
+  private openPanel(mode: PanelMode): void {
+    this.panelMode = mode;
+    this.panelOpen = true;
+    if (mode === 'production' && this.selection.cityId) this.productionCityId = this.selection.cityId;
+    this.refresh(true);
+  }
+
+  private closePanel(): void {
+    this.panelOpen = false;
+    this.panelMode = 'context';
+    this.refresh(true);
+  }
+
+  // ---- Command bar ----
+
+  private renderCommandBar(): void {
+    clear(this.command);
+    const sim = this.shell.sim;
+    if (!sim) return;
+    const selected = this.selectedUnits();
+    const identity = el('div', { class: 'cmd-identity' });
+
+    if (selected.length === 1) {
+      const unit = selected[0]!;
+      const def = sim.ctx.db.units.get(unit.defId);
+      identity.append(
+        el('span', { class: 'cmd-title', text: t(def.nameKey) }),
+        el('span', { class: 'cmd-sub', text: `${t(`category.${def.category}`)} · ${Math.round(unit.hp)}/${unit.maxHp} ${t('header.hp')}` }),
+      );
+    } else if (selected.length > 1) {
+      identity.append(
+        el('span', { class: 'cmd-title', text: t('hud.groupSelected', { count: selected.length }) }),
+        el('span', { class: 'cmd-sub', text: t('hud.groupHint') }),
+      );
+    } else if (this.selection.cityId) {
+      const city = sim.ctx.state.cities[this.selection.cityId];
+      const def = this.shell.db.cities.tryGet(this.selection.cityId);
+      identity.append(
+        el('span', { class: 'cmd-title', text: def ? t(def.nameKey) : '' }),
+        el('span', {
+          class: 'cmd-sub',
+          text: city ? `${t('stat.population')} ${fmt(city.population)}` : '',
+        }),
+      );
+    } else {
+      identity.append(
+        el('span', { class: 'cmd-title', text: t('panel.selection') }),
+        el('span', { class: 'cmd-sub', text: t('hud.noSelection') }),
+      );
+    }
+
+    const buttons = el('div', { class: 'cmd-buttons' });
+    const cmd = (label: string, html: string, action: () => void, opts: { active?: boolean; disabled?: boolean; tone?: string } = {}): HTMLElement =>
+      el('button', {
+        class: `cmd-btn ${opts.active ? 'active' : ''} ${opts.tone ?? ''}`,
+        attrs: { type: 'button', disabled: opts.disabled ?? false },
+        on: { click: action },
+      }, [el('span', { class: 'cmd-icon', html }), el('span', { class: 'cmd-label', text: label })]);
+
+    if (selected.length > 0) {
+      buttons.append(
+        cmd(t('order.move'), iconMove(), () => this.setOrderKind(this.orderKind === 'move' ? null : 'move'), { active: this.orderKind === 'move' }),
+        cmd(t('order.attack'), iconAttack(), () => this.setOrderKind(this.orderKind === 'attack' ? null : 'attack'), { active: this.orderKind === 'attack', tone: 'danger' }),
+        cmd(t('order.patrol'), iconPatrol(), () => this.setOrderKind(this.orderKind === 'patrol' ? null : 'patrol'), { active: this.orderKind === 'patrol' }),
+        cmd(t('order.capture'), iconFlag(), () => this.setOrderKind(this.orderKind === 'capture' ? null : 'capture'), { active: this.orderKind === 'capture' }),
+        cmd(t('order.stop'), iconStop(), () => {
+          for (const unit of selected) stopUnit(unit);
+          this.refresh(true);
+        }),
+        cmd(t('hud.details'), iconInfo(), () => this.openPanel('context'), { active: this.panelOpen && this.panelMode === 'context' }),
+      );
+    } else if (this.selection.cityId) {
+      const city = sim.ctx.state.cities[this.selection.cityId];
+      const own = city?.ownerId === sim.ctx.state.playerCountryId;
+      buttons.append(
+        cmd(t('panel.production'), iconFactory(), () => this.openPanel('production'), { disabled: !own }),
+        cmd(t('panel.construction'), iconBuild(), () => {
+          this.cityTab = 'construction';
+          this.openPanel('production');
+        }, { disabled: !own }),
+        cmd(t('panel.upgrades'), iconUpgrade(), () => {
+          this.cityTab = 'logistics';
+          this.openPanel('production');
+        }, { disabled: !own }),
+        cmd(t('panel.research'), iconResearch(), () => this.openPanel('research')),
+        cmd(t('panel.defense'), iconShield(), () => {
+          this.cityTab = 'overview';
+          this.openPanel('context');
+        }),
+        cmd(t('hud.details'), iconInfo(), () => this.openPanel('context')),
+      );
+    } else {
+      buttons.append(
+        cmd(t('hud.army'), iconArmy(), () => this.openPanel('army'), { active: this.panelOpen && this.panelMode === 'army' }),
+        cmd(t('panel.production'), iconFactory(), () => this.openPanel('production'), { active: this.panelOpen && this.panelMode === 'production' }),
+        cmd(t('panel.research'), iconResearch(), () => this.openPanel('research'), { active: this.panelOpen && this.panelMode === 'research' }),
+        cmd(t('panel.diplomacy'), iconDiplomacy(), () => this.openPanel('diplomacy'), { active: this.panelOpen && this.panelMode === 'diplomacy' }),
+        cmd(t('panel.logistics'), iconTruck(), () => this.openPanel('logistics'), { active: this.panelOpen && this.panelMode === 'logistics' }),
+      );
+    }
+
+    if (this.orderKind) {
+      identity.append(el('span', { class: 'cmd-order-hint', text: `${t(`order.${this.orderKind}`)} — ${t('hud.pickTarget')}` }));
+    }
+
+    this.command.append(identity, buttons);
+  }
+
+  // ---- Contextual panel ----
+
+  private renderPanel(): void {
     clear(this.panel);
     const sim = this.shell.sim;
     if (!sim) {
-      this.panel.appendChild(
-        section('panel.overview', [el('p', { class: 'hint', text: t('game.selectCountryHint') })]),
-      );
+      this.panel.hidden = true;
       return;
     }
+    if (!this.panelOpen) {
+      this.panel.hidden = true;
+      return;
+    }
+    this.panel.hidden = false;
+    this.panel.className = 'ctx-panel open';
+
+    const header = el('div', { class: 'ctx-header' }, [
+      el('div', { class: 'ctx-heading' }),
+      el('button', { class: 'ctx-close', attrs: { type: 'button', title: t('ui.close') }, html: iconClose(), on: { click: () => this.closePanel() } }),
+    ]);
+    this.panel.appendChild(header);
+    const heading = header.firstElementChild as HTMLElement;
+    const body = el('div', { class: 'ctx-body' });
+    this.panel.appendChild(body);
+
     const ctx = sim.ctx;
     const playerId = ctx.state.playerCountryId;
-    switch (this.activeTab) {
-      case 'selection':
-        this.renderSelection(ctx, playerId);
-        break;
-      case 'overview':
-        this.renderOverview(ctx, playerId);
-        break;
+
+    if (this.panelMode === 'context') {
+      const unit = this.selectedUnits()[0];
+      if (this.selection.unitIds.length > 1) {
+        this.renderGroup(body, this.selectedUnits(), heading);
+      } else if (unit) {
+        this.renderUnit(ctx, unit, body, heading);
+      } else if (this.selection.cityId) {
+        this.renderCity(ctx, this.selection.cityId, playerId, body, heading);
+      } else if (this.selection.regionId) {
+        this.renderRegion(ctx, this.selection.regionId, body, heading);
+      } else {
+        body.appendChild(el('p', { class: 'hint', text: t('hud.noSelection') }));
+      }
+      return;
+    }
+
+    switch (this.panelMode) {
       case 'army':
-        this.renderArmy(ctx, playerId);
+        heading.append(el('span', { class: 'ctx-title', text: t('panel.army') }));
+        this.renderArmy(ctx, playerId, body);
         break;
       case 'production':
-        this.renderProduction(ctx, playerId);
+        heading.append(el('span', { class: 'ctx-title', text: t('panel.production') }));
+        this.renderProduction(ctx, playerId, body);
         break;
       case 'research':
-        this.renderResearch(ctx, playerId);
+        heading.append(el('span', { class: 'ctx-title', text: t('panel.research') }));
+        this.renderResearch(ctx, playerId, body);
         break;
       case 'diplomacy':
-        this.renderDiplomacy(ctx, playerId);
-        break;
-      case 'economy':
-        this.renderEconomy(ctx, playerId);
+        heading.append(el('span', { class: 'ctx-title', text: t('panel.diplomacy') }));
+        this.renderDiplomacy(ctx, playerId, body);
         break;
       case 'logistics':
-        this.renderLogistics(ctx, playerId);
+        heading.append(el('span', { class: 'ctx-title', text: t('panel.logistics') }));
+        this.renderLogistics(ctx, playerId, body);
         break;
-      case 'intel':
-        this.renderIntel(ctx, playerId);
+      case 'events':
+        heading.append(el('span', { class: 'ctx-title', text: t('panel.events') }));
+        this.renderEvents(ctx, body);
         break;
       default:
         break;
     }
   }
 
-  private renderSelection(ctx: Simulation['ctx'], playerId: string): void {
-    const unitId = this.selection.unitIds[0];
-    if (unitId !== undefined) {
-      const unit = ctx.unitIndex.get(unitId);
-      if (unit) {
-        this.renderUnit(ctx, unit);
-        return;
-      }
-    }
-    if (this.selection.cityId) {
-      this.renderCity(ctx, this.selection.cityId, playerId);
-      return;
-    }
-    if (this.selection.regionId) {
-      this.renderRegion(ctx, this.selection.regionId);
-      return;
-    }
-    this.panel.appendChild(
-      section('panel.selection', [
-        el('p', { class: 'hint', text: t('game.tutorialHint') }),
-      ]),
-    );
-  }
-
-  private renderUnit(ctx: Simulation['ctx'], unit: UnitState): void {
+  private renderUnit(ctx: Simulation['ctx'], unit: UnitState, body: HTMLElement, heading: HTMLElement): void {
     const def = ctx.db.units.get(unit.defId);
     const owner = ctx.db.countries.get(unit.ownerId);
     const region = unit.regionId ? ctx.db.regions.tryGet(unit.regionId) : null;
-    this.panel.appendChild(
-      section('panel.unit', [
-        el('div', { class: 'entity-title' }, [
-          el('span', { class: 'entity-name', text: t(def.nameKey) }),
-          badge(t(`category.${def.category}`), 'neutral'),
-        ]),
-        el('p', { class: 'hint', text: `${t(owner.nameKey)} · ${region ? t(region.nameKey) : t('ui.unknown')}` }),
-        row('header.status', t(`order.${unit.status === 'moving' ? 'moving' : unit.status === 'engaged' ? 'engaged' : unit.status === 'resupplying' ? 'resupplying' : 'idle'}`)),
-        row('header.hp', `${Math.round(unit.hp)} / ${unit.maxHp}`),
-        progressBar(unit.hp / unit.maxHp),
-        row('header.fuel', `${Math.round(unit.fuel)} / ${unit.maxFuel}`),
-        progressBar(unit.fuel / unit.maxFuel),
-        row('header.ammo', `${Math.round(unit.ammo)} / ${unit.maxAmmo}`),
-        progressBar(unit.ammo / unit.maxAmmo),
-        row('header.morale', `${Math.round(unit.morale)}`),
-        progressBar(unit.morale / 100),
-        row('header.readiness', `${Math.round(unit.readiness * 100)}%`),
-        progressBar(unit.readiness),
-        row('header.armor', String(def.armor)),
-        row('header.unitSpeed', `${def.speedKmh} km/h`),
-        row('header.vision', `${def.visionKm} km`),
-        row('header.range', `${maxWeaponRange(ctx, unit)} km`),
+    heading.append(
+      el('span', { class: 'ctx-kicker', text: t(`category.${def.category}`) }),
+      el('span', { class: 'ctx-title', text: t(def.nameKey) }),
+      el('span', { class: 'ctx-sub', text: `${t(owner.nameKey)} · ${region ? t(region.nameKey) : t('ui.unknown')}` }),
+    );
+
+    body.appendChild(
+      el('div', { class: 'stat-strip' }, [
+        statChip(t('header.status'), t(`order.${unit.status}`)),
+        statChip(t('header.readiness'), `${Math.round(unit.readiness * 100)}%`),
+        statChip(t('header.morale'), `${Math.round(unit.morale)}`),
       ]),
     );
-    this.panel.appendChild(
-      section('header.weapons', this.weaponRows(ctx, def.weaponIds)),
+    body.appendChild(
+      el('div', { class: 'bar-stack' }, [
+        labelledBar(t('header.hp'), unit.hp, unit.maxHp, 'hp'),
+        labelledBar(t('header.fuel'), unit.fuel, unit.maxFuel, 'fuel'),
+        labelledBar(t('header.ammo'), unit.ammo, unit.maxAmmo, 'ammo'),
+      ]),
     );
-    this.panel.appendChild(
-      section('header.sensors', def.sensorIds.map((sid) => {
-        const sensor = ctx.db.sensors.tryGet(sid);
-        return sensor ? row(t(sensor.nameKey), `${sensor.rangeKm} km`) : null;
-      })),
+    body.appendChild(
+      el('div', { class: 'stat-grid' }, [
+        statCell(t('header.armor'), String(def.armor)),
+        statCell(t('header.unitSpeed'), `${def.speedKmh} km/h`),
+        statCell(t('header.vision'), `${def.visionKm} km`),
+        statCell(t('header.range'), `${maxWeaponRange(ctx, unit)} km`),
+      ]),
     );
-    this.panel.appendChild(
+    body.appendChild(
+      el('div', { class: 'panel-subhead', text: t('header.weapons') }),
+    );
+    const weapons = def.weaponIds
+      .map((wid) => ctx.db.weapons.tryGet(wid))
+      .filter((w): w is NonNullable<typeof w> => !!w);
+    body.appendChild(
+      el('div', { class: 'weapon-list' }, weapons.length
+        ? weapons.map((weapon) =>
+            el('div', { class: 'weapon-row' }, [
+              el('span', { class: 'weapon-name', text: t(weapon.nameKey) }),
+              el('span', { class: 'weapon-stats', text: `${weapon.rangeKm} km · ${weapon.damage}` }),
+            ]),
+          )
+        : [el('p', { class: 'hint', text: t('ui.none') })]),
+    );
+    body.appendChild(
       el('div', { class: 'action-grid' }, [
+        button(t('order.move'), () => this.setOrderKind('move'), { class: 'btn' }),
+        button(t('order.attack'), () => this.setOrderKind('attack'), { class: 'btn' }),
+        button(t('order.patrol'), () => this.setOrderKind('patrol'), { class: 'btn' }),
         button(t('order.stop'), () => {
           for (const id of this.selection.unitIds) {
             const u = ctx.unitIndex.get(id);
             if (u) stopUnit(u);
           }
           this.refresh(true);
-        }),
-        button(t('order.retreat'), () => this.retreatSelection()),
-        button(t('order.move'), () => this.setOrderKind('move'), { class: `btn ${this.orderKind === 'move' ? 'active' : ''}` }),
-        button(t('order.attack'), () => this.setOrderKind('attack'), { class: `btn ${this.orderKind === 'attack' ? 'active' : ''}` }),
-        button(t('order.capture'), () => this.setOrderKind('capture'), { class: `btn ${this.orderKind === 'capture' ? 'active' : ''}` }),
+        }, { class: 'btn' }),
+        button(t('order.retreat'), () => this.retreatSelection(), { class: 'btn' }),
         button(t('ui.select'), () => {
-          this.shell.camera.focusWorld(unit.x, unit.y, Math.max(this.shell.camera.zoom, 0.5));
-        }),
+          this.shell.camera.focusWorld(unit.x, unit.y, Math.max(this.shell.camera.zoom, 0.8));
+        }, { class: 'btn' }),
       ]),
     );
   }
 
-  private weaponRows(ctx: Simulation['ctx'], ids: string[]): HTMLElement[] {
-    const rows: HTMLElement[] = [];
-    for (const wid of ids) {
-      const weapon = ctx.db.weapons.tryGet(wid);
-      if (!weapon) continue;
-      rows.push(
-        el('div', { class: 'weapon-row' }, [
-          el('div', { class: 'weapon-name', text: t(weapon.nameKey) }),
-          el('div', { class: 'weapon-stats', text: `${t('header.range')} ${weapon.rangeKm} km · ${t('header.damage')} ${weapon.damage} · ${t('header.accuracy')} ${Math.round(weapon.accuracy * 100)}%` }),
+  private renderGroup(body: HTMLElement, units: UnitState[], heading: HTMLElement): void {
+    const ctx = this.shell.sim!.ctx;
+    const hp = units.reduce((a, u) => a + u.hp / u.maxHp, 0) / units.length;
+    const fuel = units.reduce((a, u) => a + u.fuel / u.maxFuel, 0) / units.length;
+    const ammo = units.reduce((a, u) => a + u.ammo / u.maxAmmo, 0) / units.length;
+    heading.append(
+      el('span', { class: 'ctx-kicker', text: t('hud.group') }),
+      el('span', { class: 'ctx-title', text: t('hud.groupSelected', { count: units.length }) }),
+      el('span', { class: 'ctx-sub', text: t('hud.groupHint') }),
+    );
+    body.appendChild(
+      el('div', { class: 'bar-stack' }, [
+        labelledBar(t('header.hp'), hp, 1, 'hp'),
+        labelledBar(t('header.fuel'), fuel, 1, 'fuel'),
+        labelledBar(t('header.ammo'), ammo, 1, 'ammo'),
+      ]),
+    );
+    const byDef = new Map<string, UnitState[]>();
+    for (const unit of units) {
+      const arr = byDef.get(unit.defId) ?? [];
+      arr.push(unit);
+      byDef.set(unit.defId, arr);
+    }
+    body.appendChild(
+      el('div', { class: 'list-stack' }, [...byDef.entries()].map(([defId, group]) => {
+        const def = ctx.db.units.get(defId);
+        const avgHp = Math.round((group.reduce((a, u) => a + u.hp / u.maxHp, 0) / group.length) * 100);
+        return el('button', {
+          class: 'list-row',
+          attrs: { type: 'button' },
+          on: {
+            click: () => {
+              this.selection.unitIds = [group[0]!.id];
+              this.refresh(true);
+            },
+          },
+        }, [
+          el('span', { text: `${t(def.nameKey)} ×${group.length}` }),
+          el('span', { class: 'list-value', text: `${avgHp}%` }),
+        ]);
+      })),
+    );
+    body.appendChild(
+      el('div', { class: 'action-grid' }, [
+        button(t('order.move'), () => this.setOrderKind('move'), { class: 'btn' }),
+        button(t('order.attack'), () => this.setOrderKind('attack'), { class: 'btn' }),
+        button(t('order.patrol'), () => this.setOrderKind('patrol'), { class: 'btn' }),
+        button(t('order.stop'), () => {
+          for (const unit of units) stopUnit(unit);
+          this.refresh(true);
+        }, { class: 'btn' }),
+      ]),
+    );
+  }
+
+  private renderCity(ctx: Simulation['ctx'], cityId: string, playerId: string, body: HTMLElement, heading: HTMLElement): void {
+    const city = ctx.state.cities[cityId];
+    const def = this.shell.db.cities.tryGet(cityId);
+    if (!city || !def) return;
+    const owner = ctx.db.countries.get(city.ownerId);
+    const region = this.shell.db.regions.tryGet(city.regionId);
+    const own = city.ownerId === playerId;
+    heading.append(
+      el('span', { class: 'ctx-kicker', text: def.tier === 'capital' ? t('hud.capital') : t('panel.city') }),
+      el('span', { class: 'ctx-title', text: t(def.nameKey) }),
+      el('span', { class: 'ctx-sub' }, [
+        el('span', { class: 'flag-dot', style: { background: owner.color } }),
+        el('span', { text: `${t(owner.nameKey)} · ${region ? t(region.nameKey) : ''}` }),
+      ]),
+    );
+
+    const tabs: Array<{ id: CityTab; key: string }> = [
+      { id: 'overview', key: 'panel.overview' },
+      { id: 'production', key: 'panel.production' },
+      { id: 'construction', key: 'panel.construction' },
+      { id: 'research', key: 'panel.research' },
+      { id: 'logistics', key: 'panel.logistics' },
+    ];
+    body.appendChild(
+      el('div', { class: 'ctx-tabs' }, tabs.map((tab) =>
+        button(t(tab.key), () => {
+          this.cityTab = tab.id;
+          this.refresh(true);
+        }, { class: `ctx-tab ${this.cityTab === tab.id ? 'active' : ''}` }),
+      )),
+    );
+
+    if (this.cityTab === 'overview') {
+      const buildings = ctx.state.buildings.filter((b) => b.cityId === cityId);
+      const garrison = ctx.state.units.filter((u) => u.baseCityId === cityId && u.status !== 'destroyed').length;
+      body.appendChild(
+        el('div', { class: 'stat-grid' }, [
+          statCell(t('stat.population'), fmt(city.population)),
+          statCell(t('header.income'), fmt(city.economy)),
+          statCell(t('header.buildings'), String(buildings.length)),
+          statCell(t('header.units'), String(garrison)),
+        ]),
+      );
+      body.appendChild(
+        el('div', { class: 'panel-subhead', text: t('header.queue') }),
+      );
+      body.appendChild(
+        el('div', { class: 'queue-list' }, city.queue.length
+          ? city.queue.map((entry) => {
+              const d = entry.kind === 'unit' ? ctx.db.units.get(entry.defId) : ctx.db.buildings.get(entry.defId);
+              return el('div', { class: 'queue-row' }, [
+                el('span', { class: 'queue-name', text: t(d.nameKey) }),
+                el('span', { class: 'queue-time', text: `${Math.ceil(entry.remainingHours)}h` }),
+              ]);
+            })
+          : [el('p', { class: 'hint', text: t('ui.none') })]),
+      );
+      body.appendChild(
+        el('div', { class: 'panel-subhead', text: t('header.buildings') }),
+      );
+      body.appendChild(
+        el('div', { class: 'chip-wrap' }, buildings.slice(0, 12).map((b) => {
+          const bdef = ctx.db.buildings.get(b.defId);
+          return el('span', { class: 'chip', text: t(bdef.nameKey) });
+        })),
+      );
+      if (own) {
+        body.appendChild(
+          el('div', { class: 'action-grid' }, [
+            button(t('ui.save'), () => this.openSaveLoad(), { class: 'btn' }),
+            button(t('ui.select'), () => this.focusHome(), { class: 'btn' }),
+          ]),
+        );
+      }
+    } else if (this.cityTab === 'production' || this.cityTab === 'construction') {
+      this.renderCityProduction(ctx, cityId, playerId, body, this.cityTab === 'construction');
+    } else if (this.cityTab === 'research') {
+      this.renderResearch(ctx, playerId, body);
+    } else {
+      this.renderLogistics(ctx, playerId, body);
+    }
+  }
+
+  private renderCityProduction(ctx: Simulation['ctx'], cityId: string, playerId: string, body: HTMLElement, buildings: boolean): void {
+    const country = ctx.state.countries[playerId]!;
+    const affordable = (cost: Record<string, number>): boolean =>
+      Object.entries(cost).every(([rid, amount]) => (country.resources[rid] ?? 0) >= amount);
+
+    if (!buildings) {
+      const categories = ['ground', 'air', 'naval', 'airDefense'] as const;
+      for (const category of categories) {
+        const defs = ctx.db.units.all().filter((u) => u.category === category);
+        if (!defs.length) continue;
+        body.appendChild(el('div', { class: 'panel-subhead', text: t(`category.${category}`) }));
+        body.appendChild(
+          el('div', { class: 'card-grid' }, defs.map((def) => {
+            const check = canProduceUnit(ctx, cityId, playerId, def.id);
+            const canPay = affordable(def.cost);
+            return el('button', {
+              class: 'prod-card',
+              attrs: { type: 'button', disabled: !check.ok || !canPay },
+              title: check.ok ? costLabel(def.cost) : check.reason ?? '',
+              on: {
+                click: () => {
+                  const result = enqueueProduction(ctx, cityId, 'unit', def.id);
+                  this.toast(result.ok ? t('notify.orderIssued') : t('notify.actionsBlocked'), result.ok ? 'info' : 'warn');
+                  this.refresh(true);
+                },
+              },
+            }, [
+              el('span', { class: 'prod-name', text: t(def.nameKey) }),
+              el('span', { class: 'prod-cost', text: costLabel(def.cost) }),
+              el('span', { class: 'prod-time', text: `${def.buildTimeHours}h` }),
+            ]);
+          })),
+        );
+      }
+    } else {
+      body.appendChild(
+        el('div', { class: 'card-grid' }, ctx.db.buildings.all().map((def) => {
+          const check = canConstructBuilding(ctx, cityId, playerId, def.id);
+          return el('button', {
+            class: 'prod-card',
+            attrs: { type: 'button', disabled: !check.ok },
+            title: check.ok ? costLabel(def.cost) : check.reason ?? '',
+            on: {
+              click: () => {
+                const result = enqueueProduction(ctx, cityId, 'building', def.id);
+                this.toast(result.ok ? t('notify.orderIssued') : t('notify.actionsBlocked'), result.ok ? 'info' : 'warn');
+                this.refresh(true);
+              },
+            },
+          }, [
+            el('span', { class: 'prod-name', text: t(def.nameKey) }),
+            el('span', { class: 'prod-cost', text: costLabel(def.cost) }),
+            el('span', { class: 'prod-time', text: `${def.buildTimeHours}h` }),
+          ]);
+        })),
+      );
+    }
+    const city = ctx.state.cities[cityId];
+    if (city && city.queue.length) {
+      body.appendChild(el('div', { class: 'panel-subhead', text: t('header.queue') }));
+      body.appendChild(
+        el('div', { class: 'queue-list' }, city.queue.map((entry) => {
+          const d = entry.kind === 'unit' ? ctx.db.units.get(entry.defId) : ctx.db.buildings.get(entry.defId);
+          return el('div', { class: 'queue-row' }, [
+            el('span', { class: 'queue-name', text: t(d.nameKey) }),
+            el('span', { class: 'queue-time', text: `${Math.ceil(entry.remainingHours)}h` }),
+            button('×', () => {
+              cancelProduction(ctx, entry.id);
+              this.refresh(true);
+            }, { class: 'btn btn-small' }),
+          ]);
+        })),
+      );
+    }
+  }
+
+  private renderRegion(ctx: Simulation['ctx'], regionId: string, body: HTMLElement, heading: HTMLElement): void {
+    const region = ctx.state.regions[regionId];
+    const def = ctx.db.regions.get(regionId);
+    if (!region) return;
+    const owner = ctx.db.countries.get(def.countryId);
+    const controller = ctx.db.countries.get(region.controllerId);
+    const cities = this.shell.db.regionCities[region.regionIndex] ?? [];
+    heading.append(
+      el('span', { class: 'ctx-kicker', text: t('panel.region') }),
+      el('span', { class: 'ctx-title', text: t(def.nameKey) }),
+      el('span', { class: 'ctx-sub' }, [
+        el('span', { class: 'flag-dot', style: { background: controller.color } }),
+        el('span', { text: `${t(owner.nameKey)} → ${t(controller.nameKey)}` }),
+        region.contested ? badge(t('order.engaged'), 'bad') : null,
+      ]),
+    );
+    body.appendChild(
+      el('div', { class: 'stat-grid' }, [
+        statCell(t('header.control'), `${Math.round(region.control * 100)}%`),
+        statCell(t('header.supply'), `${Math.round(region.supply * 100)}%`),
+        statCell(t('header.population'), fmt(region.population)),
+        statCell(t('header.terrain'), t(`terrain.${def.terrain}`)),
+      ]),
+    );
+    body.appendChild(progressBar(region.control, `${t('header.control')} ${Math.round(region.control * 100)}%`));
+    body.appendChild(el('div', { class: 'panel-subhead', text: t('panel.city') }));
+    body.appendChild(
+      el('div', { class: 'list-stack' }, cities.length
+        ? cities.map((cid) => {
+            const cdef = this.shell.db.cities.get(cid);
+            return el('button', {
+              class: 'list-row',
+              attrs: { type: 'button' },
+              on: {
+                click: () => {
+                  this.selection.cityId = cid;
+                  this.panelOpen = true;
+                  this.refresh(true);
+                },
+              },
+            }, [
+              el('span', { text: t(cdef.nameKey) }),
+              el('span', { class: 'list-value', text: cdef.tier }),
+            ]);
+          })
+        : [el('p', { class: 'hint', text: t('ui.none') })]),
+    );
+    body.appendChild(
+      el('div', { class: 'action-grid' }, [
+        button(t('order.capture'), () => {
+          if (this.selection.unitIds.length === 0) {
+            this.toast(t('hud.selectUnitsFirst'), 'warn');
+            return;
+          }
+          this.setOrderKind('capture');
+        }, { class: 'btn' }),
+        button(t('ui.select'), () => {
+          const cell = this.shell.db.regionCells[region.regionIndex]?.[0] ?? 0;
+          const p = this.shell.db.map.cellCenter(cell);
+          this.shell.camera.focusWorld(p.x, p.y, Math.max(this.shell.camera.zoom, 0.3));
+        }, { class: 'btn' }),
+      ]),
+    );
+  }
+
+  private renderArmy(ctx: Simulation['ctx'], playerId: string, body: HTMLElement): void {
+    const units = ctx.state.units.filter((u) => u.ownerId === playerId && u.status !== 'destroyed');
+    body.appendChild(
+      el('div', { class: 'stat-strip' }, [
+        statChip(t('header.units'), String(units.length)),
+        statChip(t('category.ground'), String(units.filter((u) => ctx.db.units.get(u.defId).domain === 'land').length)),
+        statChip(t('category.air'), String(units.filter((u) => ctx.db.units.get(u.defId).domain === 'air').length)),
+        statChip(t('category.naval'), String(units.filter((u) => ctx.db.units.get(u.defId).domain === 'sea').length)),
+      ]),
+    );
+    for (const domain of ['land', 'air', 'sea'] as const) {
+      const list = units.filter((u) => ctx.db.units.get(u.defId).domain === domain);
+      if (!list.length) continue;
+      body.appendChild(el('div', { class: 'panel-subhead', text: t(`category.${domain}`) }));
+      const grouped = new Map<string, UnitState[]>();
+      for (const unit of list) {
+        const arr = grouped.get(unit.defId) ?? [];
+        arr.push(unit);
+        grouped.set(unit.defId, arr);
+      }
+      body.appendChild(
+        el('div', { class: 'list-stack' }, [...grouped.entries()].map(([defId, group]) => {
+          const def = ctx.db.units.get(defId);
+          const avgHp = Math.round((group.reduce((a, u) => a + u.hp / u.maxHp, 0) / group.length) * 100);
+          return el('button', {
+            class: 'list-row',
+            attrs: { type: 'button' },
+            on: {
+              click: () => {
+                this.selection.unitIds = group.map((u) => u.id);
+                this.selection.cityId = null;
+                this.panelMode = 'context';
+                this.shell.camera.focusWorld(group[0]!.x, group[0]!.y, Math.max(this.shell.camera.zoom, 0.7));
+                this.refresh(true);
+              },
+            },
+          }, [
+            el('span', { text: `${t(def.nameKey)} ×${group.length}` }),
+            el('span', { class: 'list-value', text: `${avgHp}%` }),
+          ]);
+        })),
+      );
+    }
+  }
+
+  private renderProduction(ctx: Simulation['ctx'], playerId: string, body: HTMLElement): void {
+    const cities = Object.values(ctx.state.cities).filter((c) => c.ownerId === playerId);
+    if (!cities.length) {
+      body.appendChild(el('p', { class: 'hint', text: t('ui.none') }));
+      return;
+    }
+    if (!this.productionCityId || !ctx.state.cities[this.productionCityId] || ctx.state.cities[this.productionCityId]!.ownerId !== playerId) {
+      this.productionCityId = cities[0]!.id;
+    }
+    const cityId = this.productionCityId;
+    const cityDef = this.shell.db.cities.get(cityId);
+    body.appendChild(
+      el('div', { class: 'city-picker' }, [
+        el('span', { class: 'panel-subhead', text: t('panel.city') }),
+        el('select', {
+          class: 'select',
+          on: {
+            change: (event) => {
+              this.productionCityId = (event.target as HTMLSelectElement).value;
+              this.refresh(true);
+            },
+          },
+        }, cities.map((c) => {
+          const d = this.shell.db.cities.get(c.id);
+          return el('option', { text: t(d.nameKey), attrs: { value: c.id, selected: c.id === cityId } });
+        })),
+        el('span', { class: 'ctx-sub', text: `${t('header.queue')}: ${ctx.state.cities[cityId]?.queue.length ?? 0}` }),
+      ]),
+    );
+    void cityDef;
+    this.renderCityProduction(ctx, cityId, playerId, body, false);
+  }
+
+  private renderResearch(ctx: Simulation['ctx'], playerId: string, body: HTMLElement): void {
+    const country = ctx.state.countries[playerId]!;
+    const current = country.researching;
+    if (current) {
+      const tech = ctx.db.techs.get(current.techId);
+      body.appendChild(
+        el('div', { class: 'research-active' }, [
+          el('span', { class: 'panel-subhead', text: t('panel.research') }),
+          el('span', { class: 'research-name', text: t(tech.nameKey) }),
+          progressBar(clamp(current.progressHours / tech.timeHours, 0, 1), `${Math.round((current.progressHours / tech.timeHours) * 100)}%`),
+          button(t('ui.cancel'), () => {
+            cancelResearch(ctx, playerId);
+            this.refresh(true);
+          }, { class: 'btn btn-small' }),
         ]),
       );
     }
-    return rows.length ? rows : [el('p', { class: 'hint', text: t('ui.none') })];
+    const available = availableTechs(ctx, playerId);
+    body.appendChild(el('div', { class: 'panel-subhead', text: t('header.available') }));
+    body.appendChild(
+      el('div', { class: 'list-stack' }, available.length
+        ? available.map((tech) => {
+            const affordable = Object.entries(tech.cost).every(([rid, amount]) => (country.resources[rid] ?? 0) >= amount);
+            return el('div', { class: 'tech-card' }, [
+              el('div', { class: 'tech-head' }, [
+                el('span', { class: 'tech-name', text: t(tech.nameKey) }),
+                badge(`${tech.timeHours}h`, 'neutral'),
+              ]),
+              el('p', { class: 'hint', text: t(tech.descriptionKey) }),
+              el('div', { class: 'tech-foot' }, [
+                el('span', { class: 'prod-cost', text: costLabel(tech.cost) }),
+                button(t('ui.start'), () => {
+                  const result = startResearch(ctx, playerId, tech.id);
+                  this.toast(result.ok ? t('notify.orderIssued') : result.reason ?? t('notify.actionsBlocked'), result.ok ? 'info' : 'warn');
+                  this.refresh(true);
+                }, { class: 'btn btn-small', disabled: !affordable || !!country.researching }),
+              ]),
+            ]);
+          })
+        : [el('p', { class: 'hint', text: t('ui.none') })]),
+    );
+  }
+
+  private renderDiplomacy(ctx: Simulation['ctx'], playerId: string, body: HTMLElement): void {
+    const relations = relationsOf(ctx, playerId).slice(0, 24);
+    body.appendChild(
+      el('div', { class: 'list-stack' }, relations.map(({ countryId, relation }) => {
+        const def = ctx.db.countries.get(countryId);
+        const tone = relation.status === 'war' ? 'bad' : relation.status === 'alliance' ? 'good' : relation.status === 'neutral' ? 'neutral' : 'warn';
+        const actions: HTMLElement[] = [];
+        const act = (label: string, action: Parameters<typeof performDiplomacy>[3]): void => {
+          actions.push(button(label, () => {
+            const result = performDiplomacy(ctx, playerId, countryId, action);
+            this.toast(result.ok ? t('notify.orderIssued') : t('notify.actionsBlocked'), result.ok ? 'info' : 'warn');
+            this.refresh(true);
+          }, { class: 'btn btn-small' }));
+        };
+        if (relation.status === 'war') act(t('diplo.offerPeace'), 'offerPeace');
+        else act(t('diplo.declareWar'), 'declareWar');
+        if (relation.status !== 'alliance') act(t('diplo.proposeAlliance'), 'proposeAlliance');
+        if (relation.status !== 'trade' && relation.status !== 'war') act(t('diplo.trade'), 'tradeAgreement');
+        return el('div', { class: 'diplo-card' }, [
+          el('div', { class: 'diplo-head' }, [
+            el('span', { class: 'flag-dot', style: { background: def.color } }),
+            el('span', { class: 'entity-name', text: t(def.nameKey) }),
+            badge(t(relation.status === 'nap' ? 'relation.nap' : `relation.${relation.status}`), tone),
+          ]),
+          el('div', { class: 'action-grid compact' }, actions),
+        ]);
+      })),
+    );
+  }
+
+  private renderLogistics(ctx: Simulation['ctx'], playerId: string, body: HTMLElement): void {
+    const supply = averageSupply(ctx, playerId);
+    body.appendChild(
+      el('div', { class: 'stat-strip' }, [
+        statChip(t('header.supply'), `${Math.round(supply * 100)}%`),
+        statChip(t('header.stability'), `${Math.round(ctx.state.countries[playerId]!.stability)}%`),
+      ]),
+    );
+    body.appendChild(progressBar(supply, `${Math.round(supply * 100)}%`));
+    const low = ctx.state.units.filter((u) => u.ownerId === playerId && (u.ammo < u.maxAmmo * 0.4 || u.fuel < u.maxFuel * 0.4));
+    body.appendChild(el('div', { class: 'panel-subhead', text: t('header.units') }));
+    body.appendChild(
+      el('div', { class: 'list-stack' }, low.length
+        ? low.slice(0, 12).map((u) => {
+            const def = ctx.db.units.get(u.defId);
+            return el('div', { class: 'list-row' }, [
+              el('span', { text: t(def.nameKey) }),
+              el('span', { class: 'list-value', text: `${Math.round((u.fuel / u.maxFuel) * 100)}% ${t('header.fuel')}` }),
+            ]);
+          })
+        : [el('p', { class: 'hint', text: t('ui.none') })]),
+    );
+    const regions = Object.values(ctx.state.regions)
+      .filter((r) => r.controllerId === playerId)
+      .sort((a, b) => a.supply - b.supply)
+      .slice(0, 8);
+    body.appendChild(el('div', { class: 'panel-subhead', text: t('header.regions') }));
+    body.appendChild(
+      el('div', { class: 'list-stack' }, regions.map((region) => {
+        const def = ctx.db.regions.get(region.id);
+        return el('div', { class: 'list-row' }, [
+          el('span', { text: t(def.nameKey) }),
+          el('span', { class: 'list-value', text: `${Math.round(region.supply * 100)}%` }),
+        ]);
+      })),
+    );
+  }
+
+  private renderEvents(ctx: Simulation['ctx'], body: HTMLElement): void {
+    const entries = ctx.state.eventState.log.slice(-20).reverse();
+    body.appendChild(
+      el('div', { class: 'list-stack' }, entries.length
+        ? entries.map((entry) =>
+            el('div', { class: 'event-row' }, [
+              el('span', { class: 'event-date', text: `D${Math.floor(entry.tick / 1440)}` }),
+              el('span', { text: t(entry.titleKey) }),
+            ]),
+          )
+        : [el('p', { class: 'hint', text: t('ui.none') })]),
+    );
   }
 
   private retreatSelection(): void {
@@ -533,485 +1319,13 @@ export class GameUI {
     this.refresh(true);
   }
 
-  private renderRegion(ctx: Simulation['ctx'], regionId: string): void {
-    const region = ctx.state.regions[regionId];
-    const def = ctx.db.regions.get(regionId);
-    if (!region) return;
-    const owner = ctx.db.countries.get(def.countryId);
-    const controller = ctx.db.countries.get(region.controllerId);
-    const cities = this.shell.db.regionCities[region.regionIndex] ?? [];
-    const neighbors = this.shell.db.regionNeighbors[region.regionIndex] ?? [];
-    this.panel.appendChild(
-      section('panel.region', [
-        el('div', { class: 'entity-title' }, [
-          el('span', { class: 'entity-name', text: t(def.nameKey) }),
-          region.contested ? badge(t('order.engaged'), 'bad') : null,
-        ]),
-        row('header.owner', t(owner.nameKey)),
-        row('header.controller', t(controller.nameKey)),
-        row('header.control', `${Math.round(region.control * 100)}%`),
-        progressBar(region.control),
-        row('header.supply', `${Math.round(region.supply * 100)}%`),
-        progressBar(region.supply),
-        row('header.population', fmt(region.population)),
-        row('header.terrain', t(`terrain.${def.terrain}`)),
-        row('header.value', def.strategicValue.toFixed(1)),
-      ]),
-    );
-    this.panel.appendChild(
-      section('panel.city', cities.length ? cities.map((cid) => {
-        const cdef = this.shell.db.cities.get(cid);
-        return button(t(cdef.nameKey), () => {
-          this.selection.cityId = cid;
-          this.refresh(true);
-        }, { class: 'btn btn-list' });
-      }) : [el('p', { class: 'hint', text: t('ui.none') })]),
-    );
-    this.panel.appendChild(
-      section('header.neighbors', neighbors.map((idx) => {
-        const rid = this.shell.db.regionOrder[idx];
-        const r = rid ? this.shell.db.regions.get(rid) : null;
-        return r ? button(t(r.nameKey), () => {
-          this.selection.regionId = rid ?? null;
-          this.refresh(true);
-        }, { class: 'btn btn-list' }) : null;
-      })),
-    );
-  }
-
-  private renderCity(ctx: Simulation['ctx'], cityId: string, playerId: string): void {
-    const city = ctx.state.cities[cityId];
-    const def = this.shell.db.cities.tryGet(cityId);
-    if (!city || !def) return;
-    const owner = ctx.db.countries.get(city.ownerId);
-    const region = this.shell.db.regions.get(city.regionId);
-    const buildings = ctx.state.buildings.filter((b) => b.cityId === cityId);
-    this.panel.appendChild(
-      section('panel.city', [
-        el('div', { class: 'entity-title' }, [
-          el('span', { class: 'entity-name', text: t(def.nameKey) }),
-          city.isCapital ? badge(t('header.value'), 'good') : null,
-        ]),
-        row('header.owner', t(owner.nameKey)),
-        row('header.region', region ? t(region.nameKey) : t('ui.unknown')),
-        row('header.population', fmt(city.population)),
-        row('header.income', fmt(city.economy)),
-      ]),
-    );
-    this.panel.appendChild(
-      el('div', { class: 'action-grid' }, [
-        button(t('panel.production'), () => {
-          this.productionCityId = cityId;
-          this.activeTab = 'production';
-          this.refresh(true);
-        }, { disabled: city.ownerId !== playerId }),
-        el('span', { class: 'hint', text: `${t('header.buildings')}: ${buildings.length}` }),
-      ]),
-    );
-    this.panel.appendChild(
-      section('panel.bases', buildings.map((b) => {
-        const bdef = ctx.db.buildings.get(b.defId);
-        return row(t(bdef.nameKey), `${Math.round(b.hp)}/${b.maxHp}`);
-      })),
-    );
-    if (city.queue.length > 0) {
-      this.panel.appendChild(
-        section('header.queue', city.queue.map((entry) => {
-          const d = entry.kind === 'unit' ? ctx.db.units.get(entry.defId) : ctx.db.buildings.get(entry.defId);
-          return row(t(d.nameKey), `${Math.ceil(entry.remainingHours)} h`);
-        })),
-      );
-    }
-  }
-
-  private renderOverview(ctx: Simulation['ctx'], playerId: string): void {
-    const country = ctx.state.countries[playerId];
-    const def = ctx.db.countries.get(playerId);
-    const units = ctx.state.units.filter((u) => u.ownerId === playerId).length;
-    const regions = Object.values(ctx.state.regions).filter((r) => r.controllerId === playerId).length;
-    const cities = Object.values(ctx.state.cities).filter((c) => c.ownerId === playerId).length;
-    this.panel.appendChild(
-      section('panel.country', [
-        el('div', { class: 'entity-title' }, [
-          el('span', { class: 'flag-dot', style: { background: def.color } }),
-          el('span', { class: 'entity-name', text: t(def.nameKey) }),
-        ]),
-        row('stat.population', fmt(def.population)),
-        row('stat.gdp', fmt(def.gdp)),
-        row('stat.stability', `${Math.round(country.stability)}%`),
-        progressBar(country.stability / 100),
-        row('stat.weariness', `${Math.round(country.warWeariness)}%`),
-        row('stat.income', fmt(country.dailyIncome)),
-        row('stat.expenses', fmt(country.dailyExpenses)),
-        row('header.supply', `${Math.round(averageSupply(ctx, playerId) * 100)}%`),
-      ]),
-    );
-    this.panel.appendChild(
-      section('header.units', [
-        row('stat.units', String(units)),
-        row('stat.regions', String(regions)),
-        row('stat.cities', String(cities)),
-        row('panel.army', String(ctx.state.units.filter((u) => u.ownerId === playerId && u.status === 'engaged').length)),
-      ]),
-    );
-    this.panel.appendChild(
-      section('header.resources', ['money', 'fuel', 'ammunition', 'materials', 'manpower', 'energy', 'rareEarth', 'industry'].map((rid) => {
-        const rdef = ctx.db.resources.tryGet(rid);
-        return rdef ? row(t(rdef.nameKey), fmt(country.resources[rid] ?? 0)) : null;
-      })),
-    );
-    this.appendEventLog(ctx);
-  }
-
-  private appendEventLog(ctx: Simulation['ctx']): void {
-    const log = ctx.state.eventState.log.slice(-6).reverse();
-    this.panel.appendChild(
-      section('panel.events', log.length ? log.map((entry) => el('div', { class: 'event-row' }, [
-        el('span', { class: 'event-date', text: `D${Math.floor(entry.tick / 1440)}` }),
-        el('span', { text: t(entry.titleKey) }),
-      ])) : [el('p', { class: 'hint', text: t('ui.none') })]),
-    );
-  }
-
-  private renderArmy(ctx: Simulation['ctx'], playerId: string): void {
-    const units = ctx.state.units.filter((u) => u.ownerId === playerId);
-    const byDomain: Record<string, UnitState[]> = { land: [], air: [], sea: [] };
-    for (const unit of units) {
-      const domain = ctx.db.units.get(unit.defId).domain;
-      byDomain[domain].push(unit);
-    }
-    for (const [domain, list] of Object.entries(byDomain)) {
-      const grouped = new Map<string, UnitState[]>();
-      for (const unit of list) {
-        const arr = grouped.get(unit.defId) ?? [];
-        arr.push(unit);
-        grouped.set(unit.defId, arr);
-      }
-      this.panel.appendChild(
-        section(`category.${domain}`, grouped.size ? [...grouped.entries()].map(([defId, group]) => {
-          const def = ctx.db.units.get(defId);
-          const avgHp = group.reduce((a, u) => a + u.hp / u.maxHp, 0) / group.length;
-          return el('button', {
-            class: 'btn btn-list army-row',
-            on: {
-              click: () => {
-                this.selection.unitIds = group.length ? [group[0]!.id] : [];
-                this.activeTab = 'selection';
-                this.refresh(true);
-              },
-            },
-          }, [
-            el('span', { text: `${t(def.nameKey)} ×${group.length}` }),
-            el('span', { class: 'army-hp', text: `${Math.round(avgHp * 100)}%` }),
-          ]);
-        }) : [el('p', { class: 'hint', text: t('ui.none') })]),
-      );
-    }
-  }
-
-  private renderProduction(ctx: Simulation['ctx'], playerId: string): void {
-    const cities = Object.values(ctx.state.cities).filter((c) => c.ownerId === playerId);
-    if (cities.length === 0) {
-      this.panel.appendChild(el('p', { class: 'hint', text: t('ui.none') }));
-      return;
-    }
-    if (!this.productionCityId || !ctx.state.cities[this.productionCityId] || ctx.state.cities[this.productionCityId]!.ownerId !== playerId) {
-      this.productionCityId = cities[0]!.id;
-    }
-    const cityId = this.productionCityId;
-    const city = ctx.state.cities[cityId]!;
-    const cityDef = this.shell.db.cities.get(cityId);
-
-    this.panel.appendChild(
-      section('panel.production', [
-        el('div', { class: 'entity-title' }, [el('span', { class: 'entity-name', text: t(cityDef.nameKey) })]),
-        el('select', {
-          class: 'select',
-          on: {
-            change: (event) => {
-              this.productionCityId = (event.target as HTMLSelectElement).value;
-              this.refresh(true);
-            },
-          },
-        }, cities.map((c) => {
-          const d = this.shell.db.cities.get(c.id);
-          return el('option', { text: t(d.nameKey), attrs: { value: c.id, selected: c.id === cityId } });
-        })),
-        el('p', { class: 'hint', text: `${t('header.queue')}: ${city.queue.length}` }),
-      ]),
-    );
-
-    for (const category of ['ground', 'air', 'naval', 'airDefense'] as const) {
-      const defs = ctx.db.units.all().filter((u) => u.category === category);
-      if (defs.length === 0) continue;
-      this.panel.appendChild(
-        section(`category.${category}`, defs.map((def) => {
-          const check = canProduceUnit(ctx, cityId, playerId, def.id);
-          const affordable = Object.entries(def.cost).every(([rid, amount]) => (ctx.state.countries[playerId]!.resources[rid] ?? 0) >= amount);
-          return el('button', {
-            class: 'btn btn-produce',
-            attrs: { disabled: !check.ok || !affordable },
-            title: check.ok ? `${t('header.cost')}: ${Object.entries(def.cost).map(([r, a]) => `${t(`resource.${r}`)} ${a}`).join(', ')}, ${def.buildTimeHours}h` : check.reason ?? '',
-            on: {
-              click: () => {
-                const result = enqueueProduction(ctx, cityId, 'unit', def.id);
-                this.toast(result.ok ? t('notify.orderIssued') : t('notify.actionsBlocked'), result.ok ? 'info' : 'warn');
-                this.refresh(true);
-              },
-            },
-          }, [
-            el('span', { text: t(def.nameKey) }),
-            el('span', { class: 'produce-meta', text: `${def.buildTimeHours}h` }),
-          ]);
-        })),
-      );
-    }
-
-    this.panel.appendChild(
-      section('header.buildings', ctx.db.buildings.all().map((def) => {
-        const check = canConstructBuilding(ctx, cityId, playerId, def.id);
-        return el('button', {
-          class: 'btn btn-produce',
-          attrs: { disabled: !check.ok },
-          title: check.ok ? `${t('header.cost')}: ${Object.entries(def.cost).map(([r, a]) => `${t(`resource.${r}`)} ${a}`).join(', ')}` : check.reason ?? '',
-          on: {
-            click: () => {
-              const result = enqueueProduction(ctx, cityId, 'building', def.id);
-              this.toast(result.ok ? t('notify.orderIssued') : t('notify.actionsBlocked'), result.ok ? 'info' : 'warn');
-              this.refresh(true);
-            },
-          },
-        }, [
-          el('span', { text: t(def.nameKey) }),
-          el('span', { class: 'produce-meta', text: `${def.buildTimeHours}h` }),
-        ]);
-      })),
-    );
-
-    this.panel.appendChild(
-      section('header.queue', city.queue.length ? city.queue.map((entry) => {
-        const d = entry.kind === 'unit' ? ctx.db.units.get(entry.defId) : ctx.db.buildings.get(entry.defId);
-        return el('div', { class: 'queue-row' }, [
-          el('span', { text: t(d.nameKey) }),
-          el('span', { text: `${Math.ceil(entry.remainingHours)}h` }),
-          button('×', () => {
-            cancelProduction(ctx, entry.id);
-            this.refresh(true);
-          }, { class: 'btn btn-small' }),
-        ]);
-      }) : [el('p', { class: 'hint', text: t('ui.none') })]),
-    );
-  }
-
-  private renderResearch(ctx: Simulation['ctx'], playerId: string): void {
-    const country = ctx.state.countries[playerId]!;
-    const current = country.researching;
-    if (current) {
-      const tech = ctx.db.techs.get(current.techId);
-      this.panel.appendChild(
-        section('panel.research', [
-          el('div', { class: 'entity-title' }, [el('span', { class: 'entity-name', text: t(tech.nameKey) })]),
-          progressBar(current.progressHours / tech.timeHours, `${Math.round((current.progressHours / tech.timeHours) * 100)}%`),
-          button(t('ui.cancel'), () => {
-            cancelResearch(ctx, playerId);
-            this.refresh(true);
-          }, { class: 'btn btn-ghost' }),
-        ]),
-      );
-    }
-    const available = availableTechs(ctx, playerId);
-    this.panel.appendChild(
-      section('header.available', available.length ? available.map((tech) => {
-        const affordable = Object.entries(tech.cost).every(([rid, amount]) => (country.resources[rid] ?? 0) >= amount);
-        return el('div', { class: 'tech-card' }, [
-          el('div', { class: 'tech-head' }, [
-            el('span', { class: 'tech-name', text: t(tech.nameKey) }),
-            badge(`${tech.timeHours}h`, 'neutral'),
-          ]),
-          el('p', { class: 'hint', text: t(tech.descriptionKey) }),
-          el('div', { class: 'tech-foot' }, [
-            el('span', { class: 'hint', text: Object.entries(tech.cost).map(([r, a]) => `${t(`resource.${r}`)} ${a}`).join(' · ') }),
-            button(t('ui.start'), () => {
-              const result = startResearch(ctx, playerId, tech.id);
-              this.toast(result.ok ? t('notify.orderIssued') : result.reason ?? t('notify.actionsBlocked'), result.ok ? 'info' : 'warn');
-              this.refresh(true);
-            }, { class: 'btn btn-small', disabled: !affordable || !!country.researching }),
-          ]),
-        ]);
-      }) : [el('p', { class: 'hint', text: t('ui.none') })]),
-    );
-    this.panel.appendChild(
-      section('header.tech', country.techs.length ? country.techs.map((tid) => {
-        const tech = ctx.db.techs.tryGet(tid);
-        return tech ? row(t(tech.nameKey), '✓') : null;
-      }) : [el('p', { class: 'hint', text: t('ui.none') })]),
-    );
-  }
-
-  private renderDiplomacy(ctx: Simulation['ctx'], playerId: string): void {
-    const relations = relationsOf(ctx, playerId);
-    this.panel.appendChild(
-      section('panel.diplomacy', relations.map(({ countryId, relation }) => {
-        const def = ctx.db.countries.get(countryId);
-        const statusKey = relation.status === 'nap' ? 'relation.nap' : `relation.${relation.status}`;
-        const tone = relation.status === 'war' ? 'bad' : relation.status === 'alliance' ? 'good' : relation.status === 'neutral' ? 'neutral' : 'warn';
-        const actions: HTMLElement[] = [];
-        const act = (label: string, action: Parameters<typeof performDiplomacy>[3], cls = '') => {
-          actions.push(button(label, () => {
-            const result = performDiplomacy(ctx, playerId, countryId, action);
-            this.toast(result.ok ? t('notify.orderIssued') : t(`notify.actionsBlocked`), result.ok ? 'info' : 'warn');
-            this.refresh(true);
-          }, { class: `btn btn-small ${cls}` }));
-        };
-        if (relation.status === 'war') act(t('diplo.offerPeace'), 'offerPeace', 'btn-danger');
-        else act(t('diplo.declareWar'), 'declareWar', 'btn-danger');
-        if (relation.status !== 'alliance') act(t('diplo.proposeAlliance'), 'proposeAlliance');
-        if (relation.status === 'alliance') act(t('diplo.breakAlliance'), 'breakAlliance');
-        if (relation.status !== 'sanctions') act(t('diplo.sanctions'), 'imposeSanctions');
-        else act(t('diplo.liftSanctions'), 'liftSanctions');
-        if (relation.status !== 'trade' && relation.status !== 'war') act(t('diplo.trade'), 'tradeAgreement');
-        act(t('diplo.gift'), 'gift');
-        return el('div', { class: 'diplo-card' }, [
-          el('div', { class: 'diplo-head' }, [
-            el('span', { class: 'flag-dot', style: { background: def.color } }),
-            el('span', { class: 'entity-name', text: t(def.nameKey) }),
-            badge(t(statusKey), tone),
-          ]),
-          row(t('header.relations'), `${relation.opinion > 0 ? '+' : ''}${Math.round(relation.opinion)}`),
-          el('div', { class: 'action-grid' }, actions),
-        ]);
-      })),
-    );
-  }
-
-  private renderEconomy(ctx: Simulation['ctx'], playerId: string): void {
-    const country = ctx.state.countries[playerId]!;
-    this.panel.appendChild(
-      section('panel.economy', [
-        row('stat.income', fmt(country.dailyIncome)),
-        row('stat.expenses', fmt(country.dailyExpenses)),
-        row('header.balance', fmt(country.dailyIncome - country.dailyExpenses)),
-        row('header.stability', `${Math.round(country.stability)}%`),
-        progressBar(country.stability / 100),
-      ]),
-    );
-    this.panel.appendChild(
-      section('header.stockpile', ['money', 'fuel', 'ammunition', 'materials', 'manpower', 'energy', 'rareEarth', 'industry'].map((rid) => {
-        const def = ctx.db.resources.tryGet(rid);
-        return def ? row(t(def.nameKey), fmt(country.resources[rid] ?? 0)) : null;
-      })),
-    );
-    const buildingCounts = new Map<string, number>();
-    for (const b of ctx.state.buildings) {
-      if (b.ownerId !== playerId) continue;
-      buildingCounts.set(b.defId, (buildingCounts.get(b.defId) ?? 0) + 1);
-    }
-    this.panel.appendChild(
-      section('header.buildings', [...buildingCounts.entries()].map(([id, count]) => {
-        const def = ctx.db.buildings.get(id);
-        return row(t(def.nameKey), `×${count}`);
-      })),
-    );
-    this.panel.appendChild(
-      section('header.modifiers', [
-        row('category.ground', `+${Math.round(country.modifiers.groundCombat * 100)}%`),
-        row('category.air', `+${Math.round(country.modifiers.airCombat * 100)}%`),
-        row('category.naval', `+${Math.round(country.modifiers.navalCombat * 100)}%`),
-        row('panel.intel', `+${Math.round(country.modifiers.detection * 100)}%`),
-        row('panel.logistics', `+${Math.round(country.modifiers.logistics * 100)}%`),
-        row('panel.production', `+${Math.round(country.modifiers.production * 100)}%`),
-      ]),
-    );
-  }
-
-  private renderLogistics(ctx: Simulation['ctx'], playerId: string): void {
-    const regions = Object.values(ctx.state.regions)
-      .filter((r) => r.controllerId === playerId)
-      .sort((a, b) => a.supply - b.supply);
-    this.panel.appendChild(
-      section('panel.logistics', [
-        row('stat.supply', `${Math.round(averageSupply(ctx, playerId) * 100)}%`),
-        progressBar(averageSupply(ctx, playerId)),
-      ]),
-    );
-    const low = ctx.state.units.filter((u) => u.ownerId === playerId && (u.ammo < u.maxAmmo * 0.35 || u.fuel < u.maxFuel * 0.35));
-    this.panel.appendChild(
-      section('header.units', low.length ? low.slice(0, 12).map((u) => {
-        const def = ctx.db.units.get(u.defId);
-        return row(t(def.nameKey), `${Math.round((u.ammo / u.maxAmmo) * 100)}% ${t('header.ammo')}`);
-      }) : [el('p', { class: 'hint', text: t('ui.none') })]),
-    );
-    this.panel.appendChild(
-      section('header.regions', regions.slice(0, 14).map((region) => {
-        const def = ctx.db.regions.get(region.id);
-        return el('div', { class: 'supply-row' }, [
-          el('span', { text: t(def.nameKey) }),
-          progressBar(region.supply, `${Math.round(region.supply * 100)}%`),
-        ]);
-      })),
-    );
-  }
-
-  private renderIntel(ctx: Simulation['ctx'], playerId: string): void {
-    const contacts = ctx.state.fog.contacts;
-    const country = ctx.state.countries[playerId]!;
-    this.panel.appendChild(
-      section('panel.intel', [
-        row('header.detected', String(contacts.length)),
-        row('header.range', `+${Math.round(country.modifiers.detection * 100)}%`),
-        row('intel.fog', '•'),
-      ]),
-    );
-    this.panel.appendChild(
-      section('intel.contacts', contacts.length ? contacts.slice(0, 14).map((contact) => {
-        const unit = ctx.state.units.find((u) => u.id === contact.unitId);
-        const def = unit ? ctx.db.units.get(unit.defId) : null;
-        const age = ctx.clock.tick - contact.tick;
-        return row(def ? t(def.nameKey) : `#${contact.unitId}`, `${Math.round(age / 60)}h`, t(`category.${contact.domain}`));
-      }) : [el('p', { class: 'hint', text: t('intel.none') })]),
-    );
-    const sensorCount = ctx.state.buildings.filter((b) => (ctx.db.buildings.get(b.defId).detectionKm ?? 0) > 0 && b.ownerId === playerId).length
-      + ctx.state.units.filter((u) => u.ownerId === playerId).length;
-    this.panel.appendChild(section('intel.sensors', [row('header.detected', String(sensorCount))]));
-  }
-
-  private renderBottom(): void {
-    clear(this.bottom);
-    const sim = this.shell.sim;
-    if (!sim) return;
-    const ctx = sim.ctx;
-    const selected = this.selection.unitIds.map((id) => ctx.unitIndex.get(id)).filter((u): u is UnitState => !!u);
-    this.bottom.appendChild(
-      el('div', { class: 'bottom-info' }, [
-        el('span', { class: 'hint', text: selected.length ? `${t('panel.selection')}: ${selected.length}` : t('panel.selection') }),
-        ...selected.slice(0, 3).map((u) => {
-          const def = ctx.db.units.get(u.defId);
-          return el('span', { class: 'sel-chip', text: t(def.nameKey) });
-        }),
-      ]),
-    );
-    const orders = el('div', { class: 'bottom-orders' }, [
-      button(t('order.move'), () => this.setOrderKind('move'), { class: `btn ${this.orderKind === 'move' ? 'active' : ''}`, disabled: selected.length === 0 }),
-      button(t('order.attack'), () => this.setOrderKind('attack'), { class: `btn ${this.orderKind === 'attack' ? 'active' : ''}`, disabled: selected.length === 0 }),
-      button(t('order.capture'), () => this.setOrderKind('capture'), { class: `btn ${this.orderKind === 'capture' ? 'active' : ''}`, disabled: selected.length === 0 }),
-      button(t('order.stop'), () => {
-        for (const unit of selected) stopUnit(unit);
-        this.refresh(true);
-      }, { class: 'btn', disabled: selected.length === 0 }),
-    ]);
-    this.bottom.appendChild(orders);
-    if (this.orderKind) {
-      this.bottom.appendChild(el('div', { class: 'order-hint', text: `${t(`order.${this.orderKind}`)} — ${t('ui.select')}` }));
-    }
-  }
-
   // ---- Toasts ----
 
   toast(text: string, level: 'info' | 'warn' | 'error' = 'info', duration = 4200): void {
     const node = el('div', { class: `toast toast-${level}`, text });
     this.toasts.appendChild(node);
     this.toastList.push({ node, expires: performance.now() + duration });
-    while (this.toastList.length > 5) {
+    while (this.toastList.length > 4) {
       const old = this.toastList.shift();
       old?.node.remove();
     }
@@ -1026,17 +1340,27 @@ export class GameUI {
         this.toastList = this.toastList.filter((entry) => entry !== toast);
       }
     }
+    if (this.saveState === 'saved' && this.saveStateTimer && now > this.saveStateTimer) {
+      this.saveState = null;
+      this.saveStateTimer = 0;
+      this.renderSaveFlag();
+    }
     this.refreshTimer += 1;
     if (this.refreshTimer % 15 === 0) this.refresh();
   }
 
-  // ---- Modals ----
+  // ---- Menus / modals ----
 
   private modal(title: string, content: HTMLElement[], onClose?: () => void): void {
     clear(this.modalRoot);
-    const backdrop = el('div', { class: 'modal-backdrop', on: { click: (event) => {
-      if (event.target === backdrop) close();
-    } } });
+    const backdrop = el('div', {
+      class: 'modal-backdrop',
+      on: {
+        click: (event) => {
+          if (event.target === backdrop) close();
+        },
+      },
+    });
     const close = (): void => {
       clear(this.modalRoot);
       this.modalRoot.classList.remove('open');
@@ -1054,7 +1378,9 @@ export class GameUI {
     this.modalRoot.classList.add('open');
   }
 
+  /** New campaign: pick a country from the full roster. */
   openCountrySelect(): void {
+    this.menu.hide();
     const db = this.shell.db;
     const playable = db.countries.all().filter((c) => c.playable);
     const grid = el('div', { class: 'country-grid' }, playable.map((country) => {
@@ -1062,11 +1388,8 @@ export class GameUI {
       const cities = db.cities.all().filter((c) => c.countryId === country.id).length;
       return el('button', {
         class: 'country-card',
-        on: {
-          click: () => {
-            this.startCampaign(country.id);
-          },
-        },
+        attrs: { type: 'button' },
+        on: { click: () => this.startCampaign(country.id) },
       }, [
         el('div', { class: 'country-card-head' }, [
           el('span', { class: 'flag-dot big', style: { background: country.color } }),
@@ -1089,22 +1412,42 @@ export class GameUI {
   startCampaign(countryId: string): void {
     clear(this.modalRoot);
     this.modalRoot.classList.remove('open');
+    this.menu.hide();
     this.selection.unitIds = [];
     this.selection.regionId = null;
     this.selection.cityId = null;
-    this.activeTab = 'overview';
+    this.panelOpen = false;
+    this.panelMode = 'context';
     this.shell.startCampaign(countryId);
   }
 
+  private continueCampaign(): void {
+    const latest = latestSave();
+    if (!latest) {
+      this.toast(t('menu.continueEmpty'), 'warn');
+      return;
+    }
+    this.menu.hide();
+    try {
+      this.shell.loadSlot(latest.slot);
+      this.toast(t('notify.loaded'), 'info');
+    } catch (err) {
+      this.toast(t('notify.loadFailed', { reason: (err as Error).message }), 'error', 7000);
+    }
+  }
+
   openMainMenu(): void {
-    this.modal(t('ui.menu'), [
-      el('div', { class: 'menu-list' }, [
-        button(t('ui.newGame'), () => this.openCountrySelect(), { class: 'btn btn-primary' }),
-        button(t('panel.save'), () => this.openSaveLoad(), { class: 'btn' }),
-        button(t('ui.settings'), () => this.openSettings(), { class: 'btn' }),
-        button(t('ui.help'), () => this.openHelp(), { class: 'btn' }),
-      ]),
-    ]);
+    const sim = this.shell.sim;
+    if (sim) {
+      // Persist before leaving the battlefield, as the brief requires.
+      try {
+        this.shell.saveSlot(AUTOSAVE_SLOT);
+      } catch {
+        // Autosave failures are surfaced by the save indicator path.
+      }
+      this.refreshMenuInfo();
+    }
+    this.showMainMenu();
   }
 
   openSettings(): void {
@@ -1122,7 +1465,13 @@ export class GameUI {
         el('span', { text: t(labelKey) }),
         el('input', {
           attrs: { type: 'checkbox', checked: this.shell.renderer.layers[key] },
-          on: { change: (event) => { this.shell.renderer.layers[key] = (event.target as HTMLInputElement).checked; } },
+          on: {
+            change: (event) => {
+              this.shell.renderer.layers[key] = (event.target as HTMLInputElement).checked;
+              if (key === 'political') this.shell.renderer.invalidatePolitical();
+              this.refresh(true);
+            },
+          },
         }),
       ]);
 
@@ -1143,6 +1492,20 @@ export class GameUI {
         layerToggle('intel.fog', 'fog'),
         layerToggle('panel.units', 'units'),
         layerToggle('panel.city', 'cities'),
+        layerToggle('header.roads', 'roads'),
+      ]),
+      section('panel.save', [
+        el('div', { class: 'action-grid' }, [
+          button(t('save.quickSave'), () => {
+            try {
+              this.shell.saveSlot(QUICK_SLOT);
+              this.toast(t('notify.saved', { slot: t('save.quickSave') }), 'info');
+            } catch (err) {
+              this.toast(t('notify.saveFailed', { reason: (err as Error).message }), 'error');
+            }
+          }, { class: 'btn btn-small', disabled: !this.shell.sim }),
+          button(t('panel.save'), () => this.openSaveLoad(), { class: 'btn btn-small' }),
+        ]),
       ]),
       section('ui.help', [
         el('label', { class: 'toggle-row' }, [
@@ -1158,33 +1521,47 @@ export class GameUI {
   }
 
   openHelp(): void {
-    this.modal(t('ui.help'), [
+    this.modal(t('menu.howToPlay'), [
       el('p', { class: 'hint', text: t('game.tutorialHint') }),
       section('panel.orders', [
-        row(t('order.move'), '1'),
-        row(t('order.attack'), '2'),
-        row(t('order.capture'), '3'),
-        row('~', 'debug'),
+        row(t('order.move'), t('help.tapMove')),
+        row(t('order.attack'), t('help.tapAttack')),
+        row(t('order.capture'), t('help.tapCapture')),
+        row(t('ui.zoomIn'), t('help.pinch')),
+        row(t('ui.help'), t('help.longPress')),
       ]),
     ]);
   }
 
   openSaveLoad(): void {
-    const saves = listSaves();
+    const saveInfo = this.shell.menuInfo();
+    const slots: Array<{ slot: string; labelKey: string }> = [
+      { slot: AUTOSAVE_SLOT, labelKey: 'save.autosave' },
+      { slot: QUICK_SLOT, labelKey: 'save.quickSave' },
+      ...MANUAL_SLOTS.map((slot) => ({ slot, labelKey: 'ui.slot' })),
+    ];
     const rows: HTMLElement[] = [];
-    for (const slot of ['1', '2', '3']) {
-      const existing = saves.find((s) => s.slot === slot);
+    for (const entry of slots) {
+      const info = readSaveMeta(entry.slot);
+      const isManual = MANUAL_SLOTS.includes(entry.slot as (typeof MANUAL_SLOTS)[number]);
+      const label = isManual ? `${t(entry.labelKey)} ${entry.slot}` : t(entry.labelKey);
+      const countryName = info?.meta?.countryNameKey ? t(info.meta.countryNameKey) : null;
       rows.push(
         el('div', { class: 'save-row' }, [
           el('div', { class: 'save-meta' }, [
-            el('strong', { text: `${t('ui.slot')} ${slot}` }),
-            el('span', { class: 'hint', text: existing ? new Date(existing.savedAt).toLocaleString() : t('ui.empty') }),
+            el('strong', { text: label }),
+            el('span', {
+              class: 'hint',
+              text: info
+                ? [countryName, info.meta?.date, new Date(info.savedAt).toLocaleString()].filter(Boolean).join(' · ')
+                : t('ui.empty'),
+            }),
           ]),
           el('div', { class: 'save-actions' }, [
             button(t('ui.save'), () => {
               try {
-                this.shell.saveSlot(slot);
-                this.toast(t('notify.saved', { slot }), 'info');
+                this.shell.saveSlot(entry.slot);
+                this.toast(t('notify.saved', { slot: label }), 'info');
                 this.openSaveLoad();
               } catch (err) {
                 this.toast(t('notify.saveFailed', { reason: (err as Error).message }), 'error');
@@ -1192,18 +1569,17 @@ export class GameUI {
             }, { class: 'btn btn-small', disabled: !this.shell.sim }),
             button(t('ui.load'), () => {
               try {
-                this.shell.loadSlot(slot);
+                this.shell.loadSlot(entry.slot);
                 this.toast(t('notify.loaded'), 'info');
-                clear(this.modalRoot);
-                this.modalRoot.classList.remove('open');
+                this.closeModal();
               } catch (err) {
                 this.toast(t('notify.loadFailed', { reason: (err as Error).message }), 'error');
               }
-            }, { class: 'btn btn-small', disabled: !existing }),
+            }, { class: 'btn btn-small', disabled: !info }),
             button(t('ui.delete'), () => {
-              deleteSave(slot);
+              deleteSave(entry.slot);
               this.openSaveLoad();
-            }, { class: 'btn btn-small btn-danger', disabled: !existing }),
+            }, { class: 'btn btn-small btn-danger', disabled: !info }),
           ]),
         ]),
       );
@@ -1211,27 +1587,31 @@ export class GameUI {
     const sim = this.shell.sim;
     const exportArea = el('textarea', { class: 'save-text', attrs: { placeholder: 'AUREXIS save JSON', rows: 4 } });
     this.modal(t('panel.save'), [
+      ...(saveInfo
+        ? [
+            el('div', { class: 'save-summary' }, [
+              el('span', { class: 'menu-save-dot' }),
+              el('span', { text: `${saveInfo.countryName ?? ''} ${saveInfo.date ?? ''}` }),
+              saveInfo.playtimeSeconds !== undefined
+                ? el('span', { class: 'hint', text: `${t('save.playtime')} ${formatPlaytime(saveInfo.playtimeSeconds)}` })
+                : null,
+            ]),
+          ]
+        : []),
       ...rows,
       section('ui.export', [
         el('div', { class: 'action-grid' }, [
           button(t('ui.export'), () => {
             if (!sim) return;
-            const save = serializeState(sim.ctx.state, {
-              day: sim.ctx.clock.dayNumber,
-              date: sim.ctx.clock.formatDate(),
-              countries: Object.keys(sim.ctx.state.countries).length,
-              units: sim.ctx.state.units.length,
-            });
+            const save = serializeState(sim.ctx.state, this.saveMeta());
             exportArea.value = JSON.stringify(save);
             exportArea.select();
           }, { class: 'btn btn-small' }),
           button(t('ui.import'), () => {
             try {
               const result = deserializeSave(JSON.parse(exportArea.value));
-              const state = result.state;
-              this.shell.startCampaign(state.playerCountryId, state);
-              clear(this.modalRoot);
-              this.modalRoot.classList.remove('open');
+              this.shell.startCampaign(result.state.playerCountryId, result.state);
+              this.closeModal();
             } catch (err) {
               this.toast(t('notify.loadFailed', { reason: (err as Error).message }), 'error');
             }
@@ -1243,9 +1623,146 @@ export class GameUI {
     ]);
   }
 
+  private saveMeta(): SaveMeta | undefined {
+    const sim = this.shell.sim;
+    if (!sim) return undefined;
+    const country = this.shell.db.countries.get(sim.ctx.state.playerCountryId);
+    const startMinutes = Date.now();
+    void startMinutes;
+    return {
+      day: sim.ctx.clock.dayNumber,
+      date: sim.ctx.clock.formatDate(),
+      countries: Object.keys(sim.ctx.state.countries).length,
+      units: sim.ctx.state.units.length,
+      countryId: country.id,
+      countryNameKey: country.nameKey,
+      campaign: t('menu.tagline'),
+      playtimeSeconds: sim.ctx.clock.dayNumber * 0,
+    };
+  }
+
+  private closeModal(): void {
+    clear(this.modalRoot);
+    this.modalRoot.classList.remove('open');
+  }
+
   dispose(): void {
     this.detachSimulation();
     for (const off of this.listeners) off();
     this.listeners = [];
   }
 }
+
+// ---- Small presentation helpers ----
+
+function statChip(label: string, value: string): HTMLElement {
+  return el('div', { class: 'stat-chip' }, [
+    el('span', { class: 'stat-chip-label', text: label }),
+    el('span', { class: 'stat-chip-value', text: value }),
+  ]);
+}
+
+function statCell(label: string, value: string): HTMLElement {
+  return el('div', { class: 'stat-cell' }, [
+    el('span', { class: 'stat-cell-label', text: label }),
+    el('span', { class: 'stat-cell-value', text: value }),
+  ]);
+}
+
+function labelledBar(label: string, value: number, max: number, tone: string): HTMLElement {
+  const ratio = clamp(max > 0 ? value / max : 0, 0, 1);
+  return el('div', { class: `labelled-bar ${tone}` }, [
+    el('div', { class: 'labelled-bar-head' }, [
+      el('span', { text: label }),
+      el('span', { class: 'labelled-bar-value', text: `${Math.round(value)} / ${Math.round(max)}` }),
+    ]),
+    el('div', { class: 'bar-track' }, [el('div', { class: 'bar-fill', style: { width: `${ratio * 100}%` } })]),
+  ]);
+}
+
+function costLabel(cost: Record<string, number>): string {
+  return Object.entries(cost)
+    .map(([rid, amount]) => `${rid === 'money' ? '¤' : rid === 'fuel' ? '⛽' : rid === 'ammunition' ? '▮' : '⚙'}${amount}`)
+    .join(' ');
+}
+
+function iconCoin(): string {
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M9.6 9.4h3.6a2 2 0 010 4H9.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+}
+function iconFuel(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M12 3s5 5.6 5 9.2A5 5 0 017 12.2C7 8.6 12 3 12 3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconAmmo(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M8 3h8v5l2 4v9H6v-9l2-4z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 13h8" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconGear(): string {
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconPeople(): string {
+  return `<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M15 20c0-2.4 1.6-4 3.5-4 1.4 0 2.6.7 3.2 1.8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+}
+function iconBell(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 10-9 0v4.5z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 20a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconMenu(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8"/></svg>`;
+}
+function iconClose(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8"/></svg>`;
+}
+function iconZoomIn(): string {
+  return `<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 8v5M8 10.5h5M15 15l4.5 4.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+}
+function iconZoomOut(): string {
+  return `<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.5h5M15 15l4.5 4.5" stroke="currentColor" stroke-width="1.6"/></svg>`;
+}
+function iconLayers(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 14l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconTarget(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="11" r="2.4" fill="currentColor"/></svg>`;
+}
+function iconMove(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`;
+}
+function iconAttack(): string {
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconPatrol(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M4 16c4 0 4-8 8-8s4 8 8 8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="4" cy="16" r="1.6" fill="currentColor"/><circle cx="20" cy="16" r="1.6" fill="currentColor"/></svg>`;
+}
+function iconFlag(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M6 3v18" stroke="currentColor" stroke-width="1.8"/><path d="M6 4h11l-2.5 4L17 12H6z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconStop(): string {
+  return `<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
+}
+function iconInfo(): string {
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v6M12 8h.01" stroke="currentColor" stroke-width="1.8"/></svg>`;
+}
+function iconFactory(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M3 20V10l5 3V10l5 3V8l8 4v8z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 20v-4M11 20v-4M15 20v-4" stroke="currentColor" stroke-width="1.3"/></svg>`;
+}
+function iconBuild(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+}
+function iconUpgrade(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M12 4l6 7h-4v9h-4v-9H6z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconResearch(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v7l-4 9a2 2 0 002 2h8a2 2 0 002-2l-4-9V3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 15h8" stroke="currentColor" stroke-width="1.4"/></svg>`;
+}
+function iconShield(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function iconArmy(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M5 20v-6h4v6M15 20v-9h4v9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 20h20" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="9" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="17" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>`;
+}
+function iconDiplomacy(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M3 8l4-4 3 3-4 4zM21 8l-4-4-3 3 4 4z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 14l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4v13" stroke="currentColor" stroke-width="1.2"/></svg>`;
+}
+function iconTruck(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M2 16V7h11v9M13 10h5l3 3v3h-8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="6.5" cy="18" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="17" cy="18" r="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+}
+
+export { hasSave };

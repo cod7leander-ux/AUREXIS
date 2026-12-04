@@ -10,16 +10,25 @@ import { GameUI, type GameShell } from './ui/gameUI';
 import { DebugOverlay } from './debug/debug';
 import { createGameState, type GameState } from './world/state';
 import { createSimulation, type Simulation } from './sim/simulation';
-import { i18n, type Locale } from './i18n/i18n';
+import { i18n, t, type Locale } from './i18n/i18n';
 import { latLonToWorld } from './geo/coords';
-import { saveToStorage, loadFromStorage, serializeState } from './save/saveGame';
+import {
+  AUTOSAVE_SLOT,
+  latestSave,
+  loadFromStorage,
+  readSaveMeta,
+  saveToStorage,
+  serializeState,
+  type SaveMeta,
+} from './save/saveGame';
 import { createLogger, setLogLevel } from './core/log';
+import type { MenuSaveInfo } from './ui/menu';
 
 const log = createLogger('app');
 
 /**
  * Application bootstrap: owns the real-time loop, wires input/presentation to
- * the deterministic simulation, and exposes developer hooks on window.aurexis.
+ * the deterministic simulation, and handles campaign persistence.
  */
 export async function bootstrap(root: HTMLElement): Promise<void> {
   setLogLevel(import.meta.env.DEV ? 'debug' : 'info');
@@ -44,6 +53,9 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
   let sim: Simulation | null = null;
   let debug: DebugOverlay | null = null;
   let input: InputController | null = null;
+  let playtimeSeconds = 0;
+  let lastSaveAt = 0;
+  let autosaveTimer = 0;
 
   const shell: GameShell = {
     db,
@@ -56,25 +68,16 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       startCampaign(countryId, state);
     },
     saveSlot(slot) {
-      if (!sim) throw new Error('no game running');
-      const save = serializeState(
-        sim.ctx.state,
-        {
-          day: sim.ctx.clock.dayNumber,
-          date: sim.ctx.clock.formatDate(),
-          countries: Object.keys(sim.ctx.state.countries).length,
-          units: sim.ctx.state.units.length,
-        },
-        { centerX: camera.centerX, centerY: camera.centerY, zoom: camera.zoom },
-      );
-      saveToStorage(slot, save);
-      sim.ctx.events.emit('save:written', { slot });
+      writeSave(slot);
     },
     loadSlot(slot) {
       const result = loadFromStorage(slot);
       if (result.warnings.length) log.warn(result.warnings.join('; '));
+      playtimeSeconds = result.meta?.playtimeSeconds ?? 0;
       startCampaign(result.state.playerCountryId, result.state);
       if (result.view) camera.focusWorld(result.view.centerX, result.view.centerY, result.view.zoom);
+      ui.hideMenu();
+      ui.hideLoading();
       sim?.ctx.events.emit('save:loaded', { slot });
     },
     setLocale(locale: Locale) {
@@ -89,19 +92,86 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     get debugEnabled() {
       return debug?.enabled ?? false;
     },
+    menuInfo() {
+      return buildMenuInfo();
+    },
   };
 
   const ui = new GameUI(root, shell, canvas);
 
+  function buildSaveMeta(): SaveMeta | undefined {
+    if (!sim) return undefined;
+    const country = db!.countries.get(sim.ctx.state.playerCountryId);
+    return {
+      day: sim.ctx.clock.dayNumber,
+      date: sim.ctx.clock.formatDate(),
+      countries: Object.keys(sim.ctx.state.countries).length,
+      units: sim.ctx.state.units.length,
+      countryId: country.id,
+      countryNameKey: country.nameKey,
+      campaign: t('menu.tagline'),
+      playtimeSeconds: Math.round(playtimeSeconds),
+    };
+  }
+
+  function writeSave(slot: string): void {
+    if (!sim) throw new Error('no game running');
+    ui.setSaveState('saving');
+    try {
+      const save = serializeState(
+        sim.ctx.state,
+        buildSaveMeta(),
+        { centerX: camera.centerX, centerY: camera.centerY, zoom: camera.zoom },
+      );
+      saveToStorage(slot, save);
+      lastSaveAt = Date.now();
+      ui.setSaveState('saved');
+      sim.ctx.events.emit('save:written', { slot });
+    } catch (err) {
+      ui.setSaveState(null);
+      throw err;
+    }
+  }
+
+  /** Debounced autosave: a burst of orders produces one write, never a tick loop. */
+  function requestAutosave(delayMs = 2200): void {
+    if (!sim) return;
+    window.clearTimeout(autosaveTimer);
+    autosaveTimer = window.setTimeout(() => {
+      if (!sim) return;
+      try {
+        writeSave(AUTOSAVE_SLOT);
+      } catch (err) {
+        log.warn(`autosave failed: ${(err as Error).message}`);
+        ui.toast(t('notify.saveFailed', { reason: (err as Error).message }), 'error');
+      }
+    }, delayMs);
+  }
+
+  function buildMenuInfo(): MenuSaveInfo | null {
+    const latest = latestSave();
+    if (!latest) return null;
+    const meta = latest.meta;
+    return {
+      countryName: meta?.countryNameKey ? t(meta.countryNameKey) : undefined,
+      date: meta?.date,
+      savedAt: latest.savedAt,
+      playtimeSeconds: meta?.playtimeSeconds,
+    };
+  }
+
   function startCampaign(countryId: string, providedState?: GameState): void {
     try {
       audio.init();
+      ui.showLoading();
+      ui.setLoadingProgress(1, 0.15);
       const state = providedState ?? createGameState(db!, { playerCountryId: countryId });
+      ui.setLoadingProgress(2, 0.4);
       sim?.dispose();
       vfx.clear();
       sim = createSimulation(db!, state);
-      sim.setPaused(true);
       shell.sim = sim;
+      ui.setLoadingProgress(3, 0.62);
       ui.attachSimulation(sim);
       audio.attach(sim.ctx);
       vfx.attach(sim.ctx);
@@ -112,20 +182,32 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       });
       document.body.appendChild(debug.root);
       renderer.invalidatePolitical();
+      ui.setLoadingProgress(4, 0.82);
 
-      // Focus the player's capital at a regional zoom.
+      // Focus the player's capital at a regional zoom, like a campaign opening.
       const country = db!.countries.get(state.playerCountryId);
       const capital = db!.cities.tryGet(country.capitalCityId);
       if (capital) {
         const p = latLonToWorld({ lat: capital.lat, lon: capital.lon });
-        camera.focusWorld(p.x, p.y, 0.32);
+        camera.focusWorld(p.x, p.y, 0.34);
       }
       resize();
+      ui.selection.unitIds = [];
+      ui.selection.cityId = null;
+      ui.selection.regionId = null;
       ui.refresh(true);
+      ui.hideMenu();
+      ui.setLoadingProgress(5, 1);
+      // Let the loading presentation finish painting before the HUD appears.
+      window.setTimeout(() => ui.hideLoading(), 380);
+      sim.setPaused(false);
+      sim.setSpeed(state.clock.speed && state.clock.speed > 0 ? state.clock.speed : 1);
       audio.playMusic('audio.music.strategic').catch(() => undefined);
+      autosaveTimer = window.setTimeout(() => requestAutosave(400), 8000);
       log.info(`campaign started as ${state.playerCountryId} (${state.units.length} units)`);
     } catch (err) {
       console.error(err);
+      ui.hideLoading();
       ui.toast(`Failed to start campaign: ${(err as Error).message}`, 'error', 8000);
     }
   }
@@ -158,6 +240,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
   }
 
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => window.setTimeout(resize, 120));
   if (typeof ResizeObserver !== 'undefined') {
     const observer = new ResizeObserver(() => resize());
     if (canvas.parentElement) observer.observe(canvas.parentElement);
@@ -205,14 +288,48 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     }
   });
 
+  // Android/browser lifecycle: persist before the app is frozen or closed.
+  const persistOnPause = (): void => {
+    if (!sim) return;
+    try {
+      window.clearTimeout(autosaveTimer);
+      writeSave(AUTOSAVE_SLOT);
+    } catch (err) {
+      log.warn(`pause save failed: ${(err as Error).message}`);
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      persistOnPause();
+    } else if (sim) {
+      // Resume the campaign exactly where it was; never bounce to the menu.
+      ui.hideMenu();
+      ui.refresh(true);
+    }
+  });
+  window.addEventListener('pagehide', persistOnPause);
+  window.addEventListener('beforeunload', persistOnPause);
+
+  // Periodic autosave (well away from the frame loop).
+  window.setInterval(() => {
+    if (!sim || sim.ctx.clock.paused) return;
+    if (Date.now() - lastSaveAt < 25000) return;
+    try {
+      writeSave(AUTOSAVE_SLOT);
+    } catch (err) {
+      log.warn(`periodic autosave failed: ${(err as Error).message}`);
+    }
+  }, 30000);
+
   let last = performance.now();
   let accumulator = 0;
-  let started = false;
+  let hudTime = 0;
 
   function frame(now: number): void {
     const dt = Math.min(0.12, (now - last) / 1000);
     last = now;
     if (sim && !sim.ctx.clock.paused) {
+      playtimeSeconds += dt;
       const speed = sim.ctx.clock.speed || 1;
       accumulator += dt * 8 * speed;
       const ticks = Math.min(40, Math.floor(accumulator));
@@ -224,6 +341,11 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       animation.update(sim.ctx, dt);
       renderer.render(sim.ctx, vfx, ui.selection, dt);
       ui.update();
+      hudTime += dt;
+      if (hudTime > 4) {
+        hudTime = 0;
+        ui.refresh();
+      }
     }
     debug?.update(dt);
     requestAnimationFrame(frame);
@@ -235,22 +357,19 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       log.info(`${report.missing.length} assets use development fallbacks (${report.loaded} loaded)`);
     }
     for (const [id, image] of assets.loadedImages()) vfx.registerImage(id, image);
+    renderer.invalidatePolitical();
   });
 
   window.addEventListener(
     'pointerdown',
     () => {
       audio.init();
-      if (!started) {
-        started = true;
-        audio.playMusic('audio.music.strategic').catch(() => undefined);
-      }
     },
     { once: true },
   );
 
   requestAnimationFrame(frame);
-  ui.openCountrySelect();
+  ui.showMainMenu();
 
   // Developer hooks.
   (window as unknown as { aurexis: unknown }).aurexis = {
@@ -265,6 +384,8 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     startCampaign,
     saveSlot: shell.saveSlot,
     loadSlot: shell.loadSlot,
+    requestAutosave,
+    saveInfo: readSaveMeta,
   };
 
   log.info(`AUREXIS ready: ${db.units.size} unit definitions, ${db.regions.size} regions, ${db.map.cellCount} map cells`);
@@ -280,3 +401,6 @@ function errorPanel(title: string, message: string): HTMLElement {
   div.append(heading, pre);
   return div;
 }
+
+// Keep GameState referenced for the public developer API type.
+export type { GameState };

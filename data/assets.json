@@ -3,8 +3,8 @@
     "id": "unit.infantry",
     "type": "sprite",
     "path": "unit/unit.infantry.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -20,8 +20,8 @@
     "id": "unit.mech_infantry",
     "type": "sprite",
     "path": "unit/unit.mech_infantry.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -37,8 +37,8 @@
     "id": "unit.mbt",
     "type": "sprite",
     "path": "unit/unit.mbt.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -54,8 +54,8 @@
     "id": "unit.ifv",
     "type": "sprite",
     "path": "unit/unit.ifv.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -71,8 +71,8 @@
     "id": "unit.apc",
     "type": "sprite",
     "path": "unit/unit.apc.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -88,8 +88,8 @@
     "id": "unit.spg",
     "type": "sprite",
     "path": "unit/unit.spg.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -105,8 +105,8 @@
     "id": "unit.mlrs",
     "type": "sprite",
     "path": "unit/unit.mlrs.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -122,8 +122,8 @@
     "id": "unit.recon",
     "type": "sprite",
     "path": "unit/unit.recon.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -139,8 +139,8 @@
     "id": "unit.engineer",
     "type": "sprite",
     "path": "unit/unit.engineer.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -156,8 +156,8 @@
     "id": "unit.sam_sr",
     "type": "sprite",
     "path": "unit/unit.sam_sr.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -173,8 +173,8 @@
     "id": "unit.sam_mr",
     "type": "sprite",
     "path": "unit/unit.sam_mr.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -190,8 +190,8 @@
     "id": "unit.sam_lr",
     "type": "sprite",
     "path": "unit/unit.sam_lr.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -207,8 +207,8 @@
     "id": "unit.fighter",
     "type": "sprite",
     "path": "unit/unit.fighter.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -224,8 +224,8 @@
     "id": "unit.multirole",
     "type": "sprite",
     "path": "unit/unit.multirole.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -241,8 +241,8 @@
     "id": "unit.interceptor",
     "type": "sprite",
     "path": "unit/unit.interceptor.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -258,8 +258,8 @@
     "id": "unit.bomber",
     "type": "sprite",
     "path": "unit/unit.bomber.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -275,8 +275,8 @@
     "id": "unit.attack_aircraft",
     "type": "sprite",
     "path": "unit/unit.attack_aircraft.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -292,8 +292,8 @@
     "id": "unit.transport_air",
     "type": "sprite",
     "path": "unit/unit.transport_air.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -309,8 +309,8 @@
     "id": "unit.recon_air",
     "type": "sprite",
     "path": "unit/unit.recon_air.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -326,8 +326,8 @@
     "id": "unit.awacs",
     "type": "sprite",
     "path": "unit/unit.awacs.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -343,8 +343,8 @@
     "id": "unit.helicopter_attack",
     "type": "sprite",
     "path": "unit/unit.helicopter_attack.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -360,8 +360,8 @@
     "id": "unit.destroyer",
     "type": "sprite",
     "path": "unit/unit.destroyer.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -377,8 +377,8 @@
     "id": "unit.frigate",
     "type": "sprite",
     "path": "unit/unit.frigate.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -394,8 +394,8 @@
     "id": "unit.corvette",
     "type": "sprite",
     "path": "unit/unit.corvette.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -411,8 +411,8 @@
     "id": "unit.submarine",
     "type": "sprite",
     "path": "unit/unit.submarine.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -428,8 +428,8 @@
     "id": "unit.carrier",
     "type": "sprite",
     "path": "unit/unit.carrier.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -445,8 +445,8 @@
     "id": "unit.amphib",
     "type": "sprite",
     "path": "unit/unit.amphib.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -462,8 +462,8 @@
     "id": "unit.supply_ship",
     "type": "sprite",
     "path": "unit/unit.supply_ship.png",
-    "width": 64,
-    "height": 64,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.5
@@ -479,8 +479,8 @@
     "id": "building.hq",
     "type": "sprite",
     "path": "building/building.hq.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -496,8 +496,8 @@
     "id": "building.residential",
     "type": "sprite",
     "path": "building/building.residential.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -513,8 +513,8 @@
     "id": "building.industrial_plant",
     "type": "sprite",
     "path": "building/building.industrial_plant.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -530,8 +530,8 @@
     "id": "building.refinery",
     "type": "sprite",
     "path": "building/building.refinery.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -547,8 +547,8 @@
     "id": "building.power_plant",
     "type": "sprite",
     "path": "building/building.power_plant.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -564,8 +564,8 @@
     "id": "building.ammo_plant",
     "type": "sprite",
     "path": "building/building.ammo_plant.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -581,8 +581,8 @@
     "id": "building.barracks",
     "type": "sprite",
     "path": "building/building.barracks.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -598,8 +598,8 @@
     "id": "building.vehicle_factory",
     "type": "sprite",
     "path": "building/building.vehicle_factory.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -615,8 +615,8 @@
     "id": "building.aircraft_factory",
     "type": "sprite",
     "path": "building/building.aircraft_factory.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -632,8 +632,8 @@
     "id": "building.shipyard",
     "type": "sprite",
     "path": "building/building.shipyard.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -649,8 +649,8 @@
     "id": "building.airbase",
     "type": "sprite",
     "path": "building/building.airbase.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -666,8 +666,8 @@
     "id": "building.naval_base",
     "type": "sprite",
     "path": "building/building.naval_base.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -683,8 +683,8 @@
     "id": "building.logistics_depot",
     "type": "sprite",
     "path": "building/building.logistics_depot.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -700,8 +700,8 @@
     "id": "building.radar_station",
     "type": "sprite",
     "path": "building/building.radar_station.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -717,8 +717,8 @@
     "id": "building.sam_site",
     "type": "sprite",
     "path": "building/building.sam_site.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -734,8 +734,8 @@
     "id": "building.research_lab",
     "type": "sprite",
     "path": "building/building.research_lab.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -751,8 +751,8 @@
     "id": "building.command_center",
     "type": "sprite",
     "path": "building/building.command_center.png",
-    "width": 96,
-    "height": 96,
+    "width": 256,
+    "height": 256,
     "pivot": {
       "x": 0.5,
       "y": 0.65
@@ -989,8 +989,8 @@
     "id": "terrain.ocean",
     "type": "tileset",
     "path": "terrain/terrain.ocean.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#123a56",
@@ -1002,8 +1002,8 @@
     "id": "terrain.coast",
     "type": "tileset",
     "path": "terrain/terrain.coast.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#1c5570",
@@ -1015,8 +1015,8 @@
     "id": "terrain.plains",
     "type": "tileset",
     "path": "terrain/terrain.plains.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#6f7d4a",
@@ -1028,8 +1028,8 @@
     "id": "terrain.forest",
     "type": "tileset",
     "path": "terrain/terrain.forest.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#3f5d38",
@@ -1041,8 +1041,8 @@
     "id": "terrain.desert",
     "type": "tileset",
     "path": "terrain/terrain.desert.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#b09a63",
@@ -1054,8 +1054,8 @@
     "id": "terrain.mountain",
     "type": "tileset",
     "path": "terrain/terrain.mountain.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#6b6459",
@@ -1067,8 +1067,8 @@
     "id": "terrain.tundra",
     "type": "tileset",
     "path": "terrain/terrain.tundra.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#8b9490",
@@ -1080,8 +1080,8 @@
     "id": "terrain.swamp",
     "type": "tileset",
     "path": "terrain/terrain.swamp.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#4a5b45",
@@ -1093,8 +1093,8 @@
     "id": "terrain.urban",
     "type": "tileset",
     "path": "terrain/terrain.urban.png",
-    "width": 256,
-    "height": 256,
+    "width": 512,
+    "height": 512,
     "fallback": {
       "shape": "rect",
       "color": "#7a7466",
@@ -1513,7 +1513,7 @@
   {
     "id": "asset.audio.music.menu",
     "type": "music",
-    "path": null,
+    "path": "audio/music.menu.wav",
     "loop": true,
     "fallback": {
       "shape": "circle",
@@ -1525,7 +1525,7 @@
   {
     "id": "asset.audio.music.strategic",
     "type": "music",
-    "path": null,
+    "path": "audio/music.strategic.wav",
     "loop": true,
     "fallback": {
       "shape": "circle",
@@ -1537,7 +1537,7 @@
   {
     "id": "asset.audio.ambient.wind",
     "type": "sound",
-    "path": null,
+    "path": "audio/ambient.wind.wav",
     "loop": true,
     "fallback": {
       "shape": "circle",
@@ -1549,7 +1549,7 @@
   {
     "id": "asset.audio.ambient.ocean",
     "type": "sound",
-    "path": null,
+    "path": "audio/ambient.ocean.wav",
     "loop": true,
     "fallback": {
       "shape": "circle",

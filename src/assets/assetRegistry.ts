@@ -50,6 +50,11 @@ export class AssetManager {
     return this.defs.get(id);
   }
 
+  /** Public URL for a registry-relative asset path. */
+  url(path: string): string {
+    return this.basePath + path.replace(/^\/+/, '');
+  }
+
   has(id: string): boolean {
     return this.defs.has(id);
   }
@@ -87,11 +92,14 @@ export class AssetManager {
     }
     const jobs: Array<Promise<void>> = [];
     for (const def of this.defs.values()) {
+      // Audio is streamed on demand by the audio system, never decoded here.
+      if (def.type === 'sound' || def.type === 'music') {
+        report.fallbacks++;
+        continue;
+      }
       if (!def.path) {
         report.fallbacks++;
-        if (def.type !== 'sound' && def.type !== 'music') {
-          report.missing.push(def.id);
-        }
+        report.missing.push(def.id);
         continue;
       }
       jobs.push(
@@ -118,7 +126,7 @@ export class AssetManager {
         resolve();
       };
       img.onerror = () => reject(new Error(`failed to load ${path}`));
-      img.src = this.basePath + path.replace(/^\/+/, '');
+      img.src = this.url(path);
     });
   }
 

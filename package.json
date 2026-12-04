@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "validate": "vite-node tools/validate.ts",
     "sample-assets": "vite-node tools/make-sample-assets.ts",
-    "worldgen": "vite-node tools/worldgen.ts"
+    "worldgen": "vite-node tools/worldgen.ts",
+    "gen:content": "vite-node tools/gen-content.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
