@@ -447,7 +447,7 @@ export class Renderer {
       }
     }
 
-    if (detail > 0.06) {
+    if (cellW > 30) {
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(8, 12, 16, 0.5)';
@@ -458,11 +458,11 @@ export class Renderer {
     // National borders: dark casing plus a warm highlight, like map ink.
     ctx.save();
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(6, 10, 14, 0.85)';
-    ctx.lineWidth = Math.max(1.4, Math.min(5, cellW * 0.34));
+    ctx.strokeStyle = 'rgba(6, 10, 14, 0.75)';
+    ctx.lineWidth = Math.max(1.2, Math.min(3.2, cellW * 0.16));
     ctx.stroke(national);
-    ctx.strokeStyle = 'rgba(226, 196, 128, 0.62)';
-    ctx.lineWidth = Math.max(0.8, Math.min(2.2, cellW * 0.14));
+    ctx.strokeStyle = 'rgba(226, 196, 128, 0.55)';
+    ctx.lineWidth = Math.max(0.8, Math.min(1.8, cellW * 0.09));
     ctx.stroke(national);
     ctx.restore();
   }

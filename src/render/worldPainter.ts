@@ -151,6 +151,9 @@ function drawProps(
   detail: number,
   style: TerrainStyle,
 ): void {
+  // Below this cell size props turn into a carpet of oversized stamps; the
+  // base colour and texture carry the world view instead.
+  if (Math.min(w, h) < 26) return;
   const n = hash2(col, row, 7);
   const n2 = hash2(col, row, 19);
   // Biome-specific detail primitives.
