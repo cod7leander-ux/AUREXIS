@@ -252,7 +252,7 @@ export class TerrainCache {
     // Noise frequency in cell units. Coarse warp bends biome edges; the fine
     // component breaks the lattice into organic shapes.
     const warpScale = 1.1;
-    const grainScale = ppc > 24 ? 0.42 : 0.9;
+    const grainScale = ppc > 24 ? 1.9 : 0.9;
     for (let y = yStart; y < yEnd; y++) {
       const v = startRow + y / ppc;
       for (let x = 0; x < width; x++) {
@@ -282,10 +282,10 @@ export class TerrainCache {
         const o11 = (y1 * mapCols + x1) * 3;
         // Material grain, plus soft large-scale shading so continents are not
         // a flat fill. Both come from the shared lattice: no allocation.
-        const grain = 0.93 + sampleNoise(u * grainScale + 5, v * grainScale + 9) * 0.15;
-        const shade = 0.95 + sampleNoise(u * 0.22 + 3, v * 0.22 + 7) * 0.1;
+        const grain = 0.9 + sampleNoise(u * grainScale + 5, v * grainScale + 9) * 0.2;
+        const shade = 0.94 + sampleNoise(u * 0.22 + 3, v * 0.22 + 7) * 0.12;
         const water = map.isWaterCell(y0 * mapCols + x0);
-        const k = grain * shade * (water ? 1.02 : 1.14);
+        const k = grain * shade * (water ? 1.02 : 1.2);
         const w00 = (1 - tx) * (1 - ty);
         const w10 = tx * (1 - ty);
         const w01 = (1 - tx) * ty;
