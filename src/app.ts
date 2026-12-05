@@ -4,7 +4,7 @@ import { AudioSystem } from './audio/audio';
 import { VfxSystem } from './vfx/vfx';
 import { AnimationSystem } from './animation/animation';
 import { Camera } from './render/camera';
-import { Renderer } from './render/renderer';
+import { Renderer, type QualityTier } from './render/renderer';
 import { InputController } from './input/input';
 import { GameUI, type GameShell } from './ui/gameUI';
 import { DebugOverlay } from './debug/debug';
@@ -26,9 +26,20 @@ import type { MenuSaveInfo } from './ui/menu';
 
 const log = createLogger('app');
 
+/** Let the browser paint pending DOM before the next loading stage. */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else window.setTimeout(resolve, 16);
+  });
+}
+
 /**
  * Application bootstrap: owns the real-time loop, wires input/presentation to
  * the deterministic simulation, and handles campaign persistence.
+ *
+ * Boot is staged: the loading screen is shown before heavy work, art is decoded
+ * progressively, and map tiles are baked in slices instead of blocking a frame.
  */
 export async function bootstrap(root: HTMLElement): Promise<void> {
   setLogLevel(import.meta.env.DEV ? 'debug' : 'info');
@@ -77,7 +88,6 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       startCampaign(result.state.playerCountryId, result.state);
       if (result.view) camera.focusWorld(result.view.centerX, result.view.centerY, result.view.zoom);
       ui.hideMenu();
-      ui.hideLoading();
       sim?.ctx.events.emit('save:loaded', { slot });
     },
     setLocale(locale: Locale) {
@@ -92,12 +102,21 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     get debugEnabled() {
       return debug?.enabled ?? false;
     },
+    setQuality(tier) {
+      renderer.setQuality(tier);
+      applyQualityToEffects();
+    },
     menuInfo() {
       return buildMenuInfo();
     },
   };
 
   const ui = new GameUI(root, shell, canvas);
+
+  function applyQualityToEffects(): void {
+    const tier = renderer.currentQuality;
+    vfx.setLimit(tier === 'low' ? 70 : tier === 'medium' ? 150 : 260);
+  }
 
   function buildSaveMeta(): SaveMeta | undefined {
     if (!sim) return undefined;
@@ -160,18 +179,34 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     };
   }
 
+  /** Asset ids the battlefield needs before the first gameplay frame. */
+  function essentialAssetIds(): string[] {
+    const ids = new Set<string>();
+    for (const unit of db!.units.all()) ids.add(unit.visualAssetId);
+    for (const building of db!.buildings.all()) ids.add(building.visualAssetId);
+    for (const effect of db!.vfx.all()) ids.add(`asset.${effect.id}`);
+    return [...ids].filter((id) => assets.has(id));
+  }
+
   function startCampaign(countryId: string, providedState?: GameState): void {
+    void runCampaignStart(countryId, providedState);
+  }
+
+  async function runCampaignStart(countryId: string, providedState?: GameState): Promise<void> {
     try {
       audio.init();
       ui.showLoading();
-      ui.setLoadingProgress(1, 0.15);
+      ui.setLoadingProgress(1, 0.08);
+      await nextFrame();
+
       const state = providedState ?? createGameState(db!, { playerCountryId: countryId });
-      ui.setLoadingProgress(2, 0.4);
+      ui.setLoadingProgress(1, 0.22);
+      ui.setLoadingProgress(2, 1);
       sim?.dispose();
       vfx.clear();
       sim = createSimulation(db!, state);
       shell.sim = sim;
-      ui.setLoadingProgress(3, 0.62);
+      ui.setLoadingProgress(4, 0.35);
       ui.attachSimulation(sim);
       audio.attach(sim.ctx);
       vfx.attach(sim.ctx);
@@ -182,7 +217,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       });
       document.body.appendChild(debug.root);
       renderer.invalidatePolitical();
-      ui.setLoadingProgress(4, 0.82);
+      applyQualityToEffects();
 
       // Focus the player's capital at a regional zoom, like a campaign opening.
       const country = db!.countries.get(state.playerCountryId);
@@ -192,16 +227,38 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
         camera.focusWorld(p.x, p.y, 0.34);
       }
       resize();
+      renderer.invalidateFrame();
+
+      // Bake the visible map in slices; the bar tracks real tile progress.
+      await renderer.warmTerrain(sim.ctx, (fraction) => {
+        ui.setLoadingProgress(1, 0.22 + fraction * 0.78);
+      });
+      ui.setLoadingProgress(1, 1);
+
+      const needed = essentialAssetIds();
+      if (needed.length) {
+        let done = 0;
+        const total = needed.length;
+        await assets.loadIds(needed, 6, () => {
+          done++;
+          if (done % 3 === 0 || done === total) ui.setLoadingProgress(3, done / total);
+        });
+      }
+      ui.setLoadingProgress(3, 1);
+      for (const [id, image] of assets.loadedImages()) vfx.registerImage(id, image);
+
       ui.selection.unitIds = [];
       ui.selection.cityId = null;
       ui.selection.regionId = null;
       ui.refresh(true);
       ui.hideMenu();
-      ui.setLoadingProgress(5, 1);
-      // Let the loading presentation finish painting before the HUD appears.
-      window.setTimeout(() => ui.hideLoading(), 380);
       sim.setPaused(false);
       sim.setSpeed(state.clock.speed && state.clock.speed > 0 ? state.clock.speed : 1);
+      ui.setLoadingProgress(4, 1);
+      await nextFrame();
+      renderer.invalidateFrame();
+      // Let the final loading frame paint before the HUD appears.
+      window.setTimeout(() => ui.hideLoading(), 340);
       audio.playMusic('audio.music.strategic').catch(() => undefined);
       autosaveTimer = window.setTimeout(() => requestAutosave(400), 8000);
       log.info(`campaign started as ${state.playerCountryId} (${state.units.length} units)`);
@@ -303,6 +360,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       persistOnPause();
     } else if (sim) {
       // Resume the campaign exactly where it was; never bounce to the menu.
+      renderer.invalidateFrame();
       ui.hideMenu();
       ui.refresh(true);
     }
@@ -323,11 +381,13 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
 
   let last = performance.now();
   let accumulator = 0;
-  let hudTime = 0;
+  let appliedQuality: QualityTier = renderer.currentQuality;
 
   function frame(now: number): void {
     const dt = Math.min(0.12, (now - last) / 1000);
     last = now;
+    // Simulation ticks are decoupled from the render rate: the game clock is
+    // deterministic and only the presentation adapts.
     if (sim && !sim.ctx.clock.paused) {
       playtimeSeconds += dt;
       const speed = sim.ctx.clock.speed || 1;
@@ -341,23 +401,44 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       animation.update(sim.ctx, dt);
       renderer.render(sim.ctx, vfx, ui.selection, dt);
       ui.update();
-      hudTime += dt;
-      if (hudTime > 4) {
-        hudTime = 0;
-        ui.refresh();
-      }
+    }
+    if (renderer.currentQuality !== appliedQuality) {
+      appliedQuality = renderer.currentQuality;
+      applyQualityToEffects();
     }
     debug?.update(dt);
     requestAnimationFrame(frame);
   }
 
-  // Load dev assets in the background; missing art falls back procedurally.
-  void assets.loadAll().then((report) => {
-    if (report.missing.length) {
-      log.info(`${report.missing.length} assets use development fallbacks (${report.loaded} loaded)`);
+  // Imported game assets arrive in two passes: essentials before gameplay,
+  // everything else in the background so memory and decode cost stay bounded.
+  const essentials = essentialAssetIds();
+  let loadedEssential = 0;
+  const totalEssential = Math.max(1, essentials.length);
+
+  requestAnimationFrame(frame);
+  ui.showLoading();
+  ui.setLoadingProgress(1, 1);
+  ui.setLoadingProgress(2, 1);
+  await nextFrame();
+  await assets.loadIds(essentials, 6, (id) => {
+    loadedEssential++;
+    if (loadedEssential % 2 === 0 || loadedEssential === totalEssential) {
+      ui.setLoadingProgress(3, loadedEssential / totalEssential);
     }
-    for (const [id, image] of assets.loadedImages()) vfx.registerImage(id, image);
-    renderer.invalidatePolitical();
+    const image = assets.image(id);
+    if (image) vfx.registerImage(id, image);
+  });
+  ui.setLoadingProgress(3, 1);
+  ui.setLoadingProgress(4, 1);
+  await nextFrame();
+  ui.hideLoading();
+  ui.showMainMenu();
+
+  const deferred = assets.imageIds().filter((id) => !assets.isLoaded(id));
+  void assets.loadIds(deferred, 3, (id) => {
+    const image = assets.image(id);
+    if (image) vfx.registerImage(id, image);
   });
 
   window.addEventListener(
@@ -368,11 +449,8 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     { once: true },
   );
 
-  requestAnimationFrame(frame);
-  ui.showMainMenu();
-
   // Developer hooks.
-  (window as unknown as { aurexis: unknown }).aurexis = {
+  const hooks = {
     db,
     ui,
     camera,
@@ -386,8 +464,9 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     loadSlot: shell.loadSlot,
     requestAutosave,
     saveInfo: readSaveMeta,
+    perf: () => renderer.performance,
   };
-
+  (window as unknown as { aurexis: unknown }).aurexis = hooks;
   log.info(`AUREXIS ready: ${db.units.size} unit definitions, ${db.regions.size} regions, ${db.map.cellCount} map cells`);
 }
 

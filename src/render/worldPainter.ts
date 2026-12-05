@@ -19,15 +19,15 @@ export interface TerrainStyle {
 }
 
 export const TERRAIN_STYLES: Record<string, TerrainStyle> = {
-  ocean: { base: '#123a56', light: '#1b5375', dark: '#0a2438', accent: '#2f7fa8', grain: 0.5 },
-  coast: { base: '#1c5570', light: '#2d7c9c', dark: '#123c52', accent: '#7fc7de', grain: 0.6 },
-  plains: { base: '#6f7d4a', light: '#8b9a5f', dark: '#55623a', accent: '#a8b273', grain: 0.9 },
-  forest: { base: '#3f5d38', light: '#537747', dark: '#2a4227', accent: '#6f9459', grain: 0.9 },
-  desert: { base: '#b09a63', light: '#cbb277', dark: '#8f7a4b', accent: '#e0c993', grain: 0.8 },
-  mountain: { base: '#6b6459', light: '#8f877a', dark: '#49443c', accent: '#cfc7b6', grain: 1 },
-  tundra: { base: '#8b9490', light: '#aab2ad', dark: '#6a726d', accent: '#e7ecea', grain: 0.7 },
-  swamp: { base: '#4a5b45', light: '#5f7357', dark: '#343f31', accent: '#7d9470', grain: 0.9 },
-  urban: { base: '#787b73', light: '#9a9d93', dark: '#54574f', accent: '#b3b6ab', grain: 0.55 },
+  ocean: { base: '#16506f', light: '#20688c', dark: '#0b2c43', accent: '#3f93bd', grain: 0.5 },
+  coast: { base: '#1f6a8b', light: '#3193b8', dark: '#154b65', accent: '#8fd2e8', grain: 0.6 },
+  plains: { base: '#7d8a52', light: '#9cab6a', dark: '#5f6d40', accent: '#b9c483', grain: 0.9 },
+  forest: { base: '#4c6d40', light: '#618a50', dark: '#334f2c', accent: '#7fa964', grain: 0.9 },
+  desert: { base: '#c0a86c', light: '#dcc384', dark: '#9c8552', accent: '#ecd6a0', grain: 0.8 },
+  mountain: { base: '#7c7468', light: '#a0978a', dark: '#575146', accent: '#ded6c5', grain: 1 },
+  tundra: { base: '#9aa39e', light: '#bcc3be', dark: '#787f7a', accent: '#eef3f1', grain: 0.7 },
+  swamp: { base: '#55684f', light: '#6c8163', dark: '#3c4a38', accent: '#8da77f', grain: 0.9 },
+  urban: { base: '#878a81', light: '#b0b3a7', dark: '#5f625a', accent: '#c8cbbf', grain: 0.55 },
 };
 
 export function styleFor(terrainId: string): TerrainStyle {

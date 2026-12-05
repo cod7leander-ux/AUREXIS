@@ -2,12 +2,14 @@ import type { GameContext } from '../sim/context';
 import type { GameDatabase } from '../data/database';
 import type { AssetManager } from '../assets/assetRegistry';
 import { Camera } from './camera';
-import { cellCenterWorld, indexToGrid, latLonToWorld, worldToScreen, type ViewTransform } from '../geo/coords';
+import { cellCenterWorld, latLonToWorld, WORLD_HEIGHT_KM, WORLD_WIDTH_KM, type ViewTransform } from '../geo/coords';
 import type { VfxSystem } from '../vfx/vfx';
 import { t } from '../i18n/i18n';
 import { clamp } from '../core/util';
 import type { UnitState } from '../world/state';
-import { hash2, paintTerrainCell, styleFor } from './worldPainter';
+import { hash2, styleFor } from './worldPainter';
+import { sampleNoise, TerrainCache } from './terrain';
+import { FogLayer } from './fog';
 
 export interface RenderLayers {
   terrain: boolean;
@@ -36,13 +38,64 @@ export interface OrderPreview {
   y: number;
 }
 
-const CHUNK_CELLS = 16;
-const MAX_CACHE = 220;
+export type QualityTier = 'high' | 'medium' | 'low';
+
+const DPR_CAP: Record<QualityTier, number> = { high: 1.5, medium: 1.15, low: 0.9 };
+const MAX_LABELS: Record<QualityTier, number> = { high: 70, medium: 40, low: 18 };
+
+interface CityMarker {
+  id: string;
+  x: number;
+  y: number;
+  cell: number;
+  tier: string;
+  isCapital: boolean;
+  name: string;
+  width: number;
+  countryId: string;
+}
+
+interface RoadSegment {
+  ax: number;
+  ay: number;
+  cx: number;
+  cy: number;
+  bx: number;
+  by: number;
+  major: boolean;
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+export interface RenderPerf {
+  fps: number;
+  frameMs: number;
+  renderMs: number;
+  terrainMs: number;
+  cityMs: number;
+  unitMs: number;
+  fogMs: number;
+  minimapMs: number;
+  drawCalls: number;
+  visibleUnits: number;
+  totalUnits: number;
+  visibleCities: number;
+  quality: QualityTier;
+  tiles: number;
+  resolution: string;
+  pendingTiles: number;
+}
 
 /**
- * Canvas 2D renderer. Terrain, borders and political wash are cached per chunk
- * and zoom bucket; units, cities, fog, order routes and VFX are drawn per frame.
- * Only visible chunks and entities are touched, so the world can stay large.
+ * Layered Canvas 2D renderer.
+ *
+ * Static terrain, shoreline and borders are baked into tiles once (see
+ * TerrainCache) and only the visible tiles are composited per frame. Everything
+ * dynamic is viewport-culled against precomputed world positions, and the fog
+ * mask is a cached image instead of a per-frame pixel rebuild. The render loop
+ * performs no initialisation: tile builds are queued and time-sliced.
  */
 export class Renderer {
   readonly camera: Camera;
@@ -64,41 +117,213 @@ export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private db: GameDatabase;
   private assets: AssetManager;
-  private chunkCache = new Map<string, HTMLCanvasElement>();
+  private terrain: TerrainCache;
+  private fog = new FogLayer();
   private politicalVersion = 0;
   private colorByCountry = new Map<string, string>();
-  private stats = { chunksDrawn: 0, cellsDrawn: 0, unitsDrawn: 0, cacheHits: 0, cacheMisses: 0 };
-  private selectedUnits = new Set<number>();
+  private cities: CityMarker[] = [];
+  private roadSegments: RoadSegment[] = [];
+  private lastRoadCount = -1;
+  private buildingsByCity = new Map<string, { defId: string; constructionHoursLeft: number }[]>();
+  private buildingCount = -1;
+  private selectionIds: number[] = [];
+  private selectionLength = -1;
+  private selectionSum = 0;
+  private selectedSet = new Set<number>();
   private preview: OrderPreview | null = null;
   private minimapBase: HTMLCanvasElement | null = null;
+  private minimapFog: HTMLCanvasElement | null = null;
   private minimapKey = '';
-  private fogCanvas: HTMLCanvasElement | null = null;
+  private minimapFogKey = -1;
+  private quality: QualityTier = 'high';
+  private cssWidth = 800;
+  private cssHeight = 600;
+  private dpr = 1;
+  private stats = {
+    chunksDrawn: 0,
+    cellsDrawn: 0,
+    unitsDrawn: 0,
+    cacheHits: 0,
+    cacheMisses: 0,
+    citiesDrawn: 0,
+    roadsDrawn: 0,
+    drawCalls: 0,
+    terrainMs: 0,
+    cityMs: 0,
+    unitMs: 0,
+    fogMs: 0,
+    minimapMs: 0,
+  };
+  private perf: RenderPerf = {
+    fps: 0,
+    frameMs: 0,
+    renderMs: 0,
+    terrainMs: 0,
+    cityMs: 0,
+    unitMs: 0,
+    fogMs: 0,
+    minimapMs: 0,
+    drawCalls: 0,
+    visibleUnits: 0,
+    totalUnits: 0,
+    visibleCities: 0,
+    quality: 'high',
+    tiles: 0,
+    resolution: '-',
+    pendingTiles: 0,
+  };
+  /** Adaptive quality state. */
+  private emaMs = 16;
+  private slowFrames = 0;
+  private fastFrames = 0;
+  /** Frame-skip bookkeeping for a static paused view. */
+  private lastCameraKey = '';
+  private lastFogRevision = -1;
+  private lastSelectionKey = '';
+  private lastVfxCount = -1;
+  private staticFrames = 0;
 
   constructor(canvas: HTMLCanvasElement, db: GameDatabase, assets: AssetManager, camera = new Camera()) {
     this.canvas = canvas;
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
     if (!ctx) throw new Error('renderer: 2D canvas context unavailable');
     this.ctx = ctx;
     this.db = db;
     this.assets = assets;
     this.camera = camera;
     for (const c of db.countries.all()) this.colorByCountry.set(c.id, c.color);
+    this.terrain = new TerrainCache(db, (id) => this.countryColor(id));
+    this.indexStaticWorld();
+  }
+
+  // ---- Setup ----
+
+  /** Precompute screen-independent world geometry once, never in the loop. */
+  private indexStaticWorld(): void {
+    const map = this.db.map;
+    for (const def of this.db.cities.all()) {
+      const cell = this.db.cityCell.get(def.id);
+      if (cell === undefined) continue;
+      const pos = cellCenterWorld(cell, map.grid);
+      this.cities.push({
+        id: def.id,
+        x: pos.x,
+        y: pos.y,
+        cell,
+        tier: def.tier,
+        isCapital: def.tier === 'capital',
+        name: t(def.nameKey),
+        width: 0,
+        countryId: def.countryId,
+      });
+    }
+    // Capitals first so labels of important cities win when the budget is full.
+    this.cities.sort((a, b) => tierRank(b.tier) - tierRank(a.tier));
+    this.indexRoads();
+  }
+
+  private indexRoads(): void {
+    const segments: RoadSegment[] = [];
+    for (const link of this.db.roads) {
+      const a = this.db.cities.tryGet(link.a);
+      const b = this.db.cities.tryGet(link.b);
+      if (!a || !b) continue;
+      const pa = latLonToWorld({ lat: a.lat, lon: a.lon });
+      const pb = latLonToWorld({ lat: b.lat, lon: b.lon });
+      const dx = pb.x - pa.x;
+      const dy = pb.y - pa.y;
+      const len = Math.hypot(dx, dy) || 1;
+      // Perpendicular bend, stable per link, so highways are not straight wires.
+      const bend = (hash2(a.lon * 10, b.lat * 10, 3) - 0.5) * len * 0.12;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const cx = (pa.x + pb.x) / 2 + nx * bend;
+      const cy = (pa.y + pb.y) / 2 + ny * bend;
+      const minY = Math.min(pa.y, pb.y, cy);
+      const maxY = Math.max(pa.y, pb.y, cy);
+      const minX = Math.min(pa.x, pb.x, cx);
+      const maxX = Math.max(pa.x, pb.x, cx);
+      segments.push({
+        ax: pa.x,
+        ay: pa.y,
+        cx,
+        cy,
+        bx: pb.x,
+        by: pb.y,
+        major: link.type === 'rail',
+        minX: minX - 2,
+        minY: minY - 2,
+        maxX: maxX + 2,
+        maxY: maxY + 2,
+      });
+    }
+    this.roadSegments = segments;
+    this.lastRoadCount = segments.length;
   }
 
   resize(width: number, height: number): void {
-    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    this.canvas.width = Math.round(width * dpr);
-    this.canvas.height = Math.round(height * dpr);
-    this.canvas.style.width = `${width}px`;
-    this.canvas.style.height = `${height}px`;
-    this.camera.resize(width, height, dpr);
+    this.cssWidth = width;
+    this.cssHeight = height;
+    this.applyPixelRatio();
+  }
+
+  private applyPixelRatio(): void {
+    const dpr = Math.min(DPR_CAP[this.quality], typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+    if (this.canvas.width === Math.round(this.cssWidth * dpr) && this.canvas.height === Math.round(this.cssHeight * dpr)) {
+      this.camera.resize(this.cssWidth, this.cssHeight, dpr);
+      return;
+    }
+    this.dpr = dpr;
+    this.canvas.width = Math.round(this.cssWidth * dpr);
+    this.canvas.height = Math.round(this.cssHeight * dpr);
+    this.canvas.style.width = `${this.cssWidth}px`;
+    this.canvas.style.height = `${this.cssHeight}px`;
+    this.camera.resize(this.cssWidth, this.cssHeight, dpr);
     this.minimapBase = null;
+    // Canvas resize clears the backing store: force the next frame to redraw.
+    this.lastCameraKey = '';
+  }
+
+  /**
+   * Build the visible map ahead of gameplay, in short slices, so the campaign
+   * opens on a finished map instead of popping tiles in. Progress is real.
+   */
+  async warmTerrain(game: GameContext, onProgress: (fraction: number) => void): Promise<void> {
+    const started = performance.now();
+    const yieldFrame = (): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, 0));
+    while (!this.terrain.terrainStats.worldReady && performance.now() - started < 3000) {
+      this.terrain.update(game, 24);
+      onProgress(this.terrain.worldProgress * 0.55);
+      await yieldFrame();
+    }
+    this.terrain.enqueueVisible(this.camera.view());
+    let guard = 0;
+    while (this.terrain.terrainStats.pending > 0 && guard < 80 && performance.now() - started < 4000) {
+      this.terrain.update(game, 22);
+      const pending = this.terrain.terrainStats.pending;
+      onProgress(0.55 + 0.45 * (1 - Math.min(1, pending / 20)));
+      await yieldFrame();
+      guard++;
+    }
+    onProgress(1);
+  }
+
+  setQuality(tier: QualityTier): void {
+    if (this.quality === tier) return;
+    this.quality = tier;
+    this.applyPixelRatio();
+  }
+
+  get currentQuality(): QualityTier {
+    return this.quality;
   }
 
   invalidatePolitical(): void {
     this.politicalVersion++;
-    this.chunkCache.clear();
+    this.terrain.invalidate();
     this.minimapBase = null;
+    this.minimapKey = '';
+    this.fog.invalidate();
   }
 
   setOrderPreview(preview: OrderPreview | null): void {
@@ -110,364 +335,202 @@ export class Renderer {
     return this.colorByCountry.get(id) ?? '#6a6f63';
   }
 
+  get renderStats(): typeof this.stats {
+    return this.stats;
+  }
+
+  get performance(): RenderPerf {
+    return this.perf;
+  }
+
+  get cachedChunks(): number {
+    return this.terrain.terrainStats.tiles;
+  }
+
+  get isAnimating(): boolean {
+    return this.staticFrames < 3;
+  }
+
+  /** Force the next frame to repaint (camera jump, resize, new campaign). */
+  invalidateFrame(): void {
+    this.lastCameraKey = '';
+    this.staticFrames = 0;
+  }
+
+  // ---- Frame ----
+
   render(game: GameContext, vfx: VfxSystem, selection: SelectionState, dtSeconds: number): void {
+    const started = performance.now();
+    this.terrain.setLayers(this.layers.political, this.layers.borders);
+    this.syncSelection(selection);
+    this.syncBuildings(game);
+    this.fog.update(game, started);
+    // Always stream a slice of pending tiles, even on a static frame, so the
+    // map sharpens while the camera is parked.
+    this.terrain.update(game, this.quality === 'low' ? 3 : 5.5);
+
+    const cameraKey = `${this.camera.centerX.toFixed(1)}|${this.camera.centerY.toFixed(1)}|${this.camera.zoom.toFixed(4)}|${this.canvas.width}x${this.canvas.height}`;
+    const selectionKey = this.selectionIds.length + ':' + (this.selectionIds[0] ?? 0) + ':' + (selection.hoverUnitId ?? 0);
+    const staticNow =
+      game.clock.paused &&
+      cameraKey === this.lastCameraKey &&
+      this.fog.revision === this.lastFogRevision &&
+      selectionKey === this.lastSelectionKey &&
+      vfx.count === this.lastVfxCount &&
+      !this.preview;
+    if (staticNow) {
+      // Skip the canvas entirely: nothing visible can have changed. UI and
+      // simulation keep running; this only avoids burning battery when idle.
+      this.staticFrames++;
+      this.updatePerf(dtSeconds, started, 0);
+      return;
+    }
+    this.staticFrames = 0;
+    this.lastCameraKey = cameraKey;
+    this.lastFogRevision = this.fog.revision;
+    this.lastSelectionKey = selectionKey;
+    this.lastVfxCount = vfx.count;
+
     const ctx = this.ctx;
     const view = this.camera.view();
-    this.stats = { chunksDrawn: 0, cellsDrawn: 0, unitsDrawn: 0, cacheHits: 0, cacheMisses: 0 };
-    this.selectedUnits = new Set(selection.unitIds);
+    this.stats = {
+      chunksDrawn: 0,
+      cellsDrawn: 0,
+      unitsDrawn: 0,
+      cacheHits: 0,
+      cacheMisses: 0,
+      citiesDrawn: 0,
+      roadsDrawn: 0,
+      drawCalls: 1,
+      terrainMs: 0,
+      cityMs: 0,
+      unitMs: 0,
+      fogMs: 0,
+      minimapMs: this.stats.minimapMs,
+    };
 
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-    ctx.fillStyle = '#061019';
+    ctx.fillStyle = '#04141f';
     ctx.fillRect(0, 0, view.width, view.height);
 
-    if (this.layers.terrain || this.layers.political) this.drawChunks(game, view);
+    const centreCol = this.camera.centerX / this.db.map.grid.cellWidthKm;
+    const centreRow = this.camera.centerY / this.db.map.grid.cellHeightKm;
+
+    if (this.layers.terrain || this.layers.political) {
+      const t0 = performance.now();
+      const result = this.terrain.draw(ctx, view, game, centreCol, centreRow);
+      this.stats.chunksDrawn = result.tiles;
+      this.stats.terrainMs = performance.now() - t0;
+      this.stats.drawCalls += result.tiles;
+      this.perf.tiles = result.tiles;
+      this.perf.resolution = result.resolution;
+    }
     if (this.layers.supply) this.drawSupply(game, view);
-    if (this.layers.roads) this.drawRoads(game, view);
+    if (this.layers.roads && this.camera.zoom >= 0.05) this.drawRoads(view);
+    // Fog sits on the terrain (layer 4) and under everything the player must
+    // read: cities, units and effects stay crisp in observed territory.
+    if (this.layers.fog) {
+      const t0 = performance.now();
+      this.fog.render(ctx, view, game);
+      this.stats.fogMs = performance.now() - t0;
+    }
     if (this.layers.cities) this.drawCities(game, view);
-    if (this.layers.selection && selection.regionId) this.drawRegionHighlight(game, view, selection.regionId);
+    const selRegion = this.layers.selection ? selection.regionId : null;
+    if (selRegion) this.drawRegionHighlight(game, view, selRegion);
     if (this.layers.units) this.drawUnits(game, view, selection);
     this.drawOrderRoutes(game, view);
     if (this.layers.contacts) this.drawContacts(game, view);
-    vfx.render(ctx, view);
-    if (this.layers.fog) this.drawFog(game, view);
-    if (this.layers.grid) this.drawGrid(game, view);
-    void dtSeconds;
+    vfx.render(ctx, view, this.quality);
+    if (this.layers.grid) this.drawGrid(view);
+    this.updatePerf(dtSeconds, started, this.stats.unitsDrawn);
   }
 
-  // ---- Terrain chunks ----
-
-  private drawChunks(game: GameContext, view: ViewTransform): void {
-    const map = this.db.map;
-    const cellW = map.grid.cellWidthKm * view.scale;
-    const cellH = map.grid.cellHeightKm * view.scale;
-    if (cellW <= 0 || cellH <= 0) return;
-    const minCol = Math.max(0, Math.floor(view.originX / map.grid.cellWidthKm));
-    const maxCol = Math.min(map.grid.cols - 1, Math.ceil((view.originX + view.width / view.scale) / map.grid.cellWidthKm));
-    const minRow = Math.max(0, Math.floor(view.originY / map.grid.cellHeightKm));
-    const maxRow = Math.min(map.grid.rows - 1, Math.ceil((view.originY + view.height / view.scale) / map.grid.cellHeightKm));
-    const detail = clamp((cellW - 3) / 46, 0, 1);
-    const zoomKey = Math.round(view.scale * 400) / 400;
-    const chunkCells = Math.max(1, Math.min(CHUNK_CELLS, Math.floor(760 / Math.max(1, cellW))));
-    // Full-detail chunks at tactical zoom need fewer cells to stay bounded.
-    const maxChunkPx = chunkCells * cellW;
-    void maxChunkPx;
-
-    for (let chunkRow = Math.floor(minRow / chunkCells); chunkRow <= Math.floor(maxRow / chunkCells); chunkRow++) {
-      for (let chunkCol = Math.floor(minCol / chunkCells); chunkCol <= Math.floor(maxCol / chunkCells); chunkCol++) {
-        const key = `${chunkCol},${chunkRow},${chunkCells},${zoomKey},${this.politicalVersion}`;
-        let chunk = this.chunkCache.get(key);
-        if (!chunk) {
-          this.stats.cacheMisses++;
-          chunk = this.buildChunk(game, chunkCol, chunkRow, cellW, cellH, chunkCells, detail);
-          this.chunkCache.set(key, chunk);
-          if (this.chunkCache.size > MAX_CACHE) {
-            const first = this.chunkCache.keys().next().value;
-            if (first) this.chunkCache.delete(first);
-          }
-        } else {
-          this.stats.cacheHits++;
-        }
-        const worldX = chunkCol * chunkCells * map.grid.cellWidthKm;
-        const worldY = chunkRow * chunkCells * map.grid.cellHeightKm;
-        const p = worldToScreen({ x: worldX, y: worldY }, view);
-        this.ctx.drawImage(chunk, Math.round(p.x), Math.round(p.y));
-        this.stats.chunksDrawn++;
-      }
-    }
-  }
-
-  private buildChunk(
-    game: GameContext,
-    chunkCol: number,
-    chunkRow: number,
-    cellW: number,
-    cellH: number,
-    chunkCells: number,
-    detail: number,
-  ): HTMLCanvasElement {
-    const map = this.db.map;
-    const cols = Math.min(chunkCells, map.grid.cols - chunkCol * chunkCells);
-    const rows = Math.min(chunkCells, map.grid.rows - chunkRow * chunkCells);
-    const widthPx = Math.max(1, Math.ceil(cols * cellW));
-    const heightPx = Math.max(1, Math.ceil(rows * cellH));
-    const canvas = document.createElement('canvas');
-    canvas.width = widthPx;
-    canvas.height = heightPx;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return canvas;
-
-    // Paint the biome and political fields on a one-pixel-per-cell buffer, then
-    // upscale it smoothly. This is what removes the "grid of coloured squares"
-    // look: ownership and biome transitions become organic gradients while the
-    // detail stamps below stay crisp.
-    // Sub-cell sampling with a noise warp: the simulation grid stays coarse, but
-    // biome boundaries become organic curves instead of 167 km squares.
-    const sub = cellW >= 36 ? 4 : cellW >= 16 ? 2 : 1;
-    const base = document.createElement('canvas');
-    base.width = cols * sub;
-    base.height = rows * sub;
-    const bctx = base.getContext('2d');
-    if (!bctx) return canvas;
-    const colourAt = (col: number, row: number): [number, number, number] => {
-      const cc = Math.max(0, Math.min(map.grid.cols - 1, col));
-      const rr = Math.max(0, Math.min(map.grid.rows - 1, row));
-      const cell = rr * map.grid.cols + cc;
-      const biome = styleFor(map.terrainAtCell(cell).id).base;
-      let rgb = parseColour(biome);
-      const regionIdx = map.regionIndexAtCell(cell);
-      if (regionIdx >= 0 && this.layers.political) {
-        const regionId = map.regionOrder[regionIdx];
-        const region = regionId ? game.state.regions[regionId] : undefined;
-        if (region) {
-          const owner = parseColour(this.countryColor(region.controllerId));
-          const k = region.contested ? 0.5 : 0.3;
-          rgb = [
-            rgb[0] * (1 - k) + owner[0] * k,
-            rgb[1] * (1 - k) + owner[1] * k,
-            rgb[2] * (1 - k) + owner[2] * k,
-          ];
-        }
-      }
-      return rgb;
+  private updatePerf(dtSeconds: number, started: number, visibleUnits: number): void {
+    const frameMs = dtSeconds > 0 ? Math.min(200, dtSeconds * 1000) : 16;
+    const renderMs = performance.now() - started;
+    this.perf = {
+      fps: frameMs > 0 ? 1000 / frameMs : 0,
+      frameMs,
+      renderMs,
+      terrainMs: this.stats.terrainMs,
+      cityMs: this.stats.cityMs,
+      unitMs: this.stats.unitMs,
+      fogMs: this.stats.fogMs,
+      minimapMs: this.stats.minimapMs,
+      drawCalls: this.stats.drawCalls,
+      visibleUnits,
+      totalUnits: this.stats.cellsDrawn,
+      visibleCities: this.stats.citiesDrawn,
+      quality: this.quality,
+      tiles: this.perf.tiles,
+      resolution: this.perf.resolution,
+      pendingTiles: this.terrain.terrainStats.pending,
     };
-    for (let by = 0; by < rows * sub; by++) {
-      for (let bx = 0; bx < cols * sub; bx++) {
-        const u = bx / sub;
-        const v = by / sub;
-        const coarse = valueNoise(u * 0.6 + 31, v * 0.6 + 11, 19) - 0.5;
-        const fineX = valueNoise(u * 2.1, v * 2.1, 17) - 0.5;
-        const fineY = valueNoise(u * 2.1 + 7, v * 2.1 + 3, 23) - 0.5;
-        const warpX = fineX * 1.8 + coarse * 1.25;
-        const warpY = fineY * 1.8 + coarse * 1.25;
-        const rgb = colourAt(
-          chunkCol * chunkCells + Math.floor(u + warpX),
-          chunkRow * chunkCells + Math.floor(v + warpY),
-        );
-        const grain = 0.9 + valueNoise(u * 5.3, v * 5.3, 29) * 0.2;
-        const shade = 0.94 + valueNoise(u * 1.3 + 3, v * 1.3 + 5, 37) * 0.12;
-        bctx.fillStyle = `rgb(${Math.round(rgb[0] * grain * shade)},${Math.round(rgb[1] * grain * shade)},${Math.round(rgb[2] * grain * shade)})`;
-        bctx.fillRect(bx, by, 1, 1);
-        this.stats.cellsDrawn++;
-      }
+    if (dtSeconds <= 0) return;
+    this.emaMs = this.emaMs * 0.9 + frameMs * 0.1;
+    // Adaptive quality: rendering only, gameplay is untouched.
+    if (this.emaMs > 24) {
+      this.slowFrames++;
+      this.fastFrames = 0;
+    } else if (this.emaMs < 13) {
+      this.fastFrames++;
+      this.slowFrames = 0;
+    } else {
+      this.slowFrames = 0;
+      this.fastFrames = 0;
     }
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(base, 0, 0, widthPx, heightPx);
-
-    // Material detail: one continuous texture pattern per biome. The pattern is
-    // anchored to world space and drawn at a constant screen density, so it
-    // never stretches into giant bricks or repeats per cell.
-    if (detail > 0.1) {
-      const byBiome = new Map<string, Path2D>();
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const terrainId = map.terrainAtCell((chunkRow * chunkCells + r) * map.grid.cols + (chunkCol * chunkCells + c)).id;
-          let path = byBiome.get(terrainId);
-          if (!path) {
-            path = new Path2D();
-            byBiome.set(terrainId, path);
-          }
-          path.rect(c * cellW, r * cellH, cellW + 0.6, cellH + 0.6);
-        }
-      }
-      for (const [terrainId, path] of byBiome) {
-        const texture = this.assets.image(`terrain.${terrainId}`);
-        if (!texture) continue;
-        const pattern = ctx.createPattern(texture, 'repeat');
-        if (!pattern) continue;
-        const tilePx = 110;
-        const patternScale = tilePx / texture.width;
-        const offsetX = -((chunkCol * chunkCells * cellW) % tilePx);
-        const offsetY = -((chunkRow * chunkCells * cellH) % tilePx);
-        if (typeof DOMMatrix !== 'undefined' && typeof pattern.setTransform === 'function') {
-          pattern.setTransform(new DOMMatrix().translate(offsetX, offsetY).scale(patternScale));
-        }
-        ctx.save();
-        ctx.clip(path);
-        ctx.globalAlpha = terrainId === 'urban' ? 0.04 : 0.07 + detail * 0.06;
-        ctx.fillStyle = pattern;
-        ctx.fillRect(0, 0, widthPx, heightPx);
-        ctx.restore();
-      }
+    if (this.slowFrames > 45 && this.quality !== 'low') {
+      this.slowFrames = 0;
+      const next: QualityTier = this.quality === 'high' ? 'medium' : 'low';
+      console.info(`[aurexis] low frame budget (${this.emaMs.toFixed(1)} ms) → quality ${next}`);
+      this.setQuality(next);
+    } else if (this.fastFrames > 300 && this.quality !== 'high') {
+      this.fastFrames = 0;
+      const next: QualityTier = this.quality === 'low' ? 'medium' : 'high';
+      console.info(`[aurexis] frame budget recovered → quality ${next}`);
+      this.setQuality(next);
     }
-    // Terrain props are painted with a transparent fill pass over the smoothed
-    // base, so forest and mountain shapes read continuously across cells.
-    const props = document.createElement('canvas');
-    props.width = widthPx;
-    props.height = heightPx;
-    const pctx = props.getContext('2d');
-    if (pctx) {
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const col = chunkCol * chunkCells + c;
-          const row = chunkRow * chunkCells + r;
-          const terrain = map.terrainAtCell(row * map.grid.cols + col);
-          paintTerrainCell(pctx, c * cellW, r * cellH, cellW, cellH, terrain.id, col, row, {
-            detail,
-            latFraction: row / map.grid.rows,
-            coastal: false,
-            propsOnly: true,
-          });
-        }
-      }
-      ctx.drawImage(props, 0, 0);
-    }
-
-    this.strokeCoastline(ctx, game, chunkCol, chunkRow, cellW, cellH, chunkCells, cols, rows, detail);
-    if (this.layers.borders) this.strokeBorders(ctx, game, chunkCol, chunkRow, cellW, cellH, chunkCells, cols, rows, detail);
-    return canvas;
   }
 
-  /** Crisp shoreline along every land/water seam in this chunk. */
-  private strokeCoastline(
-    ctx: CanvasRenderingContext2D,
-    game: GameContext,
-    chunkCol: number,
-    chunkRow: number,
-    cellW: number,
-    cellH: number,
-    chunkCells: number,
-    cols: number,
-    rows: number,
-    detail: number,
-  ): void {
-    if (detail < 0.08) return;
-    const map = this.db.map;
-    const isWater = (col: number, row: number): boolean => {
-      if (col < 0 || row < 0 || col >= map.grid.cols || row >= map.grid.rows) return false;
-      return map.isWaterCell(row * map.grid.cols + col);
-    };
-    const shore = new Path2D();
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const col = chunkCol * chunkCells + c;
-        const row = chunkRow * chunkCells + r;
-        if (!map.isLandCell(row * map.grid.cols + col)) continue;
-        if (isWater(col - 1, row)) {
-          shore.moveTo(c * cellW, r * cellH);
-          shore.lineTo(c * cellW, (r + 1) * cellH);
-        }
-        if (isWater(col + 1, row)) {
-          shore.moveTo((c + 1) * cellW, r * cellH);
-          shore.lineTo((c + 1) * cellW, (r + 1) * cellH);
-        }
-        if (isWater(col, row - 1)) {
-          shore.moveTo(c * cellW, r * cellH);
-          shore.lineTo((c + 1) * cellW, r * cellH);
-        }
-        if (isWater(col, row + 1)) {
-          shore.moveTo(c * cellW, (r + 1) * cellH);
-          shore.lineTo((c + 1) * cellW, (r + 1) * cellH);
-        }
+  private syncSelection(selection: SelectionState): void {
+    const ids = selection.unitIds;
+    let sum = 0;
+    for (let i = 0; i < ids.length; i++) sum += ids[i]!;
+    if (ids.length === this.selectionLength && sum === this.selectionSum) return;
+    this.selectionLength = ids.length;
+    this.selectionSum = sum;
+    this.selectionIds = ids;
+    this.selectedSet.clear();
+    for (const id of ids) this.selectedSet.add(id);
+  }
+
+  /** Rebuild cached labels after a locale change. */
+  refreshLocale(): void {
+    for (const city of this.cities) {
+      city.name = t(this.db.cities.get(city.id).nameKey);
+      city.width = 0;
+    }
+  }
+
+  private syncBuildings(game: GameContext): void {
+    if (game.state.buildings.length === this.buildingCount) return;
+    this.buildingCount = game.state.buildings.length;
+    this.buildingsByCity.clear();
+    for (const building of game.state.buildings) {
+      const cityId = building.cityId;
+      if (!cityId) continue;
+      let list = this.buildingsByCity.get(cityId);
+      if (!list) {
+        list = [];
+        this.buildingsByCity.set(cityId, list);
       }
+      list.push({ defId: building.defId, constructionHoursLeft: building.constructionHoursLeft });
     }
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(220, 238, 242, 0.42)';
-    ctx.lineWidth = Math.max(1.2, Math.min(6, cellW * 0.2));
-    ctx.stroke(shore);
-    ctx.strokeStyle = 'rgba(230, 250, 255, 0.28)';
-    ctx.lineWidth = Math.max(0.8, Math.min(2.4, cellW * 0.06));
-    ctx.stroke(shore);
-    ctx.restore();
-    void game;
   }
 
-  private touchesWater(cell: number, cols: number, rows: number): boolean {
-    const map = this.db.map;
-    const col = cell % cols;
-    const row = Math.floor(cell / cols);
-    const neighbors = [
-      [col - 1, row],
-      [col + 1, row],
-      [col, row - 1],
-      [col, row + 1],
-    ];
-    for (const [c, r] of neighbors) {
-      if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
-      if (map.isWaterCell(r * cols + c)) return true;
-    }
-    return false;
-  }
+  // ---- Layers ----
 
-  private strokeBorders(
-    ctx: CanvasRenderingContext2D,
-    game: GameContext,
-    chunkCol: number,
-    chunkRow: number,
-    cellW: number,
-    cellH: number,
-    chunkCells: number,
-    cols: number,
-    rows: number,
-    detail: number,
-  ): void {
-    const map = this.db.map;
-    const controllerAt = (col: number, row: number): string | null => {
-      if (col < 0 || row < 0 || col >= map.grid.cols || row >= map.grid.rows) return null;
-      const idx = map.regionIndexAtCell(row * map.grid.cols + col);
-      const id = idx >= 0 ? map.regionOrder[idx] : null;
-      return id ? game.state.regions[id]?.controllerId ?? null : null;
-    };
-    const regionAt = (col: number, row: number): number => {
-      if (col < 0 || row < 0 || col >= map.grid.cols || row >= map.grid.rows) return -1;
-      return map.regionIndexAtCell(row * map.grid.cols + col);
-    };
-
-    const national = new Path2D();
-    const regional = new Path2D();
-    for (let r = 0; r <= rows; r++) {
-      for (let c = 0; c <= cols; c++) {
-        const col = chunkCol * chunkCells + c;
-        const row = chunkRow * chunkCells + r;
-        // Vertical seam
-        if (c < cols) {
-          const a = regionAt(col - 1, row);
-          const b = regionAt(col, row);
-          if (a >= 0 && b >= 0 && a !== b) {
-            const x = c * cellW;
-            const different = controllerAt(col - 1, row) !== controllerAt(col, row);
-            const path = different ? national : regional;
-            path.moveTo(x, r * cellH);
-            path.lineTo(x, (r + 1) * cellH);
-          }
-        }
-        // Horizontal seam
-        if (r < rows) {
-          const a = regionAt(col, row - 1);
-          const b = regionAt(col, row);
-          if (a >= 0 && b >= 0 && a !== b) {
-            const y = r * cellH;
-            const different = controllerAt(col, row - 1) !== controllerAt(col, row);
-            const path = different ? national : regional;
-            path.moveTo(c * cellW, y);
-            path.lineTo((c + 1) * cellW, y);
-          }
-        }
-      }
-    }
-
-    if (cellW > 30) {
-      ctx.save();
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(8, 12, 16, 0.5)';
-      ctx.lineWidth = Math.max(1, Math.min(3.4, cellW * 0.22));
-      ctx.stroke(regional);
-      ctx.restore();
-    }
-    // National borders: dark casing plus a warm highlight, like map ink.
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(6, 10, 14, 0.75)';
-    ctx.lineWidth = Math.max(1.2, Math.min(3.2, cellW * 0.16));
-    ctx.stroke(national);
-    ctx.strokeStyle = 'rgba(226, 196, 128, 0.55)';
-    ctx.lineWidth = Math.max(0.8, Math.min(1.8, cellW * 0.09));
-    ctx.stroke(national);
-    ctx.restore();
-  }
-
-  private drawGrid(game: GameContext, view: ViewTransform): void {
+  private drawGrid(view: ViewTransform): void {
     const map = this.db.map;
     const cellW = map.grid.cellWidthKm * view.scale;
     if (cellW < 14) return;
@@ -478,21 +541,18 @@ export class Renderer {
     const maxRow = Math.ceil((view.originY + view.height / view.scale) / map.grid.cellHeightKm);
     ctx.strokeStyle = 'rgba(255,255,255,0.05)';
     ctx.lineWidth = 1;
+    ctx.beginPath();
     for (let col = minCol; col <= maxCol; col++) {
-      const p = worldToScreen({ x: col * map.grid.cellWidthKm, y: 0 }, view);
-      ctx.beginPath();
-      ctx.moveTo(p.x, 0);
-      ctx.lineTo(p.x, view.height);
-      ctx.stroke();
+      const x = (col * map.grid.cellWidthKm - view.originX) * view.scale;
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, view.height);
     }
     for (let row = minRow; row <= maxRow; row++) {
-      const p = worldToScreen({ x: 0, y: row * map.grid.cellHeightKm }, view);
-      ctx.beginPath();
-      ctx.moveTo(0, p.y);
-      ctx.lineTo(view.width, p.y);
-      ctx.stroke();
+      const y = (row * map.grid.cellHeightKm - view.originY) * view.scale;
+      ctx.moveTo(0, y);
+      ctx.lineTo(view.width, y);
     }
-    void game;
+    ctx.stroke();
   }
 
   private drawSupply(game: GameContext, view: ViewTransform): void {
@@ -512,102 +572,61 @@ export class Renderer {
         const region = regionId ? game.state.regions[regionId] : undefined;
         if (!region) continue;
         const s = clamp(region.supply, 0, 1);
-        const p = worldToScreen({ x: col * map.grid.cellWidthKm, y: row * map.grid.cellHeightKm }, view);
-        ctx.fillStyle = `rgba(${Math.round(214 - 170 * s)}, ${Math.round(70 + 150 * s)}, 82, 0.2)`;
-        ctx.fillRect(p.x, p.y, Math.ceil(cellW) + 1, Math.ceil(cellH) + 1);
+        const x = (col * map.grid.cellWidthKm - view.originX) * view.scale;
+        const y = (row * map.grid.cellHeightKm - view.originY) * view.scale;
+        ctx.fillStyle = `rgba(${Math.round(214 - 170 * s)},${Math.round(70 + 150 * s)},82,0.18)`;
+        ctx.fillRect(x, y, cellW + 1, cellH + 1);
       }
     }
   }
 
-  private drawRoads(game: GameContext, view: ViewTransform): void {
+  private drawRoads(view: ViewTransform): void {
+    if (this.lastRoadCount !== this.roadSegments.length) this.indexRoads();
     const ctx = this.ctx;
     const zoom = this.camera.zoom;
-    if (zoom < 0.05) return;
+    const minX = view.originX - 40 / view.scale;
+    const maxX = view.originX + (view.width + 40) / view.scale;
+    const minY = view.originY - 40 / view.scale;
+    const maxY = view.originY + (view.height + 40) / view.scale;
+    // One path per style: two stroke calls for the whole road network.
+    const casing = new Path2D();
+    const fill = new Path2D();
+    const rails = new Path2D();
+    let count = 0;
+    for (const seg of this.roadSegments) {
+      if (seg.maxX < minX || seg.minX > maxX || seg.maxY < minY || seg.minY > maxY) continue;
+      const ax = (seg.ax - view.originX) * view.scale;
+      const ay = (seg.ay - view.originY) * view.scale;
+      const bx = (seg.bx - view.originX) * view.scale;
+      const by = (seg.by - view.originY) * view.scale;
+      const cx = (seg.cx - view.originX) * view.scale;
+      const cy = (seg.cy - view.originY) * view.scale;
+      if (Math.max(ax, bx, cx) < -40 || Math.min(ax, bx, cx) > view.width + 40) continue;
+      if (Math.max(ay, by, cy) < -40 || Math.min(ay, by, cy) > view.height + 40) continue;
+      casing.moveTo(ax, ay);
+      casing.quadraticCurveTo(cx, cy, bx, by);
+      const target = seg.major ? rails : fill;
+      target.moveTo(ax, ay);
+      target.quadraticCurveTo(cx, cy, bx, by);
+      count++;
+    }
     ctx.save();
     ctx.lineCap = 'round';
-    for (const link of this.db.roads) {
-      const a = this.db.cities.tryGet(link.a);
-      const b = this.db.cities.tryGet(link.b);
-      if (!a || !b) continue;
-      const pa = latLonToWorld({ lat: a.lat, lon: a.lon });
-      const pb = latLonToWorld({ lat: b.lat, lon: b.lon });
-      const sa = worldToScreen(pa, view);
-      const sb = worldToScreen(pb, view);
-      if (Math.max(sa.x, sb.x) < -40 || Math.min(sa.x, sb.x) > view.width + 40) continue;
-      if (Math.max(sa.y, sb.y) < -40 || Math.min(sa.y, sb.y) > view.height + 40) continue;
-      const major = link.type === 'rail';
-      // A subtle mid-point bend stops highways reading as a wireframe.
-      const mx = (sa.x + sb.x) / 2 + (hash2(a.lon * 10, b.lat * 10, 3) - 0.5) * 26;
-      const my = (sa.y + sb.y) / 2 + (hash2(b.lon * 10, a.lat * 10, 5) - 0.5) * 26;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = major ? 'rgba(28, 32, 36, 0.75)' : 'rgba(24, 26, 28, 0.6)';
-      ctx.lineWidth = Math.min(9, Math.max(1.4, zoom * 5.5));
-      ctx.beginPath();
-      ctx.moveTo(sa.x, sa.y);
-      ctx.quadraticCurveTo(mx, my, sb.x, sb.y);
-      ctx.stroke();
-      ctx.strokeStyle = major ? 'rgba(214, 198, 158, 0.82)' : 'rgba(232, 220, 186, 0.7)';
-      ctx.lineWidth = Math.min(4.2, Math.max(0.8, zoom * 2.4));
-      if (major) ctx.setLineDash([10, 6]);
-      ctx.beginPath();
-      ctx.moveTo(sa.x, sa.y);
-      ctx.quadraticCurveTo(mx, my, sb.x, sb.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(26, 30, 34, 0.6)';
+    ctx.lineWidth = Math.min(9, Math.max(1.6, zoom * 5));
+    ctx.stroke(casing);
+    ctx.strokeStyle = 'rgba(236, 224, 192, 0.66)';
+    ctx.lineWidth = Math.min(4, Math.max(0.9, zoom * 2.1));
+    ctx.stroke(fill);
+    ctx.strokeStyle = 'rgba(214, 198, 158, 0.78)';
+    ctx.setLineDash([9, 7]);
+    ctx.stroke(rails);
+    ctx.setLineDash([]);
     ctx.restore();
-    void game;
+    this.stats.roadsDrawn = count;
+    this.stats.drawCalls += 3;
   }
-
-  private drawFog(game: GameContext, view: ViewTransform): void {
-    if (this.camera.zoom < 0.045) return;
-    const map = this.db.map;
-    const fog = game.state.fog.visibility;
-    const ctx = this.ctx;
-    const cellW = map.grid.cellWidthKm * view.scale;
-    const cellH = map.grid.cellHeightKm * view.scale;
-    const minCol = Math.max(0, Math.floor(view.originX / map.grid.cellWidthKm));
-    const maxCol = Math.min(map.grid.cols - 1, Math.ceil((view.originX + view.width / view.scale) / map.grid.cellWidthKm));
-    const minRow = Math.max(0, Math.floor(view.originY / map.grid.cellHeightKm));
-    const maxRow = Math.min(map.grid.rows - 1, Math.ceil((view.originY + view.height / view.scale) / map.grid.cellHeightKm));
-    const fw = maxCol - minCol + 1;
-    const fh = maxRow - minRow + 1;
-    if (fw <= 0 || fh <= 0) return;
-    if (!this.fogCanvas || this.fogCanvas.width !== fw || this.fogCanvas.height !== fh) {
-      this.fogCanvas = document.createElement('canvas');
-      this.fogCanvas.width = fw;
-      this.fogCanvas.height = fh;
-    }
-    const fctx = this.fogCanvas.getContext('2d');
-    if (!fctx) return;
-    const image = fctx.createImageData(fw, fh);
-    for (let row = 0; row < fh; row++) {
-      for (let col = 0; col < fw; col++) {
-        const flag = fog[(row + minRow) * map.grid.cols + (col + minCol)] ?? 0;
-        const o = (row * fw + col) * 4;
-        if (flag === 2) continue;
-        const alpha = flag === 1 ? 72 : 190;
-        image.data[o] = 4;
-        image.data[o + 1] = 12;
-        image.data[o + 2] = 21;
-        image.data[o + 3] = alpha;
-      }
-    }
-    fctx.putImageData(image, 0, 0);
-    const fogCanvas = this.fogCanvas;
-    const origin = worldToScreen({ x: minCol * map.grid.cellWidthKm, y: minRow * map.grid.cellHeightKm }, view);
-    const previous = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    // Blur the cell grid away so reconnaissance reads as a soft frontier.
-    const previousFilter = ctx.filter;
-    ctx.filter = `blur(${Math.max(2, Math.min(14, cellW * 0.55))}px)`;
-    ctx.drawImage(fogCanvas, origin.x, origin.y, fw * cellW, fh * cellH);
-    ctx.filter = previousFilter;
-    ctx.imageSmoothingEnabled = previous;
-  }
-
-  // ---- Cities & infrastructure ----
 
   private drawCities(game: GameContext, view: ViewTransform): void {
     const ctx = this.ctx;
@@ -616,89 +635,88 @@ export class Renderer {
     const player = state.playerCountryId;
     const tactical = zoom >= 0.62;
     const regional = zoom >= 0.14;
+    const labelBudget = MAX_LABELS[this.quality];
+    let labels = 0;
+    let drawn = 0;
+    const t0 = performance.now();
+    const tacticalCities: Array<{ x: number; y: number; id: string; scale: number }> = [];
 
-    for (const def of this.db.cities.all()) {
-      const cell = this.db.cityCell.get(def.id);
-      if (cell === undefined) continue;
-      const pos = cellCenterWorld(cell, this.db.map.grid);
-      const p = worldToScreen(pos, view);
-      if (p.x < -60 || p.y < -60 || p.x > view.width + 60 || p.y > view.height + 60) continue;
-      if (def.tier === 'small' && !regional) continue;
-      if (def.tier === 'medium' && !regional) continue;
-      if (def.tier === 'major' && !regional) continue;
-      const city = state.cities[def.id];
-      const ownerId = city?.ownerId ?? def.countryId;
-      const color = this.countryColor(ownerId);
-      const visible = ownerId === player || game.state.fog.visibility[cell] === 2;
+    for (const city of this.cities) {
+      if (city.tier === 'small' && !regional) continue;
+      if (!regional && !city.isCapital) continue;
+      const sx = (city.x - view.originX) * zoom;
+      const sy = (city.y - view.originY) * zoom;
+      if (sx < -70 || sy < -70 || sx > view.width + 70 || sy > view.height + 70) continue;
+      const cityState = state.cities[city.id];
+      const ownerId = cityState?.ownerId ?? city.countryId;
+      const visible = ownerId === player || state.fog.visibility[city.cell] === 2;
       if (!visible) continue;
-      const label = t(def.nameKey);
-      const isCapital = def.tier === 'capital';
+      const color = this.countryColor(ownerId);
+      drawn++;
 
       if (tactical) {
-        this.drawCityBuildings(game, def.id, p.x, p.y, zoom, color);
+        if (tacticalCities.length < 3) tacticalCities.push({ x: sx, y: sy, id: city.id, scale: clamp(zoom / 1.1, 0.55, 2.6) });
       } else if (regional) {
-        this.drawCityCluster(p.x, p.y, zoom, def.tier, color, isCapital);
+        this.drawCityCluster(sx, sy, zoom, city.tier, color, city.isCapital);
       } else {
-        // Strategic marker: small pin, readable at world scale.
-        const r = isCapital ? 4.2 : 3;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r + 2, 0, Math.PI * 2);
+        const r = city.isCapital ? 4.2 : 3;
         ctx.fillStyle = 'rgba(4, 8, 12, 0.7)';
-        ctx.fill();
         ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = isCapital ? '#f2dda0' : '#e7e9ee';
+        ctx.arc(sx, sy, r + 2, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = city.isCapital ? '#f2dda0' : '#e7e9ee';
         ctx.beginPath();
-        ctx.arc(p.x, p.y, r * 0.42, 0, Math.PI * 2);
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.44, 0, Math.PI * 2);
         ctx.fill();
+        this.stats.drawCalls += 3;
       }
 
-      if (regional || isCapital || def.tier === 'major') {
-        const fontPx = tactical ? 12.5 : zoom > 0.3 ? 11.5 : 10;
-        ctx.font = `${isCapital ? '700 ' : '600 '}${fontPx}px "Rajdhani", "Segoe UI", system-ui, sans-serif`;
+      const wantsLabel = labels < labelBudget && (regional || city.isCapital || city.tier === 'major');
+      if (wantsLabel) {
+        labels++;
+        const fontPx = tactical ? 12 : zoom > 0.3 ? 11 : 9.5;
+        ctx.font = `${city.isCapital ? '700 ' : '600 '}${fontPx}px "Rajdhani", "Segoe UI", system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const cityScale = clamp(zoom / 1.1, 0.55, 3.2);
-        const y = p.y - (tactical ? 66 * cityScale + 16 : 12);
-        ctx.fillStyle = 'rgba(3, 8, 14, 0.72)';
-        const width = ctx.measureText(label).width + 12;
+        if (city.width === 0) city.width = ctx.measureText(city.name).width + 14;
+        const y = sy - (tactical ? 74 : 13);
+        const w = city.width;
+        ctx.fillStyle = 'rgba(3, 9, 15, 0.82)';
         ctx.beginPath();
-        ctx.roundRect(p.x - width / 2, y - fontPx * 0.72, width, fontPx * 1.44, 3);
+        ctx.roundRect(sx - w / 2, y - fontPx * 0.78, w, fontPx * 1.55, 3);
         ctx.fill();
-        ctx.fillStyle = isCapital ? '#ffe9b0' : '#eef2f6';
-        ctx.fillText(label, p.x, y);
-        if (isCapital) {
-          ctx.fillStyle = '#f2c14e';
-          ctx.beginPath();
-          ctx.moveTo(p.x + width / 2 - 8, y - 4);
-          ctx.lineTo(p.x + width / 2 - 4.5, y);
-          ctx.lineTo(p.x + width / 2 - 8, y + 4);
-          ctx.closePath();
-          ctx.fill();
-        }
+        ctx.strokeStyle = 'rgba(217, 181, 98, 0.24)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.fillStyle = city.isCapital ? '#ffe9b0' : '#f2f7fa';
+        ctx.fillText(city.name, sx, y);
+        this.stats.drawCalls += 2;
       }
-
-      if (city && city.queue.length > 0 && regional) {
-        // Production activity ring above the city.
+      if (cityState && cityState.queue.length > 0 && regional && !tactical) {
         ctx.strokeStyle = 'rgba(127, 214, 255, 0.85)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.65);
+        ctx.arc(sx, sy, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.65);
         ctx.stroke();
       }
     }
+
+    for (const city of tacticalCities) this.drawCityBuildings(city.id, city.x, city.y, city.scale);
+    this.stats.citiesDrawn = drawn;
+    this.stats.cityMs = performance.now() - t0;
   }
 
   private drawCityCluster(x: number, y: number, zoom: number, tier: string, color: string, isCapital: boolean): void {
     const ctx = this.ctx;
     const scale = clamp(zoom / 0.3, 0.65, 1.7);
-    const blocks = tier === 'capital' ? 9 : tier === 'major' ? 7 : tier === 'medium' ? 5 : 3;
+    const blocks = tier === 'capital' ? 8 : tier === 'major' ? 6 : tier === 'medium' ? 4 : 3;
     const size = (tier === 'capital' ? 16 : 11) * scale;
     ctx.save();
     ctx.translate(x, y);
-    // Urban footprint
     ctx.fillStyle = 'rgba(30, 34, 32, 0.45)';
     ctx.beginPath();
     ctx.ellipse(0, 0, size * 1.35, size * 1.05, 0, 0, Math.PI * 2);
@@ -712,10 +730,9 @@ export class Renderer {
       const by = Math.sin(a) * d;
       ctx.fillStyle = 'rgba(20, 24, 26, 0.55)';
       ctx.fillRect(bx + 1, by + 1.4, w, h);
-      ctx.fillStyle = i % 3 === 0 ? '#c9c3b2' : '#a9a496';
+      ctx.fillStyle = i % 3 === 0 ? '#cfc9b8' : '#aba695';
       ctx.fillRect(bx, by, w, h);
     }
-    // Faction crest
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(0, 0, isCapital ? 3.4 : 2.6, 0, Math.PI * 2);
@@ -724,47 +741,39 @@ export class Renderer {
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
+    this.stats.drawCalls += blocks * 2 + 3;
   }
 
-  private drawCityBuildings(
-    game: GameContext,
-    cityId: string,
-    x: number,
-    y: number,
-    zoom: number,
-    factionColor: string,
-  ): void {
+  private drawCityBuildings(cityId: string, x: number, y: number, scale: number): void {
     const ctx = this.ctx;
-    const cityDef = this.db.cities.tryGet(cityId);
-    if (!cityDef) return;
-    const scale = clamp(zoom / 1.1, 0.55, 3.2);
-    const buildings = game.state.buildings.filter((b) => b.cityId === cityId);
-    // Ground plate: a faint urban apron and a street grid, not a grey blob.
+    const buildings = this.buildingsByCity.get(cityId);
     ctx.save();
     ctx.translate(x, y);
-    ctx.fillStyle = 'rgba(48, 52, 46, 0.14)';
+    ctx.fillStyle = 'rgba(48, 52, 46, 0.13)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 92 * scale, 74 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 96 * scale, 76 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(226, 214, 178, 0.2)';
-    ctx.lineWidth = Math.max(1, 1.6 * scale);
-    for (let i = -2; i <= 2; i++) {
-      const p = i * 26 * scale;
-      ctx.beginPath();
-      ctx.moveTo(p, -74 * scale);
-      ctx.lineTo(p, 74 * scale);
-      ctx.moveTo(-92 * scale, p);
-      ctx.lineTo(92 * scale, p);
-      ctx.stroke();
+    if (!buildings || buildings.length === 0) {
+      ctx.restore();
+      return;
     }
-
-    const drawBuilding = (defId: string, bx: number, by: number, size: number, key: number): void => {
-      const def = this.db.buildings.tryGet(defId);
-      if (!def) return;
+    const perRow = Math.max(1, Math.ceil(Math.sqrt(buildings.length)));
+    const spacing = 38 * scale;
+    const startX = -((perRow - 1) * spacing) / 2;
+    const startY = -((perRow - 1) * spacing) / 2;
+    for (let index = 0; index < buildings.length; index++) {
+      const building = buildings[index]!;
+      const def = this.db.buildings.tryGet(building.defId);
+      if (!def) continue;
+      const col = index % perRow;
+      const row = Math.floor(index / perRow);
+      const bx = startX + col * spacing;
+      const by = startY + row * spacing;
+      const size = (def.id.includes('airbase') || def.id.includes('factory') ? 40 : 29) * scale;
       const img = this.assets.image(def.visualAssetId);
-      ctx.fillStyle = 'rgba(6, 10, 12, 0.38)';
+      ctx.fillStyle = 'rgba(6, 10, 12, 0.34)';
       ctx.beginPath();
-      ctx.ellipse(bx + size * 0.14, by + size * 0.18, size * 0.5, size * 0.36, 0, 0, Math.PI * 2);
+      ctx.ellipse(bx + size * 0.12, by + size * 0.16, size * 0.5, size * 0.34, 0, 0, Math.PI * 2);
       ctx.fill();
       if (img) {
         ctx.drawImage(img, bx - size / 2, by - size / 2, size, size);
@@ -773,65 +782,63 @@ export class Renderer {
         ctx.fillRect(bx - size / 2, by - size / 2, size, size);
         ctx.fillStyle = '#b8b09c';
         ctx.fillRect(bx - size / 2, by - size / 2, size, size * 0.4);
-        ctx.strokeStyle = 'rgba(16,20,22,0.7)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(bx - size / 2, by - size / 2, size, size);
       }
-      void key;
-    };
-
-    // Real buildings, laid out on a jittered grid so the city has structure.
-    const perRow = Math.max(1, Math.ceil(Math.sqrt(buildings.length)));
-    const spacing = 36 * scale;
-    const startX = -((perRow - 1) * spacing) / 2;
-    const startY = -((perRow - 1) * spacing) / 2;
-    buildings.forEach((building, index) => {
-      const def = this.db.buildings.tryGet(building.defId);
-      if (!def) return;
-      const col = index % perRow;
-      const row = Math.floor(index / perRow);
-      const jx = (hash2(index, cityDef.lat * 100, 83) - 0.5) * 7 * scale;
-      const jy = (hash2(index, 13, 89) - 0.5) * 7 * scale;
-      const bx = startX + col * spacing + jx;
-      const by = startY + row * spacing + jy;
-      const size = (def.id.includes('airbase') || def.id.includes('factory') ? 36 : 26) * scale;
-      drawBuilding(building.defId, bx, by, size, index);
       if (building.constructionHoursLeft > 0) {
-        ctx.fillStyle = 'rgba(127, 214, 255, 0.45)';
+        ctx.fillStyle = 'rgba(127, 214, 255, 0.4)';
         ctx.fillRect(bx - size / 2, by - size / 2, size, size);
       }
-    });
-    // Civilian fabric around the military core, so cities read as cities.
-    const extra = Math.min(26, 12 + buildings.length);
-    for (let i = 0; i < extra; i++) {
-      const a = hash2(i, 41, 97) * Math.PI * 2;
-      const r = (72 + hash2(i, 23, 101) * 54) * scale;
-      const bx = Math.cos(a) * r;
-      const by = Math.sin(a) * r * 0.78;
-      const size = (8 + hash2(i, 31, 103) * 7) * scale;
-      ctx.fillStyle = 'rgba(6, 10, 12, 0.32)';
-      ctx.fillRect(bx - size / 2 + 1.5, by - size / 2 + 2, size, size);
-      ctx.fillStyle = hash2(i, 5, 107) > 0.6 ? '#a8a394' : '#8f8b7e';
-      ctx.fillRect(bx - size / 2, by - size / 2, size, size);
-      ctx.fillStyle = 'rgba(230, 226, 210, 0.5)';
-      ctx.fillRect(bx - size / 2, by - size / 2, size, Math.max(1, size * 0.3));
+      this.stats.drawCalls++;
     }
-    // Command crest over the city.
-    ctx.fillStyle = factionColor;
-    ctx.beginPath();
-    ctx.arc(0, -84 * scale, 5 * scale, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#f4e2a1';
-    ctx.lineWidth = Math.max(1, scale);
-    ctx.stroke();
     ctx.restore();
   }
 
   // ---- Units ----
 
+  private drawUnits(game: GameContext, view: ViewTransform, selection: SelectionState): void {
+    const ctx = this.ctx;
+    const state = game.state;
+    const zoom = this.camera.zoom;
+    const player = state.playerCountryId;
+    const t0 = performance.now();
+    const contacts = state.fog.contacts;
+    const contactCount = contacts.length;
+    // Contacts are few; a flat scan beats allocating a Map every frame.
+    let drawn = 0;
+
+    for (let i = 0; i < state.units.length; i++) {
+      const unit = state.units[i]!;
+      if (unit.status === 'destroyed') continue;
+      const isOwn = unit.ownerId === player;
+      let x = unit.x;
+      let y = unit.y;
+      if (!isOwn) {
+        let found = false;
+        for (let c = 0; c < contactCount; c++) {
+          const contact = contacts[c]!;
+          if (contact.unitId === unit.id) {
+            x = contact.x;
+            y = contact.y;
+            found = true;
+            break;
+          }
+        }
+        if (!found) continue;
+      }
+      const sx = (x - view.originX) * zoom;
+      const sy = (y - view.originY) * zoom;
+      if (sx < -34 || sy < -34 || sx > view.width + 34 || sy > view.height + 34) continue;
+      const selected = this.selectedSet.has(unit.id);
+      this.drawUnitMarker(game, unit, sx, sy, this.unitSize(unit, zoom), this.countryColor(unit.ownerId), selected, selection.hoverUnitId === unit.id, isOwn, zoom);
+      drawn++;
+    }
+    this.stats.unitsDrawn = drawn;
+    this.stats.cellsDrawn = state.units.length;
+    this.stats.unitMs = performance.now() - t0;
+  }
+
   private unitSize(unit: UnitState, zoom: number): number {
     const def = this.db.units.get(unit.defId);
-    const scale = clamp(zoom / 0.2, 0.6, 2.6);
+    const scale = clamp(zoom / 0.2, 0.6, 2.2);
     switch (def.category) {
       case 'air':
         return 7.5 * scale;
@@ -841,30 +848,6 @@ export class Renderer {
         return 6 * scale;
       default:
         return 6.5 * scale;
-    }
-  }
-
-  private drawUnits(game: GameContext, view: ViewTransform, selection: SelectionState): void {
-    const ctx = this.ctx;
-    const state = game.state;
-    const zoom = this.camera.zoom;
-    const player = state.playerCountryId;
-    const contacts = new Map<number, { x: number; y: number }>();
-    for (const c of state.fog.contacts) contacts.set(c.unitId, c);
-
-    for (const unit of state.units) {
-      if (unit.status === 'destroyed') continue;
-      const isOwn = unit.ownerId === player;
-      const contact = contacts.get(unit.id);
-      if (!isOwn && !contact) continue;
-      const x = isOwn ? unit.x : contact!.x;
-      const y = isOwn ? unit.y : contact!.y;
-      const p = worldToScreen({ x, y }, view);
-      if (p.x < -30 || p.y < -30 || p.x > view.width + 30 || p.y > view.height + 30) continue;
-      const selected = this.selectedUnits.has(unit.id);
-      const hovered = selection.hoverUnitId === unit.id;
-      this.drawUnitMarker(game, unit, p.x, p.y, this.unitSize(unit, zoom), this.countryColor(unit.ownerId), selected, hovered, isOwn, zoom);
-      this.stats.unitsDrawn++;
     }
   }
 
@@ -882,101 +865,75 @@ export class Renderer {
   ): void {
     const ctx = this.ctx;
     const def = this.db.units.get(unit.defId);
-    const asset = this.assets.image(def.visualAssetId);
-    const air = def.domain === 'air';
     const sea = def.domain === 'sea';
-
+    const drawShadow = this.quality !== 'low';
     ctx.save();
     ctx.translate(x, y);
 
-    // Contact shadow / naval wake.
-    ctx.fillStyle = sea ? 'rgba(6, 20, 28, 0.35)' : 'rgba(6, 10, 12, 0.4)';
-    ctx.beginPath();
-    ctx.ellipse(size * 0.28, size * 0.4, size * 1.05, size * 0.55, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (sea && (unit.moving || unit.status === 'moving')) {
-      ctx.strokeStyle = 'rgba(214, 240, 248, 0.35)';
-      ctx.lineWidth = Math.max(1, size * 0.12);
-      for (let i = 1; i <= 3; i++) {
-        ctx.beginPath();
-        ctx.ellipse(-size * i * 0.9, 0, size * (0.5 + i * 0.2), size * 0.4, 0, 0.2, Math.PI - 0.2);
-        ctx.stroke();
-      }
+    if (drawShadow) {
+      ctx.fillStyle = sea ? 'rgba(6, 20, 28, 0.32)' : 'rgba(6, 10, 12, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(size * 0.26, size * 0.38, size, size * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     if (selected) {
       ctx.strokeStyle = '#8be9ff';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(0, 0, size + 4, 0, Math.PI * 2);
       ctx.stroke();
-      // Corner brackets
-      const r = size + 7;
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 4; i++) {
-        const a = (Math.PI / 2) * i + Math.PI / 4;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, a - 0.16, a + 0.16);
-        ctx.stroke();
+      if (this.quality === 'high') {
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+          const a = (Math.PI / 2) * i + Math.PI / 4;
+          ctx.beginPath();
+          ctx.arc(0, 0, size + 7, a - 0.16, a + 0.16);
+          ctx.stroke();
+        }
       }
     } else if (hovered) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(0, 0, size + 3, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (zoom > 0.16) {
+      // Thin faction ring under every unit, so ownership reads at a glance
+      // against light terrain without hiding the model.
+      ctx.globalAlpha = 0.6;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, size + 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
 
+    const asset = this.assets.image(def.visualAssetId);
     if (asset) {
       const w = size * 3.1;
-      const h = size * 3.1;
-      ctx.globalAlpha = air ? 0.96 : 1;
-      ctx.drawImage(asset, -w / 2, -h / 2, w, h);
-      ctx.globalAlpha = 1;
-    } else if (def.domain === 'air') {
-      ctx.beginPath();
-      ctx.moveTo(size, 0);
-      ctx.lineTo(-size * 0.7, size * 0.72);
-      ctx.lineTo(-size * 0.35, 0);
-      ctx.lineTo(-size * 0.7, -size * 0.72);
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = '#0a1018';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    } else if (def.category === 'airDefense') {
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = (Math.PI / 3) * i;
-        const px = Math.cos(a) * size * 0.8;
-        const py = Math.sin(a) * size * 0.8;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = '#0a1018';
-      ctx.stroke();
+      ctx.drawImage(asset, -w / 2, -w / 2, w, w);
     } else {
-      const w = sea ? size * 2 : size * 1.3;
-      const h = sea ? size * 0.8 : size * 1.3;
       ctx.fillStyle = color;
       ctx.strokeStyle = '#0a1018';
       ctx.lineWidth = 1;
-      ctx.fillRect(-w / 2, -h / 2, w, h);
-      ctx.strokeRect(-w / 2, -h / 2, w, h);
-      // Turret marker reads as a vehicle at a glance.
-      ctx.fillStyle = 'rgba(12,16,18,0.8)';
       ctx.beginPath();
-      ctx.arc(0, 0, size * 0.3, 0, Math.PI * 2);
+      if (def.domain === 'air') {
+        ctx.moveTo(size, 0);
+        ctx.lineTo(-size * 0.7, size * 0.72);
+        ctx.lineTo(-size * 0.35, 0);
+        ctx.lineTo(-size * 0.7, -size * 0.72);
+        ctx.closePath();
+      } else if (sea) {
+        ctx.ellipse(0, 0, size, size * 0.42, 0, 0, Math.PI * 2);
+      } else {
+        ctx.rect(-size * 0.65, -size * 0.65, size * 1.3, size * 1.3);
+      }
       ctx.fill();
-      ctx.fillStyle = isOwn ? 'rgba(240,244,248,0.9)' : 'rgba(255,210,210,0.9)';
-      ctx.fillRect(size * 0.1, -size * 0.08, size * 0.7, size * 0.16);
+      ctx.stroke();
     }
 
-    // Faction tab under the icon.
     ctx.fillStyle = color;
     ctx.fillRect(-size * 0.55, size * 0.85, size * 1.1, Math.max(1.4, size * 0.16));
     ctx.restore();
@@ -984,57 +941,60 @@ export class Renderer {
     if ((selected || unit.hp < unit.maxHp) && zoom > 0.09) {
       const w = Math.max(16, size * 2.4);
       const ratio = clamp(unit.hp / unit.maxHp, 0, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillStyle = 'rgba(0,0,0,0.62)';
       ctx.fillRect(x - w / 2, y - size - 8, w, 3.2);
       ctx.fillStyle = ratio > 0.6 ? '#7bd88f' : ratio > 0.3 ? '#e8c15a' : '#e06666';
       ctx.fillRect(x - w / 2, y - size - 8, w * ratio, 3.2);
       if (selected) {
-        ctx.fillStyle = 'rgba(0,0,0,0.6)';
-        ctx.fillRect(x - w / 2, y - size - 4, w, 2.4);
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(x - w / 2, y - size - 4, w, 2.2);
         ctx.fillStyle = 'rgba(140, 220, 255, 0.9)';
-        ctx.fillRect(x - w / 2, y - size - 4, w * clamp(unit.fuel / unit.maxFuel, 0, 1), 2.4);
+        ctx.fillRect(x - w / 2, y - size - 4, w * clamp(unit.fuel / unit.maxFuel, 0, 1), 2.2);
       }
     }
     void game;
-    void air;
+    void isOwn;
+    this.stats.drawCalls += 3;
   }
 
-  /** Scenario-like order routes for the current selection. */
   private drawOrderRoutes(game: GameContext, view: ViewTransform): void {
-    if (this.selectedUnits.size === 0) return;
+    if (this.selectedSet.size === 0) return;
     const ctx = this.ctx;
+    const zoom = this.camera.zoom;
     ctx.save();
     ctx.setLineDash([6, 6]);
     ctx.lineWidth = 1.4;
-    for (const id of this.selectedUnits) {
-      const unit = game.state.units.find((u) => u.id === id);
+    for (const id of this.selectionIds) {
+      const unit = game.unitIndex.get(id);
       if (!unit || !unit.order) continue;
       const order = unit.order;
       if (order.x === undefined || order.y === undefined) {
         if (order.type === 'attack' && order.targetId !== undefined) {
-          const target = game.state.units.find((u) => u.id === order.targetId);
+          const target = game.unitIndex.get(order.targetId);
           if (!target) continue;
-          this.strokeRoute(ctx, unit, target.x, target.y, view, 'rgba(255, 120, 110, 0.75)');
+          this.strokeRoute(ctx, unit, target.x, target.y, view, 'rgba(255, 120, 110, 0.72)');
         }
         continue;
       }
-      const color = order.type === 'attack' ? 'rgba(255, 120, 110, 0.78)' : order.type === 'capture' ? 'rgba(255, 206, 120, 0.75)' : 'rgba(140, 226, 255, 0.72)';
+      const color =
+        order.type === 'attack' ? 'rgba(255, 120, 110, 0.75)'
+          : order.type === 'capture' ? 'rgba(255, 206, 120, 0.72)'
+            : 'rgba(140, 226, 255, 0.68)';
       this.strokeRoute(ctx, unit, order.x, order.y, view, color);
     }
     ctx.restore();
     if (this.preview) {
-      const p = worldToScreen({ x: this.preview.x, y: this.preview.y }, view);
+      const px = (this.preview.x - view.originX) * zoom;
+      const py = (this.preview.y - view.originY) * zoom;
       ctx.save();
       ctx.strokeStyle = this.preview.kind === 'attack' ? '#ff8577' : '#8be9ff';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(p.x - 6, p.y);
-      ctx.lineTo(p.x + 6, p.y);
-      ctx.moveTo(p.x, p.y - 6);
-      ctx.lineTo(p.x, p.y + 6);
+      ctx.arc(px, py, 13, 0, Math.PI * 2);
+      ctx.moveTo(px - 6, py);
+      ctx.lineTo(px + 6, py);
+      ctx.moveTo(px, py - 6);
+      ctx.lineTo(px, py + 6);
       ctx.stroke();
       ctx.restore();
     }
@@ -1048,40 +1008,40 @@ export class Renderer {
     view: ViewTransform,
     color: string,
   ): void {
-    const a = worldToScreen({ x: unit.x, y: unit.y }, view);
-    const b = worldToScreen({ x: tx, y: ty }, view);
-    const mx = (a.x + b.x) / 2;
-    const my = (a.y + b.y) / 2 - Math.min(30, Math.hypot(b.x - a.x, b.y - a.y) * 0.12);
+    const ax = (unit.x - view.originX) * view.scale;
+    const ay = (unit.y - view.originY) * view.scale;
+    const bx = (tx - view.originX) * view.scale;
+    const by = (ty - view.originY) * view.scale;
+    const mx = (ax + bx) / 2;
+    const my = (ay + by) / 2 - Math.min(30, Math.hypot(bx - ax, by - ay) * 0.12);
     ctx.strokeStyle = color;
     ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.quadraticCurveTo(mx, my, b.x, b.y);
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(mx, my, bx, by);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.fillStyle = color;
     ctx.textAlign = 'center';
-    ctx.fillText(`${Math.round(Math.hypot(tx - unit.x, ty - unit.y))} km`, b.x, b.y - 16);
+    ctx.fillText(`${Math.round(Math.hypot(tx - unit.x, ty - unit.y))} km`, bx, by - 16);
     ctx.setLineDash([6, 6]);
   }
 
   private drawContacts(game: GameContext, view: ViewTransform): void {
     const ctx = this.ctx;
+    const zoom = this.camera.zoom;
+    const tick = game.state.clock.tick;
+    ctx.strokeStyle = '#ff9d5c';
+    ctx.lineWidth = 1.4;
     for (const contact of game.state.fog.contacts) {
-      const unit = game.state.units.find((u) => u.id === contact.unitId);
-      if (unit && unit.ownerId === game.state.playerCountryId) continue;
-      const fresh = game.state.clock.tick - contact.tick < 60;
-      if (!fresh) continue;
-      const p = worldToScreen({ x: contact.x, y: contact.y }, view);
-      if (p.x < 0 || p.y < 0 || p.x > view.width || p.y > view.height) continue;
-      ctx.strokeStyle = '#ff9d5c';
-      ctx.lineWidth = 1.4;
+      if (tick - contact.tick >= 60) continue;
+      const x = (contact.x - view.originX) * zoom;
+      const y = (contact.y - view.originY) * zoom;
+      if (x < 0 || y < 0 || x > view.width || y > view.height) continue;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(p.x - 4, p.y - 4);
-      ctx.lineTo(p.x + 4, p.y + 4);
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.moveTo(x - 4, y - 4);
+      ctx.lineTo(x + 4, y + 4);
       ctx.stroke();
     }
   }
@@ -1094,15 +1054,18 @@ export class Renderer {
     const map = this.db.map;
     const cellW = map.grid.cellWidthKm * view.scale;
     const cellH = map.grid.cellHeightKm * view.scale;
+    const zoom = this.camera.zoom;
     ctx.fillStyle = 'rgba(127, 227, 255, 0.12)';
-    ctx.strokeStyle = 'rgba(127, 227, 255, 0.45)';
-    ctx.lineWidth = 1;
+    ctx.beginPath();
     for (const cell of cells) {
-      const g = indexToGrid(cell, map.grid);
-      const p = worldToScreen({ x: g.col * map.grid.cellWidthKm, y: g.row * map.grid.cellHeightKm }, view);
-      if (p.x + cellW < 0 || p.y + cellH < 0 || p.x > view.width || p.y > view.height) continue;
-      ctx.fillRect(p.x, p.y, cellW + 0.5, cellH + 0.5);
+      const col = cell % map.grid.cols;
+      const row = Math.floor(cell / map.grid.cols);
+      const x = (col * map.grid.cellWidthKm - view.originX) * zoom;
+      const y = (row * map.grid.cellHeightKm - view.originY) * zoom;
+      if (x + cellW < 0 || y + cellH < 0 || x > view.width || y > view.height) continue;
+      ctx.rect(x, y, cellW + 0.5, cellH + 0.5);
     }
+    ctx.fill();
     void game;
   }
 
@@ -1110,14 +1073,29 @@ export class Renderer {
   unitAtScreen(game: GameContext, x: number, y: number, radius = 20): UnitState | null {
     let best: UnitState | null = null;
     let bestD = radius;
-    const contacts = new Map(game.state.fog.contacts.map((c) => [c.unitId, c]));
+    const zoom = this.camera.zoom;
+    const view = this.camera.view();
+    const contacts = game.state.fog.contacts;
     for (const unit of game.state.units) {
       if (unit.status === 'destroyed') continue;
       const own = unit.ownerId === game.state.playerCountryId;
-      const c = contacts.get(unit.id);
-      if (!own && !c) continue;
-      const p = this.camera.worldToScreen({ x: own ? unit.x : c!.x, y: own ? unit.y : c!.y });
-      const d = Math.hypot(p.x - x, p.y - y);
+      let ux = unit.x;
+      let uy = unit.y;
+      if (!own) {
+        let found = false;
+        for (const contact of contacts) {
+          if (contact.unitId === unit.id) {
+            ux = contact.x;
+            uy = contact.y;
+            found = true;
+            break;
+          }
+        }
+        if (!found) continue;
+      }
+      const sx = (ux - view.originX) * zoom;
+      const sy = (uy - view.originY) * zoom;
+      const d = Math.hypot(sx - x, sy - y);
       if (d < bestD) {
         bestD = d;
         best = unit;
@@ -1135,32 +1113,86 @@ export class Renderer {
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
     const map = this.db.map;
-    const cw = width / map.grid.cols;
-    const ch = height / map.grid.rows;
-    for (let row = 0; row < map.grid.rows; row++) {
-      for (let col = 0; col < map.grid.cols; col++) {
-        const cell = row * map.grid.cols + col;
+    const cols = map.grid.cols;
+    const rows = map.grid.rows;
+    const image = ctx.createImageData(width, height);
+    const data = image.data;
+    const sx = cols / width;
+    const sy = rows / height;
+    const political = this.layers.political;
+    for (let y = 0; y < height; y++) {
+      const row = Math.min(rows - 1, Math.floor(y * sy));
+      for (let x = 0; x < width; x++) {
+        const col = Math.min(cols - 1, Math.floor(x * sx));
+        const cell = row * cols + col;
         const terrain = map.terrainAtCell(cell);
-        const style = styleFor(terrain.id);
-        ctx.fillStyle = style.base;
-        ctx.fillRect(col * cw, row * ch, Math.ceil(cw) + 0.4, Math.ceil(ch) + 0.4);
-        if (!terrain.passableLand) continue;
-        const idx = map.regionIndexAtCell(cell);
-        if (idx < 0) continue;
-        const regionId = map.regionOrder[idx];
-        const region = regionId ? game.state.regions[regionId] : undefined;
-        if (!region) continue;
-        ctx.globalAlpha = 0.62;
-        ctx.fillStyle = this.countryColor(region.controllerId);
-        ctx.fillRect(col * cw, row * ch, Math.ceil(cw) + 0.4, Math.ceil(ch) + 0.4);
-        ctx.globalAlpha = 1;
+        const base = hexToRgb(styleFor(terrain.id).base);
+        let r = base[0];
+        let g = base[1];
+        let b = base[2];
+        if (political && terrain.passableLand) {
+          const idx = map.regionIndexAtCell(cell);
+          const regionId = idx >= 0 ? map.regionOrder[idx] : null;
+          const controllerId = regionId ? game.state.regions[regionId]?.controllerId : null;
+          if (controllerId) {
+            const own = hexToRgb(this.countryColor(controllerId));
+            r = r * 0.34 + own[0] * 0.66;
+            g = g * 0.34 + own[1] * 0.66;
+            b = b * 0.34 + own[2] * 0.66;
+          }
+        }
+        const o = (y * width + x) * 4;
+        data[o] = r;
+        data[o + 1] = g;
+        data[o + 2] = b;
+        data[o + 3] = 255;
       }
+    }
+    ctx.putImageData(image, 0, 0);
+    // City pins, capitals brightest.
+    for (const city of this.cities) {
+      if (city.tier === 'small') continue;
+      const cell = city.cell;
+      const col = cell % cols;
+      const row = Math.floor(cell / cols);
+      ctx.fillStyle = city.isCapital ? '#ffe6a2' : '#dfe4ea';
+      const r = city.isCapital ? 2 : 1.2;
+      ctx.fillRect((col / cols) * width - r / 2, (row / rows) * height - r / 2, r, r);
     }
     return canvas;
   }
 
-  /** Render the RTS minimap: geography, ownership, cities, units, fog, camera. */
+  private buildMinimapFog(game: GameContext, width: number, height: number): HTMLCanvasElement {
+    const canvas = this.minimapFog ?? document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return canvas;
+    const map = this.db.map;
+    const image = ctx.createImageData(width, height);
+    const data = image.data;
+    const vis = game.state.fog.visibility;
+    const cols = map.grid.cols;
+    const rows = map.grid.rows;
+    for (let y = 0; y < height; y++) {
+      const row = Math.min(rows - 1, Math.floor((y / height) * rows));
+      for (let x = 0; x < width; x++) {
+        const col = Math.min(cols - 1, Math.floor((x / width) * cols));
+        const flag = vis[row * cols + col] ?? 0;
+        const o = (y * width + x) * 4;
+        data[o] = 2;
+        data[o + 1] = 7;
+        data[o + 2] = 13;
+        data[o + 3] = flag === 2 ? 0 : flag === 1 ? 60 : 165;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    return canvas;
+  }
+
+  /** Render the RTS minimap. Cheap enough to run at a few Hz, never per frame. */
   renderMinimap(canvas: HTMLCanvasElement, game: GameContext): void {
+    const started = performance.now();
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const w = canvas.width;
@@ -1169,192 +1201,297 @@ export class Renderer {
     if (!this.minimapBase || this.minimapKey !== key) {
       this.minimapBase = this.buildMinimapBase(game, w, h);
       this.minimapKey = key;
+      this.minimapFog = null;
+      this.minimapFogKey = -1;
     }
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(this.minimapBase, 0, 0);
 
+    const fogKey = this.fog.revision;
+    if (!this.minimapFog || this.minimapFogKey !== fogKey) {
+      this.minimapFog = this.buildMinimapFog(game, w, h);
+      this.minimapFogKey = fogKey;
+    }
+    ctx.drawImage(this.minimapFog!, 0, 0);
+
     const map = this.db.map;
     const sx = w / map.grid.cols;
     const sy = h / map.grid.rows;
-    // Fog
-    const fog = game.state.fog.visibility;
-    ctx.fillStyle = 'rgba(2, 6, 12, 0.44)';
-    for (let row = 0; row < map.grid.rows; row++) {
-      for (let col = 0; col < map.grid.cols; col++) {
-        if ((fog[row * map.grid.cols + col] ?? 0) === 2) continue;
-        ctx.fillRect(col * sx, row * sy, Math.ceil(sx) + 0.4, Math.ceil(sy) + 0.4);
-      }
-    }
-    // Cities
-    for (const def of this.db.cities.all()) {
-      if (def.tier === 'small') continue;
-      const cell = this.db.cityCell.get(def.id);
-      if (cell === undefined) continue;
-      const g = indexToGrid(cell, map.grid);
-      ctx.fillStyle = def.tier === 'capital' ? '#ffe6a2' : '#dfe4ea';
-      const r = def.tier === 'capital' ? 2 : 1.2;
-      ctx.fillRect(g.col * sx - r / 2, g.row * sy - r / 2, r, r);
-    }
-    // Units
+    ctx.fillStyle = '#8be9ff';
     for (const unit of game.state.units) {
-      if (unit.status === 'destroyed') continue;
-      const own = unit.ownerId === game.state.playerCountryId;
-      if (!own) continue;
-      const p = this.camera.worldToScreen({ x: unit.x, y: unit.y });
-      void p;
-      const gx = (unit.x / 40075.016686) * w;
-      const gy = (unit.y / 20037.508343) * h;
-      ctx.fillStyle = '#8be9ff';
-      ctx.fillRect(gx - 1, gy - 1, 2, 2);
+      if (unit.status === 'destroyed' || unit.ownerId !== game.state.playerCountryId) continue;
+      const col = unit.x / map.grid.cellWidthKm;
+      const row = unit.y / map.grid.cellHeightKm;
+      ctx.fillRect(col * sx - 1, row * sy - 1, 2, 2);
     }
-    // Camera rectangle
-    const v = this.camera.view();
-    const x = (v.originX / 40075.016686) * w;
-    const y = (v.originY / 20037.508343) * h;
-    const vw = (v.width / v.scale / 40075.016686) * w;
-    const vh = (v.height / v.scale / 20037.508343) * h;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(clamp(x, 0, w), clamp(y, 0, h), Math.max(4, vw), Math.max(4, vh));
-    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(clamp(x, 0, w) - 1, clamp(y, 0, h) - 1, Math.max(4, vw) + 2, Math.max(4, vh) + 2);
+
+    const view = this.camera.view();
+    const x = (view.originX / map.grid.cellWidthKm) * sx;
+    const y = (view.originY / map.grid.cellHeightKm) * sy;
+    const vw = (view.width / view.scale / map.grid.cellWidthKm) * sx;
+    const vh = (view.height / view.scale / map.grid.cellHeightKm) * sy;
+    const cx = clamp(x, 0, w);
+    const cy = clamp(y, 0, h);
+    const cw = Math.min(w - cx, Math.max(5, vw));
+    const ch = Math.min(h - cy, Math.max(5, vh));
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(cx + 0.5, cy + 0.5, cw, ch);
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(cx - 0.7, cy - 0.7, cw + 1.4, ch + 1.4);
+    this.stats.minimapMs = performance.now() - started;
   }
 
   minimapClick(canvas: HTMLCanvasElement, x: number, y: number): { x: number; y: number } {
     const rect = canvas.getBoundingClientRect();
     const nx = (x - rect.left) / rect.width;
     const ny = (y - rect.top) / rect.height;
-    return { x: nx * 40075.016686, y: ny * 20037.508343 };
+    return { x: nx * WORLD_WIDTH_KM, y: ny * WORLD_HEIGHT_KM };
   }
 
-  get renderStats(): typeof this.stats {
-    return this.stats;
-  }
-
-  get cachedChunks(): number {
-    return this.chunkCache.size;
+  dispose(): void {
+    this.terrain.dispose();
+    this.minimapBase = null;
+    this.minimapFog = null;
   }
 }
 
-/** Smooth deterministic value noise, used for sub-cell terrain warping. */
-function valueNoise(x: number, y: number, seed: number): number {
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  const xf = x - xi;
-  const yf = y - yi;
-  const smooth = (t: number): number => t * t * (3 - 2 * t);
-  const u = smooth(xf);
-  const v = smooth(yf);
-  const a = hash2(xi, yi, seed);
-  const b = hash2(xi + 1, yi, seed);
-  const c = hash2(xi, yi + 1, seed);
-  const d = hash2(xi + 1, yi + 1, seed);
-  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+function tierRank(tier: string): number {
+  switch (tier) {
+    case 'capital':
+      return 3;
+    case 'major':
+      return 2;
+    case 'medium':
+      return 1;
+    default:
+      return 0;
+  }
 }
 
-const COLOUR_CACHE = new Map<string, [number, number, number]>();
+const HEX_CACHE = new Map<string, [number, number, number]>();
 
-function parseColour(value: string): [number, number, number] {
-  const cached = COLOUR_CACHE.get(value);
+function hexToRgb(value: string): [number, number, number] {
+  const cached = HEX_CACHE.get(value);
   if (cached) return cached;
-  let out: [number, number, number] = [110, 120, 95];
-  const hex = value.trim();
-  if (hex.startsWith('#')) {
-    const h = hex.slice(1);
-    const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
-    const n = Number.parseInt(full.slice(0, 6), 16);
-    if (!Number.isNaN(n)) out = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-  COLOUR_CACHE.set(value, out);
+  const h = value.trim().replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const n = Number.parseInt(full.slice(0, 6), 16);
+  const out: [number, number, number] = Number.isNaN(n)
+    ? [110, 120, 95]
+    : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  HEX_CACHE.set(value, out);
   return out;
 }
 
-/** Paint a campaign backdrop (main menu / loading) with real world geography. */
+/**
+ * Cinematic campaign backdrop for the menu and loading screens.
+ *
+ * Rendered from the real world grid at sub-cell resolution with a noise warp,
+ * so coastlines are organic curves rather than coloured squares, then cropped
+ * to the Atlantic theatre the way the reference art is composed. Painted once
+ * per screen size, never per frame.
+ */
 export function paintCampaignBackdrop(
   canvas: HTMLCanvasElement,
   db: GameDatabase,
   options: { width: number; height: number; detail?: number } = { width: 1, height: 1 },
 ): void {
-  canvas.width = Math.max(1, Math.round(options.width));
-  canvas.height = Math.max(1, Math.round(options.height));
+  const width = Math.max(1, Math.round(options.width));
+  const height = Math.max(1, Math.round(options.height));
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const map = db.map;
-  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, '#061019');
-  gradient.addColorStop(0.5, '#0a1a26');
-  gradient.addColorStop(1, '#04090e');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
   const cols = map.grid.cols;
   const rows = map.grid.rows;
-  const cw = canvas.width / cols;
-  const ch = canvas.height / rows;
 
-  // Faction ownership per cell, resolved once.
-  const owner = new Array<string | null>(cols * rows).fill(null);
+  // Ownership per cell, resolved once from the database.
+  const owner = new Int16Array(cols * rows * 3);
+  owner.fill(-1);
   for (const country of db.countries.all()) {
+    const rgb = hexToRgb(country.color);
     const regions = db.countryRegions[db.countryIndex.get(country.id) ?? -1] ?? [];
     for (const regionId of regions) {
       const idx = db.regionIndex.get(regionId);
       if (idx === undefined) continue;
-      for (const cell of db.regionCells[idx] ?? []) owner[cell] = country.color;
+      for (const cell of db.regionCells[idx] ?? []) {
+        owner[cell * 3] = rgb[0];
+        owner[cell * 3 + 1] = rgb[1];
+        owner[cell * 3 + 2] = rgb[2];
+      }
     }
   }
 
-  // Low-resolution biome field, upscaled smoothly: continents look painted
-  // rather than pixelated at menu size.
-  const small = document.createElement('canvas');
-  small.width = cols;
-  small.height = rows;
-  const sctx = small.getContext('2d');
-  if (sctx) {
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const cell = row * cols + col;
-        const base = parseColour(styleFor(map.terrainAtCell(cell).id).base);
-        const tint = owner[cell] ? parseColour(owner[cell]!) : null;
-        const k = tint ? 0.28 : 0;
-        sctx.fillStyle = `rgb(${Math.round(base[0] * (1 - k) + (tint?.[0] ?? 0) * k)},${Math.round(base[1] * (1 - k) + (tint?.[1] ?? 0) * k)},${Math.round(base[2] * (1 - k) + (tint?.[2] ?? 0) * k)})`;
-        sctx.fillRect(col, row, 1, 1);
-      }
-    }
-    // Shoreline at cell resolution, then a single soft upscale.
-    const shore = new Path2D();
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        if (!map.isLandCell(row * cols + col)) continue;
-        if (col > 0 && map.isWaterCell(row * cols + col - 1)) {
-          shore.moveTo(col, row);
-          shore.lineTo(col, row + 1);
-        }
-        if (col < cols - 1 && map.isWaterCell(row * cols + col + 1)) {
-          shore.moveTo(col + 1, row);
-          shore.lineTo(col + 1, row + 1);
-        }
-        if (row > 0 && map.isWaterCell((row - 1) * cols + col)) {
-          shore.moveTo(col, row);
-          shore.lineTo(col + 1, row);
-        }
-        if (row < rows - 1 && map.isWaterCell((row + 1) * cols + col)) {
-          shore.moveTo(col, row + 1);
-          shore.lineTo(col + 1, row + 1);
-        }
-      }
-    }
-    sctx.lineJoin = 'round';
-    sctx.strokeStyle = 'rgba(198, 226, 234, 0.55)';
-    sctx.lineWidth = 1;
-    sctx.stroke(shore);
+  // Per-cell colour including the political wash, so the pixel loop is a pure
+  // four-tap blend with no lookups into the content database.
+  const cellRgb = new Uint8Array(cols * rows * 3);
+  for (let cell = 0; cell < cols * rows; cell++) {
+    const base = hexToRgb(styleFor(map.terrainAtCell(cell).id).base);
+    const o = cell * 3;
+    const k = owner[o]! >= 0 ? 0.17 : 0;
+    cellRgb[o] = Math.min(255, base[0] * (1 - k) + (owner[o]! >= 0 ? owner[o]! : 0) * k + 8);
+    cellRgb[o + 1] = Math.min(255, base[1] * (1 - k) + (owner[o]! >= 0 ? owner[o + 1]! : 0) * k + 8);
+    cellRgb[o + 2] = Math.min(255, base[2] * (1 - k) + (owner[o]! >= 0 ? owner[o + 2]! : 0) * k + 6);
+  }
 
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    const previousFilter = ctx.filter;
-    ctx.filter = 'blur(2.2px) saturate(1.05)';
-    ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
-    ctx.filter = previousFilter;
+  // Theatre crop sized from the screen aspect so geography is not stretched:
+  // the eastern seaboard on the left, the Atlantic on the right.
+  const midLat = 26;
+  const latSpan = 96;
+  const lonSpan = (latSpan * (width / height)) / Math.max(0.5, Math.cos((midLat * Math.PI) / 180));
+  const lonCentre = -72;
+  const lon0 = lonCentre - lonSpan / 2;
+  const lon1 = lonCentre + lonSpan / 2;
+  const lat0 = midLat - latSpan / 2;
+  const lat1 = midLat + latSpan / 2;
+  const cellX = (lon: number): number => ((lon + 180) / 360) * cols;
+  const cellY = (lat: number): number => ((90 - lat) / 180) * rows;
+
+  // Supersample and downscale: coastlines get soft photographic edges instead
+  // of one-cell stair steps. Done once when the screen is laid out.
+  const ss = Math.min(1.8, Math.max(1.3, Math.sqrt((width * height) / 320000)));
+  const fw = Math.round(width * ss);
+  const fh = Math.round(height * ss);
+  const field = document.createElement('canvas');
+  field.width = fw;
+  field.height = fh;
+  const fctx = field.getContext('2d');
+  if (!fctx) return;
+  const image = fctx.createImageData(fw, fh);
+  const data = image.data;
+  for (let y = 0; y < fh; y++) {
+    const lat = lat1 - (y / fh) * (lat1 - lat0);
+    const v = cellY(lat);
+    for (let x = 0; x < fw; x++) {
+      const lon = lon0 + (x / fw) * (lon1 - lon0);
+      const u = cellX(lon);
+      // Warped bilinear sampling: biome and ownership edges become continuous
+      // curves that read like a painted satellite map, not a cell lattice.
+      const w1 = sampleNoise(u * 0.9 + 31, v * 0.9 + 11) - 0.5;
+      const w2 = sampleNoise(u * 0.9 + 89, v * 0.9 + 47) - 0.5;
+      const fx = u + w1 * 2.4;
+      const fy = v + w2 * 2.4;
+      let x0 = Math.floor(fx);
+      let y0 = Math.floor(fy);
+      const tx = fx - x0;
+      const ty = fy - y0;
+      if (x0 < 0) x0 = 0;
+      else if (x0 >= cols) x0 = cols - 1;
+      if (y0 < 0) y0 = 0;
+      else if (y0 >= rows) y0 = rows - 1;
+      const x1 = x0 + 1 < cols ? x0 + 1 : x0;
+      const y1 = y0 + 1 < rows ? y0 + 1 : y0;
+      const o00 = (y0 * cols + x0) * 3;
+      const o10 = (y0 * cols + x1) * 3;
+      const o01 = (y1 * cols + x0) * 3;
+      const o11 = (y1 * cols + x1) * 3;
+      const w00 = (1 - tx) * (1 - ty);
+      const w10 = tx * (1 - ty);
+      const w01 = (1 - tx) * ty;
+      const w11 = tx * ty;
+      const r = cellRgb[o00]! * w00 + cellRgb[o10]! * w10 + cellRgb[o01]! * w01 + cellRgb[o11]! * w11;
+      const g = cellRgb[o00 + 1]! * w00 + cellRgb[o10 + 1]! * w10 + cellRgb[o01 + 1]! * w01 + cellRgb[o11 + 1]! * w11;
+      const b = cellRgb[o00 + 2]! * w00 + cellRgb[o10 + 2]! * w10 + cellRgb[o01 + 2]! * w01 + cellRgb[o11 + 2]! * w11;
+      // Terrain relief: grain plus broad tonal drift.
+      const grain = 0.98 + sampleNoise(u * 1.7 + 3, v * 1.7 + 5) * 0.14;
+      const shade = 0.96 + sampleNoise(u * 0.14 + 17, v * 0.14 + 23) * 0.18;
+      // Ocean falls off toward the frame edges for depth.
+      const edge = Math.min(1, Math.min(x / fw, 1 - x / fw) * 3.2 + 0.35);
+      const land = map.isLandCell(y0 * cols + x0);
+      const depth = land ? 1.1 : 0.88 + edge * 0.14;
+      const p = (y * fw + x) * 4;
+      data[p] = r * grain * shade * depth;
+      data[p + 1] = g * grain * shade * depth;
+      data[p + 2] = b * grain * shade * depth;
+      data[p + 3] = 255;
+    }
+  }
+  fctx.putImageData(image, 0, 0);
+
+  // Paths are built on the supersampled field, then downscaled with the rest
+  // of the artwork, so coastlines are soft curves rather than cell stairs.
+  const sx = (col: number): number => (((col / cols) * 360 - 180 - lon0) / (lon1 - lon0)) * fw;
+  const sy = (row: number): number => ((90 - (row / rows) * 180 - lat1) / (lat0 - lat1)) * fh;
+
+  // Shoreline: a bright hairline with a soft outer glow.
+  const shore = new Path2D();
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const cell = row * cols + col;
+      if (!map.isLandCell(cell)) continue;
+      if (col > 0 && map.isWaterCell(cell - 1)) {
+        shore.moveTo(sx(col), sy(row));
+        shore.lineTo(sx(col), sy(row + 1));
+      }
+      if (col < cols - 1 && map.isWaterCell(cell + 1)) {
+        shore.moveTo(sx(col + 1), sy(row));
+        shore.lineTo(sx(col + 1), sy(row + 1));
+      }
+      if (row > 0 && map.isWaterCell(cell - cols)) {
+        shore.moveTo(sx(col), sy(row));
+        shore.lineTo(sx(col + 1), sy(row));
+      }
+      if (row < rows - 1 && map.isWaterCell(cell + cols)) {
+        shore.moveTo(sx(col), sy(row + 1));
+        shore.lineTo(sx(col + 1), sy(row + 1));
+      }
+    }
+  }
+  fctx.save();
+  fctx.lineJoin = 'round';
+  // No cell-edge outline here: the bilinear field already draws a smooth
+  // coastline, and stroking the grid would put the staircase back on top.
+  void shore;
+
+  // National borders, drawn as faint map ink.
+  const borders = new Path2D();
+  const regionAt = (col: number, row: number): number =>
+    col < 0 || row < 0 || col >= cols || row >= rows ? -1 : map.regionIndexAtCell(row * cols + col);
+  const countryAt = (col: number, row: number): string | null => {
+    const idx = regionAt(col, row);
+    if (idx < 0) return null;
+    const regionId = map.regionOrder[idx];
+    return regionId ? db.regions.tryGet(regionId)?.countryId ?? null : null;
+  };
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (countryAt(col, row) !== countryAt(col - 1, row)) {
+        borders.moveTo(sx(col), sy(row));
+        borders.lineTo(sx(col), sy(row + 1));
+      }
+      if (countryAt(col, row) !== countryAt(col, row - 1)) {
+        borders.moveTo(sx(col), sy(row));
+        borders.lineTo(sx(col + 1), sy(row));
+      }
+    }
+  }
+  fctx.strokeStyle = 'rgba(232, 204, 142, 0.26)';
+  fctx.lineWidth = Math.max(0.9, fw * 0.0022);
+  fctx.stroke(borders);
+  fctx.restore();
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(field, 0, 0, width, height);
+
+  // Cloud veil: three soft banks, matching the reference's atmosphere.
+  for (const cloud of [
+    { x: 0.18, y: 0.88, r: 0.72, a: 0.16 },
+    { x: 0.82, y: 0.2, r: 0.55, a: 0.1 },
+    { x: 0.5, y: 0.62, r: 0.5, a: 0.05 },
+  ]) {
+    const g = ctx.createRadialGradient(
+      width * cloud.x, height * cloud.y, 0,
+      width * cloud.x, height * cloud.y, Math.max(width, height) * cloud.r,
+    );
+    g.addColorStop(0, `rgba(214, 234, 245, ${cloud.a})`);
+    g.addColorStop(0.55, `rgba(180, 208, 224, ${cloud.a * 0.35})`);
+    g.addColorStop(1, 'rgba(180, 208, 224, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, width, height);
   }
 }
 

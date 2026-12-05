@@ -29,6 +29,18 @@ if (!root) {
   throw new Error('AUREXIS: #app mount point missing');
 }
 
+/** Drop the static boot splash as soon as the app has painted its own UI. */
+function reveal(): void {
+  const splash = document.getElementById('boot-splash');
+  if (!splash) return;
+  if (root!.childElementCount > 0) {
+    splash.remove();
+    return;
+  }
+  requestAnimationFrame(reveal);
+}
+requestAnimationFrame(reveal);
+
 bootstrap(root).catch((err) => {
   console.error(err);
   const panel = document.createElement('div');

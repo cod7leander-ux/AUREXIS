@@ -82,6 +82,45 @@ export class AssetManager {
     );
   }
 
+  /** Every registry id that has a decodable image path. */
+  imageIds(): string[] {
+    const ids: string[] = [];
+    for (const def of this.defs.values()) {
+      if (def.type === 'sound' || def.type === 'music') continue;
+      if (!def.path) continue;
+      ids.push(def.id);
+    }
+    return ids;
+  }
+
+  /**
+   * Load a specific set of ids with bounded concurrency. Used for staged
+   * loading: only the art the screen needs is decoded before gameplay starts,
+   * everything else streams in while the player is already playing.
+   */
+  async loadIds(ids: string[], concurrency = 6, onLoaded?: (id: string) => void): Promise<{ loaded: number; errors: string[] }> {
+    if (typeof Image === 'undefined') return { loaded: 0, errors: [] };
+    const errors: string[] = [];
+    let loaded = 0;
+    let cursor = 0;
+    const workers = new Array(Math.max(1, Math.min(concurrency, ids.length))).fill(0).map(async () => {
+      while (cursor < ids.length) {
+        const id = ids[cursor++]!;
+        const def = this.defs.get(id);
+        if (!def?.path || this.images.has(id)) continue;
+        try {
+          await this.loadImage(id, def.path);
+          loaded++;
+          onLoaded?.(id);
+        } catch (err) {
+          errors.push(`${id}: ${(err as Error).message}`);
+        }
+      }
+    });
+    await Promise.all(workers);
+    return { loaded, errors };
+  }
+
   /** Load every asset that has a real path (browser only). */
   async loadAll(): Promise<AssetLoadReport> {
     const report: AssetLoadReport = { total: this.defs.size, loaded: 0, fallbacks: 0, missing: [], errors: [] };
@@ -90,29 +129,13 @@ export class AssetManager {
       this.report = report;
       return report;
     }
-    const jobs: Array<Promise<void>> = [];
     for (const def of this.defs.values()) {
-      // Audio is streamed on demand by the audio system, never decoded here.
-      if (def.type === 'sound' || def.type === 'music') {
-        report.fallbacks++;
-        continue;
-      }
-      if (!def.path) {
-        report.fallbacks++;
-        report.missing.push(def.id);
-        continue;
-      }
-      jobs.push(
-        this.loadImage(def.id, def.path)
-          .then(() => {
-            report.loaded++;
-          })
-          .catch((err: Error) => {
-            report.errors.push(`${def.id}: ${err.message}`);
-          }),
-      );
+      if (def.type === 'sound' || def.type === 'music') report.fallbacks++;
+      else if (!def.path) report.missing.push(def.id);
     }
-    await Promise.all(jobs);
+    const result = await this.loadIds(this.imageIds(), 8);
+    report.loaded = result.loaded;
+    report.errors = result.errors;
     this.report = report;
     if (report.errors.length) log.warn(`asset load errors: ${report.errors.length}`);
     return report;
@@ -121,6 +144,7 @@ export class AssetManager {
   private loadImage(id: string, path: string): Promise<void> {
     return new Promise((resolve, reject) => {
       const img = new Image();
+      img.decoding = 'async';
       img.onload = () => {
         this.images.set(id, img);
         resolve();

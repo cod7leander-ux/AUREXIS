@@ -1,6 +1,6 @@
 import type { GameDatabase } from '../data/database';
 import type { Camera } from '../render/camera';
-import type { Renderer, SelectionState } from '../render/renderer';
+import type { QualityTier, Renderer, SelectionState } from '../render/renderer';
 import type { Simulation } from '../sim/simulation';
 import type { AssetManager } from '../assets/assetRegistry';
 import type { AudioSystem } from '../audio/audio';
@@ -48,6 +48,7 @@ export interface GameShell {
   setInputMode(mode: InputMode): void;
   toggleDebug(): void;
   debugEnabled: boolean;
+  setQuality(tier: QualityTier): void;
   /** Summary for the main menu's Continue entry, or null when nothing is saved. */
   menuInfo(): MenuSaveInfo | null;
 }
@@ -93,6 +94,21 @@ export class GameUI {
   private toasts: HTMLElement;
   private saveFlag: HTMLElement;
   private modalRoot: HTMLElement;
+  private selectionStrip: HTMLElement;
+  private topbarKey = '';
+  private topValues: {
+    resources: Map<string, HTMLElement>;
+    date: HTMLElement;
+    time: HTMLElement;
+    faction: HTMLElement;
+    factionSub: HTMLElement;
+    speed: HTMLElement[];
+  } | null = null;
+  private commandKey = '';
+  private panelKey = '';
+  private panelVersion = 0;
+  private minimapAt = 0;
+  private selectionKey = '__init';
 
   private panelMode: PanelMode = 'context';
   private cityTab: CityTab = 'overview';
@@ -101,7 +117,6 @@ export class GameUI {
   private toastList: Toast[] = [];
   private saveState: 'saving' | 'saved' | null = null;
   private saveStateTimer = 0;
-  private refreshTimer = 0;
   private lastRefresh = 0;
   private listeners: Array<() => void> = [];
   private simListeners: Array<() => void> = [];
@@ -120,6 +135,7 @@ export class GameUI {
     this.saveFlag = el('div', { class: 'save-flag' });
     this.modalRoot = el('div', { class: 'modal-root' });
     this.minimapCard = el('div', { class: 'minimap-card' });
+    this.selectionStrip = el('div', { class: 'selection-strip' });
 
     this.build();
 
@@ -134,7 +150,7 @@ export class GameUI {
       onHelp: () => this.openHelp(),
       onLocale: (locale) => this.shell.setLocale(locale),
     });
-    this.loading = new LoadingScreen(root);
+    this.loading = new LoadingScreen(root, shell.db);
 
     document.documentElement.dir = i18n.dir;
     document.documentElement.lang = i18n.locale;
@@ -142,6 +158,7 @@ export class GameUI {
       i18n.onChange(() => {
         this.menu.refreshLocale();
         this.loading.refreshLocale();
+        this.shell.renderer.refreshLocale();
         this.rebuildChrome();
         this.refresh(true);
       }),
@@ -165,6 +182,7 @@ export class GameUI {
         this.topbar,
         this.tools,
         this.minimapCard,
+        this.selectionStrip,
         this.panel,
         this.command,
         this.saveFlag,
@@ -195,106 +213,165 @@ export class GameUI {
   // ---- Top HUD ----
 
   private buildTopbar(): void {
-    clear(this.topbar);
     const sim = this.shell.sim;
     const state = sim?.ctx.state;
     const playerDef = state ? this.shell.db.countries.get(state.playerCountryId) : null;
-    const country = state ? state.countries[state.playerCountryId] : null;
+    const key = `${state?.playerCountryId ?? '-'}|${i18n.locale}|${sim ? 'sim' : 'boot'}`;
+    if (key === this.topbarKey && this.topValues) {
+      this.updateTopbar();
+      return;
+    }
+    this.topbarKey = key;
+    clear(this.topbar);
 
-    this.topbar.appendChild(
+    const factionName = el('span', {
+      class: 'faction-name',
+      text: playerDef ? t(playerDef.nameKey) : t('game.selectCountry'),
+    });
+    const factionSub = el('span', {
+      class: 'faction-sub',
+      text: state
+        ? t('hud.regionsControlled', {
+            count: Object.values(state.regions).filter((r) => r.controllerId === state.playerCountryId).length,
+          })
+        : t('game.selectCountryHint'),
+    });
+
+    const brand = el('div', { class: 'hud-brand' }, [
+      el('span', { class: 'brand-rule' }),
+      el('span', { class: 'brand-word', text: 'AUREXIS' }),
+      el('span', { class: 'brand-rule' }),
+    ]);
+
+    const notified = sim ? sim.ctx.state.eventState.log.length : 0;
+    const icons = el('div', { class: 'hud-icons' }, [
+      el('button', {
+        class: 'icon-btn',
+        attrs: { type: 'button', title: t('hud.notifications') },
+        html: `${iconMail()}${notified ? `<span class="icon-dot">${Math.min(9, notified % 10)}</span>` : ''}`,
+        on: { click: () => this.openPanel('events') },
+      }),
+      el('button', {
+        class: 'icon-btn',
+        attrs: { type: 'button', title: t('hud.notifications') },
+        html: iconBell(),
+        on: { click: () => this.openPanel('events') },
+      }),
+      el('button', {
+        class: 'icon-btn',
+        attrs: { type: 'button', title: t('ui.settings') },
+        html: iconGear(),
+        on: { click: () => this.openSettings() },
+      }),
+    ]);
+
+    const top = el('div', { class: 'hud-row hud-row-top' }, [
       el('div', { class: 'hud-faction' }, [
         el('span', { class: 'faction-flag', style: { background: playerDef?.color ?? '#39424c' } }),
-        el('div', { class: 'faction-text' }, [
-          el('span', { class: 'faction-name', text: playerDef ? t(playerDef.nameKey) : t('game.selectCountry') }),
-          el('span', {
-            class: 'faction-sub',
-            text: state
-              ? t('hud.regionsControlled', {
-                  count: Object.values(state.regions).filter((r) => r.controllerId === state.playerCountryId).length,
-                })
-              : t('game.selectCountryHint'),
-          }),
-        ]),
+        el('div', { class: 'faction-text' }, [factionName, factionSub]),
       ]),
-    );
+      brand,
+      icons,
+    ]);
 
-    this.topbar.appendChild(el('div', { class: 'hud-brand', text: 'AUREXIS' }));
-
-    if (state && sim && country) {
-      const clock = sim.ctx.clock;
-      const minutes = clock.totalMinutes % 1440;
-      const time = `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-      this.topbar.appendChild(
-        el('div', { class: 'hud-clock' }, [
-          el('span', { class: 'clock-date', text: clock.formatDate().split(' ').slice(0, 3).join(' ') }),
-          el('span', { class: 'clock-time', text: time }),
+    const resources = new Map<string, HTMLElement>();
+    const resourceRow = el('div', { class: 'hud-resources' });
+    const chips: Array<{ id: string; icon: string }> = [
+      { id: 'money', icon: iconCoin() },
+      { id: 'fuel', icon: iconFuel() },
+      { id: 'ammunition', icon: iconAmmo() },
+      { id: 'industry', icon: iconGear() },
+      { id: 'manpower', icon: iconPeople() },
+      { id: '__population', icon: iconPopulation() },
+    ];
+    for (const chip of chips) {
+      const isPopulation = chip.id === '__population';
+      if (!isPopulation && !this.shell.db.resources.tryGet(chip.id)) continue;
+      const value = el('span', { class: 'res-value', text: '0' });
+      resources.set(chip.id, value);
+      resourceRow.appendChild(
+        el('div', { class: 'res-chip', title: isPopulation ? t('stat.population') : t(this.shell.db.resources.get(chip.id).nameKey) }, [
+          el('span', { class: 'res-icon', html: chip.icon }),
+          value,
         ]),
       );
-
-      const speedButtons = el('div', { class: 'hud-speed' });
-      const speeds: Array<{ speed: 0 | 1 | 2 | 4 | 8; label: string }> = [
-        { speed: 0, label: '❚❚' },
-        { speed: 1, label: '1×' },
-        { speed: 2, label: '2×' },
-        { speed: 4, label: '4×' },
-        { speed: 8, label: '8×' },
-      ];
-      for (const entry of speeds) {
-        const active =
-          entry.speed === 0 ? clock.paused : !clock.paused && clock.speed === entry.speed;
-        speedButtons.appendChild(
-          button(entry.label, () => {
-            if (entry.speed === 0) sim.setPaused(true);
-            else {
-              sim.setPaused(false);
-              sim.setSpeed(entry.speed);
-            }
-            this.refresh(true);
-          }, { class: `speed-btn ${active ? 'active' : ''}`, title: t(entry.speed === 0 ? 'ui.pause' : 'ui.speed') }),
-        );
-      }
-      this.topbar.appendChild(speedButtons);
-
-      const resources: Array<{ id: string; icon: string }> = [
-        { id: 'money', icon: iconCoin() },
-        { id: 'fuel', icon: iconFuel() },
-        { id: 'ammunition', icon: iconAmmo() },
-        { id: 'industry', icon: iconGear() },
-        { id: 'manpower', icon: iconPeople() },
-      ];
-      const resourceRow = el('div', { class: 'hud-resources' });
-      for (const res of resources) {
-        const def = this.shell.db.resources.tryGet(res.id);
-        if (!def) continue;
-        resourceRow.appendChild(
-          el('div', { class: 'res-chip', title: t(def.nameKey) }, [
-            el('span', { class: 'res-icon', html: res.icon }),
-            el('span', { class: 'res-value', text: fmt(country.resources[res.id] ?? 0) }),
-          ]),
-        );
-      }
-      this.topbar.appendChild(resourceRow);
     }
 
-    const notified = this.shell.sim ? this.shell.sim.ctx.state.eventState.log.length : 0;
-    this.topbar.appendChild(
-      el('div', { class: 'hud-icons' }, [
-        el('button', {
-          class: 'icon-btn',
-          attrs: { type: 'button', title: t('hud.notifications') },
-          html: `${iconBell()}${notified ? `<span class="icon-dot">${Math.min(9, notified % 10)}</span>` : ''}`,
-          on: { click: () => this.openPanel('events') },
-        }),
-        el('button', {
-          class: 'icon-btn',
-          attrs: { type: 'button', title: t('ui.menu') },
-          html: iconMenu(),
-          on: { click: () => this.openMainMenu() },
-        }),
+    const date = el('span', { class: 'clock-date', text: '' });
+    const time = el('span', { class: 'clock-time', text: '' });
+
+    const speedButtons: HTMLElement[] = [];
+    const speedRow = el('div', { class: 'hud-speed' });
+    const speeds: Array<{ speed: 0 | 1 | 2 | 4 | 8; label: string }> = [
+      { speed: 0, label: '❚❚' },
+      { speed: 1, label: '1×' },
+      { speed: 2, label: '2×' },
+      { speed: 4, label: '4×' },
+      { speed: 8, label: '8×' },
+    ];
+    for (const entry of speeds) {
+      const node = button(entry.label, () => {
+        const live = this.shell.sim;
+        if (!live) return;
+        if (entry.speed === 0) live.setPaused(true);
+        else {
+          live.setPaused(false);
+          live.setSpeed(entry.speed);
+        }
+        this.refresh(true);
+      }, { class: 'speed-btn', title: t(entry.speed === 0 ? 'ui.pause' : 'ui.speed') });
+      speedButtons.push(node);
+      speedRow.appendChild(node);
+    }
+
+    const bottom = el('div', { class: 'hud-row hud-row-res' }, [
+      resourceRow,
+      el('div', { class: 'hud-time-group' }, [
+        speedRow,
+        el('div', { class: 'hud-clock' }, [
+          el('span', { class: 'clock-chip', html: iconCalendar() }),
+          el('div', { class: 'clock-stack' }, [date, time]),
+        ]),
       ]),
-    );
+    ]);
+
+    this.topbar.append(top, bottom);
+    this.topValues = { resources, date, time, faction: factionName, factionSub, speed: speedButtons };
+    this.updateTopbar();
   }
 
+  /** Write live HUD values into nodes that already exist: no DOM churn. */
+  private updateTopbar(): void {
+    const values = this.topValues;
+    if (!values) return;
+    const sim = this.shell.sim;
+    const state = sim?.ctx.state;
+    const country = state ? state.countries[state.playerCountryId] : null;
+    if (sim && state && country) {
+      for (const [id, node] of values.resources) {
+        if (id === '__population') {
+          node.textContent = fmt(this.shell.db.countries.get(state.playerCountryId).population);
+        } else {
+          node.textContent = fmt(country.resources[id] ?? 0);
+        }
+      }
+      const clock = sim.ctx.clock;
+      const minutes = clock.totalMinutes % 1440;
+      values.date.textContent = clock.formatDate().split(' ').slice(0, 3).join(' ');
+      values.time.textContent = `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+      const rows = Object.values(state.regions).filter((r) => r.controllerId === state.playerCountryId).length;
+      values.factionSub.textContent = t('hud.regionsControlled', { count: rows });
+      values.speed.forEach((node, index) => {
+        const entry = [0, 1, 2, 4, 8][index] ?? 1;
+        const active = entry === 0 ? clock.paused : !clock.paused && clock.speed === entry;
+        node.classList.toggle('active', active);
+      });
+    } else {
+      for (const [, node] of values.resources) node.textContent = '—';
+      values.date.textContent = '—';
+      values.time.textContent = '--:--';
+    }
+  }
   private buildTools(): void {
     clear(this.tools);
     const tool = (label: string, html: string, action: () => void, title: string): HTMLElement =>
@@ -302,6 +379,7 @@ export class GameUI {
         el('span', { class: 'tool-label', text: label }),
       ]);
     this.tools.append(
+      tool('', iconLayers(), () => this.cycleLayers(), t('hud.mapLayers')),
       tool('', iconZoomIn(), () => {
         this.shell.camera.setZoom(this.shell.camera.zoom * 1.45);
         this.refresh(true);
@@ -310,8 +388,8 @@ export class GameUI {
         this.shell.camera.setZoom(this.shell.camera.zoom / 1.45);
         this.refresh(true);
       }, t('ui.zoomOut')),
-      tool('', iconLayers(), () => this.cycleLayers(), t('hud.mapLayers')),
       tool('', iconTarget(), () => this.focusHome(), t('hud.focusCapital')),
+      tool('', iconMenu(), () => this.openMainMenu(), t('ui.menu')),
     );
   }
 
@@ -367,10 +445,12 @@ export class GameUI {
   // ---- Menu / loading ----
 
   showMainMenu(): void {
+    document.body.classList.add('in-menu');
     this.menu.show(this.shell.menuInfo());
   }
 
   hideMenu(): void {
+    document.body.classList.remove('in-menu');
     this.menu.hide();
   }
 
@@ -379,10 +459,12 @@ export class GameUI {
   }
 
   showLoading(): void {
+    document.body.classList.add('in-menu');
     this.loading.show();
   }
 
   hideLoading(): void {
+    document.body.classList.remove('in-menu');
     this.loading.hide();
   }
 
@@ -544,18 +626,108 @@ export class GameUI {
 
   refresh(force = false): void {
     const now = performance.now();
-    if (!force && now - this.lastRefresh < 320) return;
+    if (!force && now - this.lastRefresh < 900) return;
     this.lastRefresh = now;
     this.buildTopbar();
-    this.renderCommandBar();
-    this.renderPanel();
-    this.renderMinimap();
+    this.renderCommandBar(force);
+    this.renderPanel(force);
+    this.renderSelectionStrip();
+    this.renderMinimap(force);
   }
 
-  private renderMinimap(): void {
+  private renderMinimap(force = false): void {
     const sim = this.shell.sim;
     if (!sim) return;
+    const now = performance.now();
+    if (!force && now - this.minimapAt < 380) return;
+    this.minimapAt = now;
     this.shell.renderer.renderMinimap(this.minimap, sim.ctx);
+  }
+
+  /**
+   * Floating selection card above the command bar: what is selected, its
+   * condition and a direct route into the detail panel.
+   */
+  private renderSelectionStrip(): void {
+    const sim = this.shell.sim;
+    if (!sim) {
+      this.selectionStrip.hidden = true;
+      return;
+    }
+    const selected = this.selectedUnits();
+    const cityId = this.selection.cityId;
+    const city = cityId ? sim.ctx.state.cities[cityId] : null;
+    const hpRatio = selected.length
+      ? Math.round((selected.reduce((a, u) => a + u.hp / u.maxHp, 0) / selected.length) * 20)
+      : 0;
+    const key = `${this.selection.unitIds.join(',')}|${cityId ?? ''}|${hpRatio}|${this.orderKind ?? ''}|${i18n.locale}`;
+    if (key === this.selectionKey) return;
+    this.selectionKey = key;
+    clear(this.selectionStrip);
+
+    if (selected.length === 0 && !city) {
+      this.selectionStrip.hidden = true;
+      return;
+    }
+    this.selectionStrip.hidden = false;
+
+    const badge = el('div', { class: 'strip-badge' });
+    const title = el('span', { class: 'strip-title', text: '' });
+    const sub = el('span', { class: 'strip-sub', text: '' });
+    const bars = el('div', { class: 'strip-bars' });
+    let thumb: HTMLElement | null = null;
+
+    if (selected.length > 0) {
+      const first = selected[0]!;
+      const def = sim.ctx.db.units.get(first.defId);
+      const country = sim.ctx.db.countries.get(first.ownerId);
+      badge.style.background = country.color;
+      badge.textContent = String(selected.length);
+      title.textContent = selected.length > 1 ? t('hud.groupSelected', { count: selected.length }) : t(def.nameKey);
+      sub.textContent = selected.length > 1
+        ? t('hud.groupHint')
+        : `${t(`category.${def.category}`)} · ${Math.round(first.hp)}/${first.maxHp} ${t('header.hp')}`;
+      bars.append(
+        stripBar('hp', selected.reduce((a, u) => a + u.hp / u.maxHp, 0) / selected.length),
+        stripBar('ammo', selected.reduce((a, u) => a + u.ammo / u.maxAmmo, 0) / selected.length),
+      );
+      const asset = this.shell.db.assets.tryGet(def.visualAssetId);
+      if (asset?.path) {
+        thumb = el('img', {
+          class: 'strip-thumb',
+          attrs: { src: this.shell.assets.url(asset.path), alt: '', loading: 'lazy', decoding: 'async' },
+        });
+      }
+    } else if (city && cityId) {
+      const def = this.shell.db.cities.tryGet(cityId);
+      const country = sim.ctx.db.countries.get(city.ownerId);
+      badge.style.background = country.color;
+      badge.textContent = '★';
+      title.textContent = def ? t(def.nameKey) : '';
+      sub.textContent = `${t('stat.population')} ${fmt(city.population)} · ${t(country.nameKey)}`;
+      bars.append(
+        stripBar('hp', clamp(city.economy ? Math.min(1, city.economy / 5000) : 0.4, 0, 1)),
+        stripBar('ammo', clamp(city.population ? Math.min(1, city.population / 2_000_000) : 0.35, 0, 1)),
+      );
+    }
+
+    this.selectionStrip.append(
+      el('button', {
+        class: 'strip-main',
+        attrs: { type: 'button', title: t('hud.details') },
+        on: { click: () => this.openPanel('context') },
+      }, [
+        badge,
+        el('div', { class: 'strip-text' }, [title, sub, bars]),
+      ]),
+      ...(thumb ? [thumb] : []),
+      el('button', {
+        class: 'strip-more',
+        attrs: { type: 'button', title: t('hud.details') },
+        html: iconChevron(),
+        on: { click: () => this.openPanel('context') },
+      }),
+    );
   }
 
   private selectedUnits(): UnitState[] {
@@ -585,7 +757,18 @@ export class GameUI {
 
   // ---- Command bar ----
 
-  private renderCommandBar(): void {
+  private renderCommandBar(force = false): void {
+    const key = [
+      this.selection.unitIds.join(','),
+      this.selection.cityId ?? '',
+      this.orderKind ?? '',
+      this.panelOpen ? 1 : 0,
+      this.panelMode,
+      i18n.locale,
+      Math.round((this.selectedUnits()[0]?.hp ?? 0) / 10),
+    ].join('|');
+    if (!force && key === this.commandKey) return;
+    this.commandKey = key;
     clear(this.command);
     const sim = this.shell.sim;
     if (!sim) return;
@@ -680,7 +863,19 @@ export class GameUI {
 
   // ---- Contextual panel ----
 
-  private renderPanel(): void {
+  private renderPanel(force = false): void {
+    const key = [
+      this.panelMode,
+      this.selection.unitIds.join(','),
+      this.selection.cityId ?? '',
+      this.selection.regionId ?? '',
+      this.cityTab,
+      i18n.locale,
+      this.panelOpen ? 1 : 0,
+      this.panelVersion,
+    ].join('|');
+    if (!force && key === this.panelKey) return;
+    this.panelKey = key;
     clear(this.panel);
     const sim = this.shell.sim;
     if (!sim) {
@@ -1331,28 +1526,33 @@ export class GameUI {
     }
   }
 
+  /**
+   * Per-frame hook. Deliberately tiny: it only expires toasts and asks for a
+   * throttled value refresh. It never lays out or rebuilds the HUD.
+   */
   update(): void {
     const now = performance.now();
-    for (const toast of [...this.toastList]) {
-      if (now > toast.expires) {
-        toast.node.classList.add('toast-out');
-        setTimeout(() => toast.node.remove(), 300);
-        this.toastList = this.toastList.filter((entry) => entry !== toast);
-      }
+    for (let i = this.toastList.length - 1; i >= 0; i--) {
+      const toast = this.toastList[i]!;
+      if (now <= toast.expires) continue;
+      toast.node.classList.add('toast-out');
+      const node = toast.node;
+      window.setTimeout(() => node.remove(), 300);
+      this.toastList.splice(i, 1);
     }
     if (this.saveState === 'saved' && this.saveStateTimer && now > this.saveStateTimer) {
       this.saveState = null;
       this.saveStateTimer = 0;
       this.renderSaveFlag();
     }
-    this.refreshTimer += 1;
-    if (this.refreshTimer % 15 === 0) this.refresh();
+    this.refresh(false);
   }
 
   // ---- Menus / modals ----
 
   private modal(title: string, content: HTMLElement[], onClose?: () => void): void {
     clear(this.modalRoot);
+    this.modalRoot.classList.remove('fullscreen');
     const backdrop = el('div', {
       class: 'modal-backdrop',
       on: {
@@ -1404,9 +1604,12 @@ export class GameUI {
       ]);
     }));
     this.modal(t('game.selectCountry'), [
-      el('p', { class: 'hint', text: t('game.selectCountryHint') }),
+      el('p', { class: 'hint country-hint', text: t('game.selectCountryHint') }),
       grid,
     ]);
+    this.modalRoot.classList.add('fullscreen');
+    const head = this.modalRoot.querySelector('.modal-head h2');
+    if (head) head.textContent = t('game.selectCountry');
   }
 
   startCampaign(countryId: string): void {
@@ -1451,6 +1654,17 @@ export class GameUI {
   }
 
   openSettings(): void {
+    const qualitySelect = el('select', {
+      class: 'select',
+      on: {
+        change: (event) => {
+          this.shell.setQuality((event.target as HTMLSelectElement).value as QualityTier);
+        },
+      },
+    }, (['high', 'medium', 'low'] as QualityTier[]).map((tier) =>
+      el('option', { text: t(`quality.${tier}`), attrs: { value: tier, selected: this.shell.renderer.currentQuality === tier } }),
+    ));
+
     const languageSelect = el('select', {
       class: 'select',
       on: {
@@ -1477,6 +1691,7 @@ export class GameUI {
 
     this.modal(t('ui.settings'), [
       section('ui.language', [languageSelect]),
+      section('ui.quality', [qualitySelect, el('p', { class: 'hint', text: t('ui.qualityHint') })]),
       section('ui.audio', [
         el('label', { class: 'toggle-row' }, [
           el('span', { text: t('ui.audio') }),
@@ -1654,6 +1869,25 @@ export class GameUI {
 }
 
 // ---- Small presentation helpers ----
+
+function stripBar(tone: string, ratio: number): HTMLElement {
+  return el('span', { class: `strip-bar ${tone}` }, [
+    el('span', { class: 'strip-bar-fill', style: { width: `${clamp(ratio, 0, 1) * 100}%` } }),
+  ]);
+}
+
+function iconCalendar(): string {
+  return `<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.4"/></svg>`;
+}
+function iconMail(): string {
+  return `<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 7.5l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+}
+function iconPopulation(): string {
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+}
+function iconChevron(): string {
+  return `<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
 
 function statChip(label: string, value: string): HTMLElement {
   return el('div', { class: 'stat-chip' }, [

@@ -106,11 +106,15 @@ export class DebugOverlay {
       .map((e) => `[${e.level}] ${e.scope}: ${e.msg}`)
       .join('\n');
 
+    const perf = this.renderer.performance;
+    const memory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
     this.lines.textContent = [
-      `fps=${this.fps.toFixed(1)}  tick=${ctx.clock.tick}  date=${ctx.clock.format()}  speed=${ctx.clock.speed}x ${ctx.clock.paused ? 'paused' : 'running'}`,
+      `fps=${this.fps.toFixed(1)}  frame=${perf.frameMs.toFixed(1)}ms  render=${perf.renderMs.toFixed(2)}ms  tick=${ctx.clock.tick}  date=${ctx.clock.format()}  speed=${ctx.clock.speed}x ${ctx.clock.paused ? 'paused' : 'running'}`,
+      `terrain=${perf.terrainMs.toFixed(2)}ms fog=${perf.fogMs.toFixed(2)}ms city=${perf.cityMs.toFixed(2)}ms unit=${perf.unitMs.toFixed(2)}ms minimap=${perf.minimapMs.toFixed(2)}ms`,
+      `quality=${perf.quality} dpr=${this.renderer.camera.dpr} tiles=${perf.tiles} res=${perf.resolution} pending=${perf.pendingTiles} drawCalls=${perf.drawCalls}`,
+      `visible units=${perf.visibleUnits}/${perf.totalUnits} cities=${perf.visibleCities} heap=${memory ? (memory.usedJSHeapSize / 1048576).toFixed(0) + 'MB' : 'n/a'}`,
       `zoom=${this.camera.zoom.toFixed(3)} band=${this.camera.band} cam=${this.camera.centerX.toFixed(0)},${this.camera.centerY.toFixed(0)}`,
       `units=${state.units.length} buildings=${state.buildings.length} cities=${Object.keys(state.cities).length} regions=${Object.keys(state.regions).length}`,
-      `render chunks=${this.renderer.renderStats.chunksDrawn} cache=${this.renderer.cachedChunks} units=${this.renderer.renderStats.unitsDrawn}`,
       `player=${state.playerCountryId} supply=${averageSupply(ctx, state.playerCountryId).toFixed(2)} contacts=${state.fog.contacts.length}`,
       `--- scheduler ---`,
       schedulerRows,
