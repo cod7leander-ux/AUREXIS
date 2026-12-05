@@ -60,7 +60,7 @@ export class FogLayer {
     this.scratch = alpha;
     for (let i = 0; i < alpha.length; i++) {
       const flag = vis[i] ?? 0;
-      alpha[i] = flag === 2 ? 0 : flag === 1 ? 54 : 168;
+      alpha[i] = flag === 2 ? 0 : flag === 1 ? 54 : 202;
     }
     // One separable blur at cell resolution: the frontier becomes a soft
     // gradient without any per-frame canvas filter.

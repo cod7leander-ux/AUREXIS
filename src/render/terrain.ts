@@ -749,32 +749,41 @@ function paintPropsCell(
       break;
     }
     case 'urban': {
+      // Below tactical scale a cell is too small for a block plan: the flat
+      // urban tone plus the city label reads better than a black slab.
+      if (minSide(w, h) < 90) return;
       if (hash2(col, row, 53) < 0.16) return;
-      const blocks = Math.max(4, Math.min(11, Math.round(w / 26)));
+      // Continuous asphalt underneath, so the gaps read as streets rather than
+      // as the cell boundary showing through.
+      ctx.fillStyle = 'rgba(44, 50, 52, 0.45)';
+      ctx.fillRect(px, py, w, h);
+      const blocks = Math.max(3, Math.min(9, Math.round(w / 32)));
       const slotW = w / blocks;
       const slotH = h / blocks;
+      ctx.globalAlpha = 0.5;
       for (let i = 0; i < blocks * blocks; i++) {
         const bx = i % blocks;
         const by = Math.floor(i / blocks);
         const hx = hash2(col * 11 + bx, row * 7 + by, 29);
         const x = px + bx * slotW;
         const y = py + by * slotH;
-        const pad = minSide(slotW, slotH) * (0.09 + hx * 0.12);
+        const pad = minSide(slotW, slotH) * 0.08;
         const bw = slotW - pad * 2;
         const bh = slotH - pad * 2;
-        if (hx < 0.07) {
-          ctx.fillStyle = 'rgba(70, 92, 60, 0.75)';
+        if (hx < 0.12) {
+          ctx.fillStyle = 'rgba(74, 94, 62, 0.55)';
           ctx.fillRect(x + pad, y + pad, bw, bh);
           continue;
         }
-        const lift = 1 + hx * Math.min(3, w / 110);
-        ctx.fillStyle = 'rgba(12, 16, 18, 0.3)';
+        const lift = 1 + hx * Math.min(2.4, w / 150);
+        ctx.fillStyle = 'rgba(10, 14, 16, 0.22)';
         ctx.fillRect(x + pad + lift, y + pad + lift, bw, bh);
         ctx.fillStyle = style.dark;
         ctx.fillRect(x + pad, y + pad, bw, bh);
         ctx.fillStyle = style.light;
-        ctx.fillRect(x + pad, y + pad, bw, Math.max(1, bh * 0.4));
+        ctx.fillRect(x + pad, y + pad, bw, Math.max(1, bh * 0.32));
       }
+      ctx.globalAlpha = 1;
       break;
     }
     case 'swamp': {
