@@ -1,0 +1,650 @@
+/* ==========================================================================
+   AUREXIS reference theme, pass 1.
+
+   Visual-only layer loaded after styles.css. It changes no layout logic and
+   no DOM: it re-skins the existing HUD classes toward the reference art
+   (bevelled gold frames, deep glass plates, larger type and icons, coloured
+   resource icons, glowing active states).
+   ========================================================================== */
+
+:root {
+  --hud-top-h: 96px;
+  --hud-cmd-h: 94px;
+
+  --plate: linear-gradient(180deg, rgba(18, 44, 60, 0.95) 0%, rgba(8, 22, 32, 0.97) 52%, rgba(3, 10, 16, 0.98) 100%);
+  --plate-soft: linear-gradient(180deg, rgba(20, 46, 62, 0.9), rgba(7, 19, 28, 0.94));
+  --plate-gold: linear-gradient(180deg, rgba(236, 196, 104, 0.42) 0%, rgba(120, 86, 26, 0.55) 55%, rgba(60, 40, 10, 0.7) 100%);
+  --frame: linear-gradient(180deg, #f8e2a4 0%, #c99d4a 30%, #5d461d 58%, #b88f43 82%, #f1d38c 100%);
+  --frame-soft: linear-gradient(180deg, rgba(248, 226, 164, 0.7), rgba(110, 84, 36, 0.35) 50%, rgba(214, 176, 96, 0.6));
+  --frame-cyan: linear-gradient(180deg, rgba(150, 225, 255, 0.55), rgba(40, 90, 120, 0.25) 50%, rgba(120, 200, 240, 0.45));
+  --bevel: inset 0 1px 0 rgba(255, 238, 196, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.6), inset 0 0 22px rgba(0, 0, 0, 0.45);
+  --drop: 0 8px 22px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.5);
+  --glow-gold: 0 0 16px rgba(255, 200, 100, 0.32);
+  --text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.5);
+
+  --res-money: #ffd46b;
+  --res-fuel: #ff9b54;
+  --res-ammo: #e8e2cf;
+  --res-industry: #9fc4d8;
+  --res-manpower: #7fe0a0;
+  --res-population: #8bd9f7;
+}
+
+/* Shared frame recipe: gradient border with a rounded inner plate. */
+.hud-top,
+.cmd-bar,
+.ctx-panel,
+.minimap-card,
+.selection-strip,
+.modal,
+.tool-btn {
+  border: 1.5px solid transparent;
+}
+
+/* ---------- Top HUD ---------- */
+
+.hud-top {
+  padding-inline: 10px;
+  border-width: 0 0 1.5px;
+  background:
+    linear-gradient(180deg, rgba(10, 28, 40, 0.98) 0%, rgba(5, 15, 23, 0.95) 100%) padding-box,
+    var(--frame) border-box;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 -10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.hud-row-top {
+  height: 44px;
+  border-bottom: 1px solid rgba(217, 181, 98, 0.22);
+}
+
+.hud-row-res {
+  height: 50px;
+  gap: 8px;
+}
+
+.faction-flag {
+  width: 32px;
+  height: 21px;
+  border-radius: 3px;
+  border: 1.5px solid #e9c97a;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), var(--glow-gold);
+}
+
+.faction-name {
+  font-size: 13.5px;
+  text-shadow: var(--text-shadow);
+}
+
+.faction-sub {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.brand-word {
+  font-size: 19px;
+  letter-spacing: 0.3em;
+  filter: drop-shadow(0 1px 0 rgba(30, 18, 2, 0.9)) drop-shadow(0 0 12px rgba(255, 208, 120, 0.45));
+}
+
+.brand-rule {
+  width: 44px;
+  height: 1.5px;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  background: var(--plate-soft) padding-box, var(--frame-soft) border-box;
+  border: 1.5px solid transparent;
+  color: #e7d3a2;
+  box-shadow: var(--bevel), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.icon-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.icon-dot {
+  min-width: 16px;
+  height: 16px;
+  font-size: 9.5px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ff6a5c, #b8322a);
+  box-shadow: 0 0 8px rgba(255, 90, 70, 0.55);
+}
+
+.res-chip {
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px 0 7px;
+  border-radius: 17px;
+  border: 1.5px solid transparent;
+  background: var(--plate-soft) padding-box, var(--frame-soft) border-box;
+  box-shadow: var(--bevel), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.res-icon {
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.35));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  filter: drop-shadow(0 0 5px currentColor);
+}
+
+/* Chip order in gameUI.ts: money, fuel, ammunition, industry, manpower, population. */
+.res-chip:nth-child(1) .res-icon { color: var(--res-money); }
+.res-chip:nth-child(2) .res-icon { color: var(--res-fuel); }
+.res-chip:nth-child(3) .res-icon { color: var(--res-ammo); }
+.res-chip:nth-child(4) .res-icon { color: var(--res-industry); }
+.res-chip:nth-child(5) .res-icon { color: var(--res-manpower); }
+.res-chip:nth-child(6) .res-icon { color: var(--res-population); }
+
+.res-value {
+  font-size: 14px;
+  color: #fbf4e2;
+  text-shadow: var(--text-shadow);
+}
+
+.hud-speed {
+  gap: 0;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(3, 10, 16, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(217, 181, 98, 0.3), inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.speed-btn {
+  min-width: 34px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.speed-btn.active {
+  color: #1a1204;
+  background: linear-gradient(180deg, #ffe7a8 0%, #e0b457 50%, #a87b2a 100%);
+  box-shadow: 0 0 12px rgba(255, 200, 100, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  text-shadow: none;
+}
+
+.hud-clock {
+  height: 34px;
+  gap: 7px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  background: var(--plate-soft) padding-box, var(--frame-cyan) border-box;
+  box-shadow: var(--bevel);
+}
+
+.clock-chip {
+  width: 18px;
+  height: 18px;
+}
+
+.clock-date {
+  font-size: 10px;
+  color: #cfe3ee;
+}
+
+.clock-time {
+  font-size: 14px;
+  text-shadow: 0 0 8px rgba(139, 217, 247, 0.55);
+}
+
+/* ---------- Map tool rail ---------- */
+
+.map-tools {
+  gap: 8px;
+}
+
+.tool-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(30, 64, 84, 0.95), rgba(5, 14, 21, 0.98) 72%) padding-box,
+    var(--frame) border-box;
+  color: #f0d79a;
+  box-shadow: var(--drop), var(--bevel);
+}
+
+.tool-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tool-btn:active {
+  box-shadow: var(--glow-gold), var(--bevel);
+}
+
+/* ---------- Minimap ---------- */
+
+.minimap-card {
+  width: 172px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--plate) padding-box, var(--frame) border-box;
+  box-shadow: var(--drop), var(--bevel);
+}
+
+.minimap-head {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  text-shadow: var(--text-shadow);
+}
+
+.minimap-canvas {
+  height: 88px;
+  border-radius: 6px;
+  border: 1px solid rgba(139, 217, 247, 0.35);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- Selection card (unit / city) ---------- */
+
+.selection-strip {
+  inset-inline-start: 190px;
+  max-width: 380px;
+  padding: 8px;
+  border-radius: 11px;
+  background: var(--plate) padding-box, var(--frame) border-box;
+  box-shadow: var(--drop), var(--bevel);
+}
+
+.strip-badge {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+  border: 1.5px solid #f1d38c;
+  box-shadow: var(--glow-gold);
+}
+
+.strip-title {
+  font-size: 15px;
+  color: #fff7e2;
+  text-shadow: var(--text-shadow);
+}
+
+.strip-sub {
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.strip-bars {
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.strip-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.strip-thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(217, 181, 98, 0.55);
+  background: radial-gradient(circle at 50% 40%, rgba(139, 217, 247, 0.28), rgba(4, 12, 18, 0.9) 72%);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
+}
+
+.strip-more svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Context / city panel ---------- */
+
+.ctx-panel {
+  width: min(380px, 70vw);
+  border-radius: 12px;
+  background: var(--plate) padding-box, var(--frame) border-box;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), var(--bevel);
+}
+
+.ctx-header {
+  padding: 11px 12px 10px;
+  border-bottom: 1.5px solid rgba(217, 181, 98, 0.45);
+  background:
+    linear-gradient(180deg, rgba(236, 196, 104, 0.24), rgba(236, 196, 104, 0.03)),
+    linear-gradient(90deg, rgba(14, 40, 56, 0.95), rgba(6, 17, 24, 0.95));
+}
+
+.ctx-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.ctx-title {
+  font-size: 20px;
+  color: #fff8e6;
+  text-shadow: var(--text-shadow);
+}
+
+.ctx-sub {
+  font-size: 11.5px;
+}
+
+.ctx-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1.5px solid transparent;
+  background: var(--plate-soft) padding-box, var(--frame-soft) border-box;
+  color: #f0d79a;
+}
+
+.ctx-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ctx-body {
+  padding: 10px 11px 14px;
+}
+
+.ctx-tabs {
+  gap: 4px;
+  padding-bottom: 8px;
+}
+
+.ctx-tab {
+  padding: 7px 11px 8px;
+  font-size: 11.5px;
+  border-radius: 6px;
+  color: var(--text-dim);
+  background: rgba(10, 26, 36, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(139, 217, 247, 0.12);
+}
+
+.ctx-tab.active {
+  color: #1a1204;
+  background: linear-gradient(180deg, #ffe7a8 0%, #dcae52 55%, #a87b2a 100%);
+  box-shadow: 0 0 12px rgba(255, 200, 100, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.ctx-tab.active::after {
+  display: none;
+}
+
+.panel-subhead,
+.section-title {
+  font-size: 10.5px;
+  color: var(--gold-bright);
+  opacity: 1;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(217, 181, 98, 0.22);
+}
+
+.hint {
+  font-size: 11.5px;
+}
+
+.stat-chip,
+.stat-cell {
+  border-radius: 7px;
+  border: 1px solid rgba(139, 217, 247, 0.16);
+  background: linear-gradient(180deg, rgba(22, 50, 66, 0.85), rgba(8, 22, 30, 0.85));
+  box-shadow: var(--bevel);
+}
+
+.stat-chip-label { font-size: 9px; }
+.stat-chip-value { font-size: 14px; color: #fff4d8; }
+.stat-cell-label { font-size: 10px; }
+.stat-cell-value { font-size: 13px; }
+
+.bar-track,
+.progress {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.progress-fill,
+.bar-fill {
+  box-shadow: 0 0 8px rgba(139, 217, 247, 0.45);
+}
+
+.labelled-bar-head { font-size: 10px; }
+
+.weapon-row,
+.list-row,
+.queue-row {
+  padding: 8px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  background: linear-gradient(180deg, rgba(18, 42, 56, 0.7), rgba(8, 22, 30, 0.7));
+}
+
+.list-value { font-size: 12px; }
+
+.card-grid { gap: 6px; }
+
+.prod-card {
+  gap: 3px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  background: var(--plate-soft) padding-box, var(--frame-soft) border-box;
+  box-shadow: var(--bevel), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.prod-card:active:not(:disabled) {
+  box-shadow: var(--glow-gold), var(--bevel);
+}
+
+.prod-name { font-size: 12.5px; color: #fff6df; }
+.prod-cost { font-size: 10.5px; font-weight: 700; color: var(--res-money); }
+.prod-time { font-size: 10px; }
+
+.tech-card,
+.diplo-card {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 217, 247, 0.16);
+  background: linear-gradient(180deg, rgba(18, 42, 56, 0.8), rgba(8, 22, 30, 0.8));
+  box-shadow: var(--bevel);
+}
+
+.tech-name,
+.research-name { font-size: 12.5px; }
+.entity-name { font-size: 13px; }
+
+.badge {
+  padding: 2px 8px;
+  font-size: 9.5px;
+  border-radius: 10px;
+}
+
+.btn {
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px solid transparent;
+  background: var(--plate-soft) padding-box, var(--frame-soft) border-box;
+  box-shadow: var(--bevel), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.btn-small { padding: 6px 9px; font-size: 10.5px; }
+
+.btn-primary {
+  color: #1a1204;
+  background: linear-gradient(180deg, #ffe9ad 0%, #e2b65a 50%, #a77a28 100%) padding-box, var(--frame) border-box;
+  box-shadow: var(--glow-gold), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  text-shadow: none;
+}
+
+.btn-danger {
+  color: #ffd0cb;
+  background: linear-gradient(180deg, rgba(150, 46, 40, 0.85), rgba(70, 18, 16, 0.9)) padding-box, linear-gradient(180deg, #ff9b90, #7a2620) border-box;
+}
+
+.select {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.toggle-row,
+.event-row { font-size: 12px; padding-block: 8px; }
+
+/* ---------- Bottom command deck ---------- */
+
+.cmd-bar {
+  inset-inline: 8px;
+  padding: 7px 10px;
+  gap: 10px;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(16, 40, 54, 0.97) 0%, rgba(5, 15, 22, 0.98) 100%) padding-box,
+    var(--frame) border-box;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.55), var(--bevel);
+}
+
+.cmd-identity {
+  width: 132px;
+}
+
+.cmd-title {
+  font-size: 14px;
+  color: #fff6df;
+  text-shadow: var(--text-shadow);
+}
+
+.cmd-sub { font-size: 10.5px; color: var(--text-dim); }
+.cmd-order-hint { font-size: 10px; }
+
+.cmd-buttons { gap: 7px; }
+
+.cmd-btn {
+  min-width: 64px;
+  max-width: 104px;
+  height: 76px;
+  gap: 5px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(70, 130, 160, 0.28), transparent 60%),
+    linear-gradient(180deg, rgba(20, 46, 62, 0.95), rgba(5, 14, 21, 0.98)) padding-box,
+    var(--frame-soft) border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: var(--bevel), 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.cmd-icon {
+  width: 30px;
+  height: 30px;
+  color: #f2d48a;
+  filter: drop-shadow(0 0 6px rgba(255, 200, 100, 0.4)) drop-shadow(0 1px 0 rgba(0, 0, 0, 0.8));
+}
+
+.cmd-label {
+  font-size: 11px;
+  color: #dbe8ef;
+  text-shadow: var(--text-shadow);
+}
+
+.cmd-btn.active {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(255, 230, 160, 0.4), transparent 65%),
+    linear-gradient(180deg, rgba(150, 110, 36, 0.85), rgba(60, 40, 10, 0.95)) padding-box,
+    var(--frame) border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: 0 0 20px rgba(255, 200, 100, 0.45), var(--bevel);
+}
+
+.cmd-btn.active .cmd-icon { color: #fff3cc; }
+.cmd-btn.active .cmd-label { color: #fff3cc; }
+
+.cmd-btn.danger.active {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(255, 140, 120, 0.4), transparent 65%),
+    linear-gradient(180deg, rgba(150, 46, 40, 0.9), rgba(60, 14, 12, 0.95)) padding-box,
+    linear-gradient(180deg, #ffb2a8, #8a2a22) border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: 0 0 20px rgba(255, 90, 70, 0.45), var(--bevel);
+}
+
+/* ---------- Toasts, save flag, modals ---------- */
+
+.toast {
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: var(--plate);
+  box-shadow: var(--drop);
+}
+
+.save-flag {
+  padding: 6px 14px;
+  font-size: 11px;
+  border-radius: 14px;
+}
+
+.modal {
+  border-radius: 14px;
+  background: var(--plate) padding-box, var(--frame) border-box;
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.8), var(--bevel);
+}
+
+.modal-head {
+  padding: 12px 14px;
+  border-bottom: 1.5px solid rgba(217, 181, 98, 0.45);
+  background: linear-gradient(180deg, rgba(236, 196, 104, 0.24), rgba(236, 196, 104, 0.03));
+}
+
+.modal-head h2 {
+  font-size: 17px;
+  text-shadow: var(--text-shadow);
+}
+
+.modal-body {
+  padding: 12px 14px 16px;
+}
+
+/* ---------- Short landscape phones ---------- */
+
+@media (max-height: 430px) {
+  :root {
+    --hud-top-h: 84px;
+    --hud-cmd-h: 80px;
+  }
+  .hud-row-top { height: 38px; }
+  .hud-row-res { height: 44px; }
+  .res-chip { height: 30px; }
+  .res-value { font-size: 12.5px; }
+  .speed-btn { height: 26px; min-width: 30px; }
+  .hud-clock { height: 30px; }
+  .cmd-btn { height: 64px; }
+  .cmd-icon { width: 25px; height: 25px; }
+  .cmd-label { font-size: 10px; }
+  .minimap-card { width: 150px; }
+  .minimap-canvas { height: 76px; }
+  .selection-strip { inset-inline-start: 168px; }
+  .tool-btn { width: 36px; height: 36px; }
+}
+
+/* ---------- Narrow portrait phones ---------- */
+
+@media (max-width: 420px) {
+  .cmd-identity { display: none; }
+  .cmd-btn { min-width: 56px; }
+  .selection-strip {
+    inset-inline-start: 8px;
+    bottom: calc(var(--hud-cmd-h) + 128px + env(safe-area-inset-bottom, 0px));
+  }
+}

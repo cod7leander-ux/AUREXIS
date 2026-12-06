@@ -1,4 +1,5 @@
 import './styles.css';
+import './styles/reference-theme.css';
 import { bootstrap } from './app';
 import { i18n, type Locale } from './i18n/i18n';
 
