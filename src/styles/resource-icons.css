@@ -1,0 +1,72 @@
+/* AUREXIS original HUD resource artwork.
+   The live resource order is fixed in GameUI: money, fuel, ammunition,
+   industry, manpower, population. These assets are drawn for this project and
+   replace the former single-colour line glyphs without changing game logic. */
+
+.res-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  padding: 0;
+  overflow: visible;
+  isolation: isolate;
+  background: radial-gradient(circle at 42% 38%, rgba(255,255,255,.16), rgba(3,10,15,.62) 68%, rgba(0,0,0,.82));
+  border: 1px solid rgba(242,211,140,.32);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.14), inset 0 -3px 7px rgba(0,0,0,.48), 0 2px 5px rgba(0,0,0,.58);
+}
+
+.res-icon::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -6px;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  filter: saturate(1.12) contrast(1.04) drop-shadow(0 3px 2px rgba(0,0,0,.7));
+  transform: translateY(-1px);
+}
+
+/* Keep the existing inline icon as a zero-layout fallback for very old
+   WebViews that cannot paint external SVG backgrounds. */
+.res-icon > svg {
+  width: 1px;
+  height: 1px;
+  opacity: .01;
+}
+
+.res-chip:nth-child(1) .res-icon::before { background-image: url('../assets/ui/icons/resource-money.svg'); }
+.res-chip:nth-child(2) .res-icon::before { background-image: url('../assets/ui/icons/resource-fuel.svg'); }
+.res-chip:nth-child(3) .res-icon::before { background-image: url('../assets/ui/icons/resource-ammo.svg'); }
+.res-chip:nth-child(4) .res-icon::before { background-image: url('../assets/ui/icons/resource-industry.svg'); }
+.res-chip:nth-child(5) .res-icon::before { background-image: url('../assets/ui/icons/resource-manpower.svg'); }
+.res-chip:nth-child(6) .res-icon::before { background-image: url('../assets/ui/icons/resource-population.svg'); }
+
+.res-chip:nth-child(1) .res-icon { box-shadow: inset 0 1px 1px rgba(255,255,255,.2), 0 0 11px rgba(255,190,57,.25), 0 2px 5px rgba(0,0,0,.58); }
+.res-chip:nth-child(2) .res-icon { box-shadow: inset 0 1px 1px rgba(255,255,255,.2), 0 0 11px rgba(255,112,40,.24), 0 2px 5px rgba(0,0,0,.58); }
+.res-chip:nth-child(3) .res-icon { box-shadow: inset 0 1px 1px rgba(255,255,255,.2), 0 0 10px rgba(232,226,207,.18), 0 2px 5px rgba(0,0,0,.58); }
+.res-chip:nth-child(4) .res-icon { box-shadow: inset 0 1px 1px rgba(255,255,255,.2), 0 0 11px rgba(115,192,230,.23), 0 2px 5px rgba(0,0,0,.58); }
+.res-chip:nth-child(5) .res-icon { box-shadow: inset 0 1px 1px rgba(255,255,255,.2), 0 0 11px rgba(93,224,139,.22), 0 2px 5px rgba(0,0,0,.58); }
+.res-chip:nth-child(6) .res-icon { box-shadow: inset 0 1px 1px rgba(255,255,255,.2), 0 0 11px rgba(89,202,247,.23), 0 2px 5px rgba(0,0,0,.58); }
+
+@media (max-height: 430px), (max-width: 760px) {
+  .res-icon {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+  }
+  .res-icon::before { inset: -5px; }
+}
+
+@media (max-width: 520px) {
+  .res-icon {
+    width: 23px;
+    height: 23px;
+    flex-basis: 23px;
+  }
+  .res-icon::before { inset: -4px; }
+}
