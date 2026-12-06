@@ -182,6 +182,10 @@ export function deserializeSave(payload: unknown): LoadResult {
   if (!gameState.countries || !gameState.units || !gameState.regions) {
     throw new Error('save: incomplete game state');
   }
+  if (!gameState.warehouse || typeof gameState.warehouse !== 'object') {
+    gameState.warehouse = {};
+    warnings.push('save missing warehouse state; rebuilt on load');
+  }
   // The map may have grown since the save; fog and cell indices must fit.
   if (gameState.fog.visibility.length === 0) {
     warnings.push('save has empty fog; rebuilt on load');
@@ -413,5 +417,5 @@ export function formatPlaytime(seconds: number | undefined): string {
   const total = Math.max(0, Math.round(seconds ?? 0));
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  return h > 0 ? `${h} ${'h'} ${m}${'m'}` : `${m}${'m'}`;
 }

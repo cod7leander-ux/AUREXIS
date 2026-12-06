@@ -49,6 +49,25 @@ export interface CountryState {
   };
 }
 
+export interface WarehouseResourceState {
+  /** Maximum amount this country's depots can stage for this resource. */
+  capacity: number;
+  /** Amount currently staged and available to logistics this hour. */
+  stored: number;
+  /** Maximum amount that can be issued from depots per simulation hour. */
+  throughputPerHour: number;
+  /** Amount already issued during the current warehouse hour. */
+  usedThisHour: number;
+}
+
+export interface CountryWarehouseState {
+  countryId: string;
+  resources: Record<string, WarehouseResourceState>;
+  totalCapacity: number;
+  efficiency: number;
+  lastUpdatedTick: number;
+}
+
 export interface AIState {
   focus: 'economy' | 'military' | 'research' | 'defense';
   threat: number;
@@ -211,6 +230,8 @@ export interface GameState {
   clock: ClockState;
   playerCountryId: string;
   countries: Record<string, CountryState>;
+  /** Operational stockpile/throughput state used by logistics resupply. */
+  warehouse: Record<string, CountryWarehouseState>;
   regions: Record<string, RegionState>;
   cities: Record<string, CityState>;
   buildings: BuildingState[];
@@ -478,6 +499,7 @@ export function createGameState(db: GameDatabase, options: NewGameOptions = {}):
     },
     playerCountryId,
     countries,
+    warehouse: {},
     regions,
     cities,
     buildings,

@@ -6,6 +6,7 @@ import { updateMovement } from './movement';
 import { updateCombat } from './combat';
 import { updateCapture } from './capture';
 import { updateSensors } from './sensors';
+import { updateWarehouse } from './warehouse';
 import { updateLogistics } from './logistics';
 import { updateProduction } from './production';
 import { updateResearch } from './research';
@@ -44,6 +45,7 @@ export function createSimulation(db: GameDatabase, state: GameState): Simulation
   ctx.scheduler.add('combat', 1, (c) => updateCombat(c));
   ctx.scheduler.add('capture', 15, (c) => updateCapture(c));
   ctx.scheduler.add('sensors', 15, (c) => updateSensors(c));
+  ctx.scheduler.add('warehouse', 60, (c) => updateWarehouse(c));
   ctx.scheduler.add('logistics', 60, (c) => updateLogistics(c));
   ctx.scheduler.add('production', 60, (c) => updateProduction(c));
   ctx.scheduler.add('research', 60, (c) => updateResearch(c));
@@ -53,8 +55,10 @@ export function createSimulation(db: GameDatabase, state: GameState): Simulation
   ctx.scheduler.add('diplomacy', 1440, (c) => updateDiplomacy(c), 3);
   registerAI(ctx);
 
-  // Prime derived state so the first frame already shows supply, contacts, weather.
+  // Prime derived state so the first frame already shows supply, depot capacity,
+  // contacts and weather.
   updateWeather(ctx);
+  updateWarehouse(ctx);
   updateLogistics(ctx);
   updateSensors(ctx);
 

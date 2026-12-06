@@ -2,6 +2,7 @@ import { clamp, dist } from '../core/util';
 import { latLonToWorld, type WorldPoint } from '../geo/coords';
 import type { GameDatabase } from '../data/database';
 import type { GameContext } from './context';
+import { withdrawWarehouseResource } from './warehouse';
 
 /**
  * Logistics: supply sources propagate through the region graph, units draw
@@ -105,14 +106,10 @@ export function updateLogistics(ctx: GameContext): void {
       const fuelNeed = unit.maxFuel - unit.fuel;
       const ammoRate = Math.min(ammoNeed, (8 + unit.maxAmmo * 0.12) * supply);
       const fuelRate = Math.min(fuelNeed, (6 + unit.maxFuel * 0.1) * supply);
-      const ammoStock = country.resources.ammunition ?? 0;
-      const fuelStock = country.resources.fuel ?? 0;
-      const ammoTaken = Math.min(ammoRate, ammoStock);
-      const fuelTaken = Math.min(fuelRate, fuelStock);
+      const ammoTaken = withdrawWarehouseResource(ctx, unit.ownerId, 'ammunition', ammoRate);
+      const fuelTaken = withdrawWarehouseResource(ctx, unit.ownerId, 'fuel', fuelRate);
       unit.ammo += ammoTaken;
       unit.fuel += fuelTaken;
-      country.resources.ammunition = ammoStock - ammoTaken;
-      country.resources.fuel = fuelStock - fuelTaken;
 
       unit.readiness = clamp(unit.readiness + 0.1 * supply, 0, 1);
       unit.morale = clamp(unit.morale + 0.9 * supply, 0, 100);
