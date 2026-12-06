@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { newGame } from './helpers';
-import { canAfford, spend } from '../src/sim/economy';
+import { afterEach, describe, expect, it } from 'vitest';
+import { newGame, testDb } from './helpers';
+import { canAfford, spend, updateEconomy } from '../src/sim/economy';
 import { enqueueProduction, updateProduction } from '../src/sim/production';
 
 describe('economy and production', () => {
@@ -73,5 +73,41 @@ describe('economy and production', () => {
     const entry = state.production[0];
     expect(entry).toBeDefined();
     expect(entry!.remainingHours).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * tuning.taxBaseMultiplier used to be dead config: updateEconomy() read it and
+ * then multiplied the tax base by a hardcoded 25, so editing the value had no
+ * effect at all. These tests lock the knob to real behaviour.
+ */
+describe('tax base multiplier tuning', () => {
+  const db = testDb();
+  const original = db.config.tuning.taxBaseMultiplier;
+
+  afterEach(() => {
+    db.config.tuning.taxBaseMultiplier = original;
+  });
+
+  function incomeWithMultiplier(multiplier: number): number {
+    db.config.tuning.taxBaseMultiplier = multiplier;
+    const { sim } = newGame('country.usa', db);
+    const report = updateEconomy(sim.ctx).find((r) => r.countryId === 'country.usa');
+    expect(report).toBeDefined();
+    return report!.income;
+  }
+
+  it('raises daily income when the coefficient is raised', () => {
+    const low = incomeWithMultiplier(25);
+    const high = incomeWithMultiplier(50);
+    expect(low).toBeGreaterThan(0);
+    expect(high).toBeGreaterThan(low);
+  });
+
+  it('falls back to the historical coefficient on a damaged value', () => {
+    const normal = incomeWithMultiplier(25);
+    const broken = incomeWithMultiplier(0);
+    // A zero/invalid config must not silently zero out every economy.
+    expect(broken).toBe(normal);
   });
 });
