@@ -3,6 +3,7 @@ import './styles/reference-theme.css';
 import './styles/resource-icons.css';
 import './styles/config-screens.css';
 import './styles/country-select-art.css';
+import './styles/operational-screens.css';
 import { bootstrap } from './app';
 import { installConfigScreens } from './ui/configScreensIntegration';
 import { i18n, type Locale } from './i18n/i18n';
