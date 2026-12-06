@@ -3,6 +3,7 @@ import type { AssetManager } from '../assets/assetRegistry';
 import { createLogger } from '../core/log';
 
 const log = createLogger('audio');
+const MASTER_VOLUME = 0.8;
 
 /**
  * Audio system. Gameplay emits logical audio events (`audio.weapon.cannon`);
@@ -22,6 +23,7 @@ export class AudioSystem {
   /** Music beds are streamed (never fully decoded) to keep mobile memory low. */
   private musicElement: HTMLAudioElement | null = null;
   private musicVolume = 0.35;
+  private sfxVolume = 0.9;
   private lastPlayed = new Map<string, number>();
   private unsub: Array<() => void> = [];
 
@@ -39,13 +41,13 @@ export class AudioSystem {
     }
     this.ctx = new Ctor();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.8;
+    this.master.gain.value = this.enabled ? MASTER_VOLUME : 0;
     this.master.connect(this.ctx.destination);
     this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = 0.35;
+    this.musicGain.gain.value = this.musicVolume;
     this.musicGain.connect(this.master);
     this.sfxGain = this.ctx.createGain();
-    this.sfxGain.gain.value = 0.9;
+    this.sfxGain.gain.value = this.sfxVolume;
     this.sfxGain.connect(this.master);
   }
 
@@ -68,7 +70,7 @@ export class AudioSystem {
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    if (this.master) this.master.gain.value = enabled ? 0.8 : 0;
+    if (this.master) this.master.gain.value = enabled ? MASTER_VOLUME : 0;
     if (this.musicElement) this.musicElement.muted = !enabled;
   }
 
@@ -83,7 +85,8 @@ export class AudioSystem {
   }
 
   setSfxVolume(v: number): void {
-    if (this.sfxGain) this.sfxGain.gain.value = Math.max(0, Math.min(1, v));
+    this.sfxVolume = Math.max(0, Math.min(1, v));
+    if (this.sfxGain) this.sfxGain.gain.value = this.sfxVolume;
   }
 
   async play(eventId: string, volume = 1): Promise<void> {

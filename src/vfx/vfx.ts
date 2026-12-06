@@ -33,6 +33,7 @@ export class VfxSystem {
   private sprites = new Map<string, HTMLCanvasElement>();
   private off = (): void => {};
   private maxParticles = 260;
+  private enabled = true;
 
   constructor(defs: VfxDef[]) {
     for (const def of defs) this.defs.set(def.id, def);
@@ -47,7 +48,18 @@ export class VfxSystem {
     this.maxParticles = Math.max(20, max);
   }
 
+  /** Disabling VFX immediately releases active effects and stops all VFX work. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) this.clear();
+  }
+
+  get isEnabled(): boolean {
+    return this.enabled;
+  }
+
   spawn(vfxId: string, x: number, y: number, scale = 1): void {
+    if (!this.enabled) return;
     const def = this.defs.get(vfxId);
     if (!def) {
       log.debug(`unknown vfx "${vfxId}"`);
@@ -91,6 +103,7 @@ export class VfxSystem {
 
   /** @param dtSeconds real-time delta (effects are not simulation-timed). */
   update(dtSeconds: number): void {
+    if (!this.enabled) return;
     const dt = dtSeconds * 1000;
     let i = 0;
     while (i < this.active) {
@@ -107,6 +120,7 @@ export class VfxSystem {
   }
 
   render(canvas: CanvasRenderingContext2D, view: ViewTransform, quality: 'high' | 'medium' | 'low' = 'high'): void {
+    if (!this.enabled) return;
     const count = quality === 'low' ? Math.min(this.active, 60) : quality === 'medium' ? Math.min(this.active, 140) : this.active;
     const scaleFactor = Math.max(0.6, Math.min(2, view.scale / 30));
     canvas.save();
