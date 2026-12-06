@@ -14,6 +14,7 @@ import { updateEconomy, recomputeModifiers } from './economy';
 import { updateWeather } from './weather';
 import { updateEvents } from './events';
 import { updateDiplomacy } from './diplomacy';
+import { seedAllCommanders, updateCommanders } from './commander';
 import { registerAI } from '../ai';
 import type { GameSpeed } from '../core/time';
 
@@ -46,6 +47,7 @@ export function createSimulation(db: GameDatabase, state: GameState): Simulation
   ctx.scheduler.add('capture', 15, (c) => updateCapture(c));
   ctx.scheduler.add('sensors', 15, (c) => updateSensors(c));
   ctx.scheduler.add('warehouse', 60, (c) => updateWarehouse(c));
+  ctx.scheduler.add('commanders', 60, (c) => updateCommanders(c));
   ctx.scheduler.add('logistics', 60, (c) => updateLogistics(c));
   ctx.scheduler.add('production', 60, (c) => updateProduction(c));
   ctx.scheduler.add('research', 60, (c) => updateResearch(c));
@@ -56,7 +58,8 @@ export function createSimulation(db: GameDatabase, state: GameState): Simulation
   registerAI(ctx);
 
   // Prime derived state so the first frame already shows supply, depot capacity,
-  // contacts and weather.
+  // contacts and weather. Officers are seeded once; loaded rosters are kept.
+  seedAllCommanders(ctx);
   updateWeather(ctx);
   updateWarehouse(ctx);
   updateLogistics(ctx);
