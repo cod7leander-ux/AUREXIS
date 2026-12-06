@@ -9,73 +9,78 @@ const log = createLogger('settings');
 
 const STORAGE_KEY = 'aurexis.settings';
 
-/** Visual tiers shown to the player. "ultra" maps onto the renderer's high. */
-export type VisualTier = 'ultra' | 'high' | 'medium' | 'low';
-export type ResolutionTier = 'high' | 'medium' | 'low';
+/** Graphics modes shown to the player. Auto allows adaptive renderer changes. */
+export type QualityMode = 'auto' | QualityTier;
 
 export interface GameSettings {
-  visual: VisualTier;
-  resolution: ResolutionTier;
-  shadows: boolean;
+  quality: QualityMode;
   effects: boolean;
   terrainDetail: boolean;
   showGrid: boolean;
   showSupply: boolean;
+  showCities: boolean;
+  showContacts: boolean;
   masterAudio: boolean;
   musicVolume: number;
   sfxVolume: number;
   inputMode: InputMode;
-  edgeScroll: boolean;
-  confirmOrders: boolean;
-  autosave: boolean;
-  pauseOnFocusLoss: boolean;
-  showTutorialHints: boolean;
   debugOverlay: boolean;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
-  visual: 'high',
-  resolution: 'high',
-  shadows: true,
+  quality: 'auto',
   effects: true,
   terrainDetail: true,
   showGrid: false,
   showSupply: false,
+  showCities: true,
+  showContacts: true,
   masterAudio: true,
   musicVolume: 0.35,
   sfxVolume: 0.9,
   inputMode: 'inspect',
-  edgeScroll: false,
-  confirmOrders: false,
-  autosave: true,
-  pauseOnFocusLoss: true,
-  showTutorialHints: true,
   debugOverlay: false,
 };
 
-/** Renderer tier behind each visual preset. Ultra and High share the tier but
- *  differ in the extra detail switches the preset turns on. */
-const TIER_FOR_VISUAL: Record<VisualTier, QualityTier> = {
-  ultra: 'high',
-  high: 'high',
-  medium: 'medium',
-  low: 'low',
-};
+function asQuality(value: unknown): QualityMode {
+  if (value === 'auto' || value === 'high' || value === 'medium' || value === 'low') return value;
+  // Backward compatibility with the old fake "ultra" setting: map it to the
+  // real high tier rather than keeping an unsupported option in the UI.
+  if (value === 'ultra') return 'high';
+  return DEFAULT_SETTINGS.quality;
+}
 
-/** Presets applied when the player picks a visual tier. */
-const VISUAL_PRESETS: Record<VisualTier, Pick<GameSettings, 'shadows' | 'effects' | 'terrainDetail' | 'resolution'>> = {
-  ultra: { shadows: true, effects: true, terrainDetail: true, resolution: 'high' },
-  high: { shadows: true, effects: true, terrainDetail: true, resolution: 'high' },
-  medium: { shadows: false, effects: true, terrainDetail: true, resolution: 'medium' },
-  low: { shadows: false, effects: false, terrainDetail: false, resolution: 'low' },
-};
+function asBool(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function asVolume(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
+}
+
+function asInputMode(value: unknown): InputMode {
+  return value === 'inspect' || value === 'select' || value === 'order' ? value : DEFAULT_SETTINGS.inputMode;
+}
 
 export function loadSettings(): GameSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<GameSettings>;
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return {
+      quality: asQuality(parsed.quality ?? parsed.visual),
+      effects: asBool(parsed.effects, DEFAULT_SETTINGS.effects),
+      terrainDetail: asBool(parsed.terrainDetail, DEFAULT_SETTINGS.terrainDetail),
+      showGrid: asBool(parsed.showGrid, DEFAULT_SETTINGS.showGrid),
+      showSupply: asBool(parsed.showSupply, DEFAULT_SETTINGS.showSupply),
+      showCities: asBool(parsed.showCities, DEFAULT_SETTINGS.showCities),
+      showContacts: asBool(parsed.showContacts, DEFAULT_SETTINGS.showContacts),
+      masterAudio: asBool(parsed.masterAudio, DEFAULT_SETTINGS.masterAudio),
+      musicVolume: asVolume(parsed.musicVolume, DEFAULT_SETTINGS.musicVolume),
+      sfxVolume: asVolume(parsed.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
+      inputMode: asInputMode(parsed.inputMode),
+      debugOverlay: asBool(parsed.debugOverlay, DEFAULT_SETTINGS.debugOverlay),
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -93,11 +98,14 @@ export function saveSettings(settings: GameSettings): void {
 export interface SettingsHost {
   db: GameDatabase;
   setQuality(tier: QualityTier): void;
+  setQualityMode(mode: 'auto' | 'manual'): void;
+  setEffectsEnabled(on: boolean): void;
+  readonly effectsEnabled: boolean;
   setInputMode(mode: InputMode): void;
   setLocale(locale: Locale): void;
   toggleDebug(): void;
-  debugEnabled: boolean;
-  /** Renderer layer switches (roads, cities, grid, supply, fog, contacts). */
+  readonly debugEnabled: boolean;
+  /** Renderer layer switches (roads, cities, grid, supply, contacts). */
   setLayer(name: 'grid' | 'supply' | 'roads' | 'cities' | 'contacts', on: boolean): void;
   setAudioEnabled(on: boolean): void;
   setMusicVolume(v: number): void;
@@ -138,7 +146,8 @@ function tx(key: string, fallback: string, params?: Record<string, string | numb
 /**
  * Settings screen, built to the reference composition: a framed console with a
  * titled header, a vertical tab rail, a scrolling body of grouped rows and a
- * footer with Reset / Back. Every row is a live control over the engine.
+ * footer with Reset / Back. Every control shown here is wired to a real runtime
+ * API; unsupported placeholders are intentionally not rendered.
  */
 export class SettingsScreen {
   readonly root: HTMLElement;
@@ -230,11 +239,18 @@ export class SettingsScreen {
   /** Push every stored setting into the engine. Called on boot and on reset. */
   applyAll(): void {
     const s = this.settings;
-    this.host.setQuality(TIER_FOR_VISUAL[s.visual]);
+    if (s.quality === 'auto') {
+      this.host.setQualityMode('auto');
+    } else {
+      this.host.setQualityMode('manual');
+      this.host.setQuality(s.quality);
+    }
+    this.host.setEffectsEnabled(s.effects);
     this.host.setLayer('grid', s.showGrid);
     this.host.setLayer('supply', s.showSupply);
     this.host.setLayer('roads', s.terrainDetail);
-    this.host.setLayer('contacts', true);
+    this.host.setLayer('cities', s.showCities);
+    this.host.setLayer('contacts', s.showContacts);
     this.host.setAudioEnabled(s.masterAudio);
     this.host.setMusicVolume(s.musicVolume);
     this.host.setSfxVolume(s.sfxVolume);
@@ -315,55 +331,18 @@ export class SettingsScreen {
   private buildGraphics(): void {
     const s = this.settings;
     this.body.append(
-      this.group(tx('settings.visualQuality', 'Visual quality'), [
+      this.group(tx('settings.visualQuality', 'Render quality'), [
         this.choiceRow(
-          tx('settings.preset', 'Quality preset'),
-          tx('settings.presetHint', 'Sets resolution, shadows and terrain detail together'),
+          tx('settings.preset', 'Quality mode'),
+          tx('settings.presetHint', 'Auto adapts to frame rate; manual tiers stay locked'),
           [
-            { id: 'ultra', label: tx('settings.ultra', 'Ultra') },
+            { id: 'auto', label: tx('settings.auto', 'Auto') },
             { id: 'high', label: tx('settings.high', 'High') },
             { id: 'medium', label: tx('settings.medium', 'Medium') },
             { id: 'low', label: tx('settings.low', 'Low') },
           ],
-          s.visual,
-          (id) => {
-            const tier = id as VisualTier;
-            const preset = VISUAL_PRESETS[tier];
-            this.commit((next) => {
-              next.visual = tier;
-              next.shadows = preset.shadows;
-              next.effects = preset.effects;
-              next.terrainDetail = preset.terrainDetail;
-              next.resolution = preset.resolution;
-            });
-          },
-        ),
-        this.choiceRow(
-          tx('settings.resolution', 'Resolution scale'),
-          tx('settings.resolutionHint', 'Lower values render fewer pixels and raise frame rate'),
-          [
-            { id: 'high', label: tx('settings.high', 'High') },
-            { id: 'medium', label: tx('settings.medium', 'Medium') },
-            { id: 'low', label: tx('settings.low', 'Low') },
-          ],
-          s.resolution,
-          (id) => {
-            const res = id as ResolutionTier;
-            this.commit((next) => {
-              next.resolution = res;
-              // Resolution drives the renderer tier directly; keep the preset
-              // label honest instead of silently disagreeing with it.
-              next.visual = res === 'high' ? (next.visual === 'low' ? 'high' : next.visual) : res === 'medium' ? 'medium' : 'low';
-            });
-          },
-        ),
-      ]),
-      this.group(tx('settings.detail', 'Detail'), [
-        this.toggleRow(
-          tx('settings.shadows', 'Shadows'),
-          tx('settings.shadowsHint', 'Drop shadows under units, cities and terrain relief'),
-          s.shadows,
-          (on) => this.commit((next) => { next.shadows = on; }),
+          s.quality,
+          (id) => this.commit((next) => { next.quality = id as QualityMode; }),
         ),
         this.toggleRow(
           tx('settings.effects', 'Visual effects'),
@@ -372,8 +351,8 @@ export class SettingsScreen {
           (on) => this.commit((next) => { next.effects = on; }),
         ),
         this.toggleRow(
-          tx('settings.terrainDetail', 'Terrain detail'),
-          tx('settings.terrainDetailHint', 'Roads, rivers, bridges and biome texture'),
+          tx('settings.terrainDetail', 'Road network detail'),
+          tx('settings.terrainDetailHint', 'Show roads and bridges on the strategic map'),
           s.terrainDetail,
           (on) => this.commit((next) => { next.terrainDetail = on; }),
         ),
@@ -390,6 +369,18 @@ export class SettingsScreen {
           tx('settings.showSupplyHint', 'Shade regions by how well supplied they are'),
           s.showSupply,
           (on) => this.commit((next) => { next.showSupply = on; }),
+        ),
+        this.toggleRow(
+          tx('settings.showCities', 'Cities'),
+          tx('settings.showCitiesHint', 'Show city markers and labels'),
+          s.showCities,
+          (on) => this.commit((next) => { next.showCities = on; }),
+        ),
+        this.toggleRow(
+          tx('settings.showContacts', 'Detected contacts'),
+          tx('settings.showContactsHint', 'Show enemy contacts discovered by sensors'),
+          s.showContacts,
+          (on) => this.commit((next) => { next.showContacts = on; }),
         ),
       ]),
     );
@@ -438,18 +429,6 @@ export class SettingsScreen {
           s.inputMode,
           (id) => this.commit((next) => { next.inputMode = id as InputMode; }),
         ),
-        this.toggleRow(
-          tx('settings.confirmOrders', 'Confirm attack orders'),
-          tx('settings.confirmOrdersHint', 'Ask before committing an attack on a defended target'),
-          s.confirmOrders,
-          (on) => this.commit((next) => { next.confirmOrders = on; }, false),
-        ),
-        this.toggleRow(
-          tx('settings.edgeScroll', 'Edge scrolling'),
-          tx('settings.edgeScrollHint', 'Pan the map when the pointer reaches a screen edge (desktop)'),
-          s.edgeScroll,
-          (on) => this.commit((next) => { next.edgeScroll = on; }, false),
-        ),
       ]),
       this.group(tx('settings.shortcuts', 'Keyboard shortcuts'), [
         this.infoRow(tx('settings.keyPause', 'Pause / resume'), 'Space'),
@@ -487,26 +466,6 @@ export class SettingsScreen {
   private buildGameplay(): void {
     const s = this.settings;
     this.body.append(
-      this.group(tx('settings.campaign', 'Campaign'), [
-        this.toggleRow(
-          tx('settings.autosave', 'Autosave'),
-          tx('settings.autosaveHint', 'Write the autosave slot periodically and when the app is backgrounded'),
-          s.autosave,
-          (on) => this.commit((next) => { next.autosave = on; }, false),
-        ),
-        this.toggleRow(
-          tx('settings.pauseOnFocusLoss', 'Pause when minimised'),
-          tx('settings.pauseOnFocusLossHint', 'Freeze the simulation while the app is in the background'),
-          s.pauseOnFocusLoss,
-          (on) => this.commit((next) => { next.pauseOnFocusLoss = on; }, false),
-        ),
-        this.toggleRow(
-          tx('settings.tutorialHints', 'Tutorial hints'),
-          tx('settings.tutorialHintsHint', 'Show contextual tips the first time a system is opened'),
-          s.showTutorialHints,
-          (on) => this.commit((next) => { next.showTutorialHints = on; }, false),
-        ),
-      ]),
       this.group(tx('settings.advanced', 'Advanced'), [
         this.toggleRow(
           tx('settings.debugOverlay', 'Debug overlay'),
