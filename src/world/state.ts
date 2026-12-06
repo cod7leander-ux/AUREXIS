@@ -68,6 +68,27 @@ export interface CountryWarehouseState {
   lastUpdatedTick: number;
 }
 
+/** A single officer that can be assigned to one live unit for real combat/logistics bonuses. */
+export interface CommanderState {
+  id: number;
+  countryId: string;
+  name: string;
+  /** 1..5, drives the base stat spread and the UI rank label. */
+  rank: number;
+  offense: number;
+  defense: number;
+  logistics: number;
+  experience: number;
+  level: number;
+  assignedUnitId: number | null;
+}
+
+export interface CountryCommanderRoster {
+  countryId: string;
+  officers: CommanderState[];
+  nextId: number;
+}
+
 export interface AIState {
   focus: 'economy' | 'military' | 'research' | 'defense';
   threat: number;
@@ -232,6 +253,8 @@ export interface GameState {
   countries: Record<string, CountryState>;
   /** Operational stockpile/throughput state used by logistics resupply. */
   warehouse: Record<string, CountryWarehouseState>;
+  /** Officer rosters, keyed by country id. */
+  commanders: Record<string, CountryCommanderRoster>;
   regions: Record<string, RegionState>;
   cities: Record<string, CityState>;
   buildings: BuildingState[];
@@ -500,6 +523,7 @@ export function createGameState(db: GameDatabase, options: NewGameOptions = {}):
     playerCountryId,
     countries,
     warehouse: {},
+    commanders: {},
     regions,
     cities,
     buildings,
