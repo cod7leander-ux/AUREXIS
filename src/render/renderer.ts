@@ -1495,4 +1495,235 @@ export function paintCampaignBackdrop(
   }
 }
 
+/**
+ * Political world map for the country selection screen.
+ *
+ * Painted once per screen size from the real map grid (the same bilinear
+ * colour field the battlefield uses), so the selected country's territory is
+ * shown in place instead of a decorative graphic. The crop runs from 84°N to
+ * 58°S to skip the empty polar band, and the field is supersampled before
+ * downscaling so coastlines read as drawn curves, not cell stairs.
+ */
+export function paintWorldMap(
+  canvas: HTMLCanvasElement,
+  db: GameDatabase,
+  options: { width: number; height: number; highlight?: string | null },
+): void {
+  const width = Math.max(1, Math.round(options.width));
+  const height = Math.max(1, Math.round(options.height));
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const map = db.map;
+  const cols = map.grid.cols;
+  const rows = map.grid.rows;
+
+  // Country index per cell, resolved once (no per-pixel database lookups).
+  const countryIndex = new Map<string, number>();
+  const ownerOf = new Int16Array(cols * rows).fill(-1);
+  for (const country of db.countries.all()) {
+    const ci = db.countryIndex.get(country.id);
+    if (ci === undefined) continue;
+    countryIndex.set(country.id, ci);
+    for (const regionId of db.countryRegions[ci] ?? []) {
+      const ri = db.regionIndex.get(regionId);
+      if (ri === undefined) continue;
+      for (const cell of db.regionCells[ri] ?? []) ownerOf[cell] = ci;
+    }
+  }
+
+  const countryColors = db.countries.all().map((country) => hexToRgb(country.color));
+  const lut = new Uint8Array(cols * rows * 3);
+  for (let cell = 0; cell < cols * rows; cell++) {
+    const base = hexToRgb(styleFor(map.terrainAtCell(cell).id).base);
+    const o = cell * 3;
+    const tint = ownerOf[cell]! >= 0 ? 0.1 : 0;
+    let r = base[0] + 6;
+    let g = base[1] + 8;
+    let b = base[2] + 10;
+    if (tint > 0) {
+      const rgb = countryColors[ownerOf[cell]!] ?? [140, 150, 160];
+      r = r * (1 - tint) + rgb[0]! * tint;
+      g = g * (1 - tint) + rgb[1]! * tint;
+      b = b * (1 - tint) + rgb[2]! * tint;
+    }
+    lut[o] = r;
+    lut[o + 1] = g;
+    lut[o + 2] = b;
+  }
+
+  // Crop and fit: 84°N … 58°S, contained in the panel with correct aspect.
+  const latTop = 84;
+  const latBottom = -58;
+  const rowTop = ((90 - latTop) / 180) * rows;
+  const rowBottom = ((90 - latBottom) / 180) * rows;
+  const cropCols = cols;
+  const cropRows = rowBottom - rowTop;
+  const aspect = cropCols / cropRows;
+  const mapW = Math.max(1, Math.min(width, Math.round(height * aspect)));
+  const mapH = Math.max(1, Math.round(mapW / aspect));
+  const offsetX = Math.round((width - mapW) / 2);
+  const offsetY = Math.round((height - mapH) / 2);
+
+  // Backdrop: deep ocean so a letterboxed panel never shows raw page black.
+  const bg = ctx.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, '#061927');
+  bg.addColorStop(0.6, '#04121d');
+  bg.addColorStop(1, '#020b12');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  const field = document.createElement('canvas');
+  field.width = mapW;
+  field.height = mapH;
+  const fctx = field.getContext('2d');
+  if (!fctx) return;
+  const image = fctx.createImageData(mapW, mapH);
+  const data = image.data;
+  for (let y = 0; y < mapH; y++) {
+    const v = rowTop + (y / mapH) * cropRows;
+    for (let x = 0; x < mapW; x++) {
+      const u = (x / mapW) * cols;
+      // Gentle warp plus bilinear taps: smooth, organic coastlines.
+      const fx = u + (sampleNoise(u * 1.2 + 21, v * 1.2 + 7) - 0.5) * 1.1;
+      const fy = v + (sampleNoise(u * 1.2 + 61, v * 1.2 + 47) - 0.5) * 1.1;
+      let x0 = Math.floor(fx);
+      let y0 = Math.floor(fy);
+      const tx = fx - x0;
+      const ty = fy - y0;
+      if (x0 < 0) x0 = 0;
+      else if (x0 >= cols) x0 = cols - 1;
+      if (y0 < 0) y0 = 0;
+      else if (y0 >= rows) y0 = rows - 1;
+      const x1 = x0 + 1 < cols ? x0 + 1 : x0;
+      const y1 = y0 + 1 < rows ? y0 + 1 : y0;
+      const o00 = (y0 * cols + x0) * 3;
+      const o10 = (y0 * cols + x1) * 3;
+      const o01 = (y1 * cols + x0) * 3;
+      const o11 = (y1 * cols + x1) * 3;
+      const w00 = (1 - tx) * (1 - ty);
+      const w10 = tx * (1 - ty);
+      const w01 = (1 - tx) * ty;
+      const w11 = tx * ty;
+      const relief = 0.96 + sampleNoise(u * 2.4 + 5, v * 2.4 + 9) * 0.16;
+      const p = (y * mapW + x) * 4;
+      data[p] = (lut[o00]! * w00 + lut[o10]! * w10 + lut[o01]! * w01 + lut[o11]! * w11) * relief;
+      data[p + 1] = (lut[o00 + 1]! * w00 + lut[o10 + 1]! * w10 + lut[o01 + 1]! * w01 + lut[o11 + 1]! * w11) * relief;
+      data[p + 2] = (lut[o00 + 2]! * w00 + lut[o10 + 2]! * w10 + lut[o01 + 2]! * w01 + lut[o11 + 2]! * w11) * relief;
+      data[p + 3] = 255;
+    }
+  }
+  fctx.putImageData(image, 0, 0);
+
+  const px = (col: number): number => (col / cols) * mapW;
+  const py = (row: number): number => ((row - rowTop) / cropRows) * mapH;
+
+  // Selected territory: a translucent tactical green wash over its cells.
+  const highlightCi = options.highlight ? countryIndex.get(options.highlight) : undefined;
+  const outline = new Path2D();
+  const highlight = new Path2D();
+  if (highlightCi !== undefined) {
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const cell = row * cols + col;
+        if (ownerOf[cell] !== highlightCi) continue;
+        highlight.rect(px(col), py(row), px(col + 1) - px(col) + 0.4, py(row + 1) - py(row) + 0.4);
+        if (col > 0 && ownerOf[cell - 1] !== highlightCi) {
+          outline.moveTo(px(col), py(row));
+          outline.lineTo(px(col), py(row + 1));
+        }
+        if (col < cols - 1 && ownerOf[cell + 1] !== highlightCi) {
+          outline.moveTo(px(col + 1), py(row));
+          outline.lineTo(px(col + 1), py(row + 1));
+        }
+        if (row > 0 && ownerOf[cell - cols] !== highlightCi) {
+          outline.moveTo(px(col), py(row));
+          outline.lineTo(px(col + 1), py(row));
+        }
+        if (row < rows - 1 && ownerOf[cell + cols] !== highlightCi) {
+          outline.moveTo(px(col), py(row + 1));
+          outline.lineTo(px(col + 1), py(row + 1));
+        }
+      }
+    }
+    fctx.save();
+    fctx.fillStyle = 'rgba(64, 210, 128, 0.34)';
+    fctx.fill(highlight);
+    fctx.strokeStyle = 'rgba(126, 255, 178, 0.95)';
+    fctx.lineWidth = Math.max(1.2, mapW * 0.004);
+    fctx.shadowColor = 'rgba(90, 255, 160, 0.85)';
+    fctx.shadowBlur = Math.max(3, mapW * 0.012);
+    fctx.stroke(outline);
+    fctx.restore();
+  }
+
+  // National borders as fine map ink.
+  const borders = new Path2D();
+  const ownerAt = (col: number, row: number): number =>
+    col < 0 || row < 0 || col >= cols || row >= rows ? -1 : ownerOf[row * cols + col]!;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const own = ownerAt(col, row);
+      if (own < 0) continue;
+      if (ownerAt(col - 1, row) !== own) {
+        borders.moveTo(px(col), py(row));
+        borders.lineTo(px(col), py(row + 1));
+      }
+      if (ownerAt(col, row - 1) !== own) {
+        borders.moveTo(px(col), py(row));
+        borders.lineTo(px(col + 1), py(row));
+      }
+    }
+  }
+  fctx.strokeStyle = 'rgba(226, 238, 244, 0.2)';
+  fctx.lineWidth = Math.max(0.7, mapW * 0.0022);
+  fctx.stroke(borders);
+
+  // Graticule over the field only.
+  fctx.save();
+  fctx.beginPath();
+  fctx.rect(0, 0, mapW, mapH);
+  fctx.clip();
+  fctx.strokeStyle = 'rgba(150, 210, 235, 0.1)';
+  fctx.lineWidth = 1;
+  for (let lon = -150; lon <= 150; lon += 30) {
+    const gx = ((lon + 180) / 360) * mapW;
+    fctx.beginPath();
+    fctx.moveTo(gx, 0);
+    fctx.lineTo(gx, mapH);
+    fctx.stroke();
+  }
+  for (let lat = -40; lat <= 80; lat += 20) {
+    const gy = py(((90 - lat) / 180) * rows);
+    fctx.beginPath();
+    fctx.moveTo(0, gy);
+    fctx.lineTo(mapW, gy);
+    fctx.stroke();
+  }
+  fctx.restore();
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(field, offsetX, offsetY, mapW, mapH);
+
+  // Frame the chart: hairline + edge shading so the panel reads as a table.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(offsetX, offsetY, mapW, mapH);
+  ctx.clip();
+  const vignette = ctx.createRadialGradient(
+    offsetX + mapW / 2, offsetY + mapH / 2, Math.min(mapW, mapH) * 0.36,
+    offsetX + mapW / 2, offsetY + mapH / 2, Math.max(mapW, mapH) * 0.72,
+  );
+  vignette.addColorStop(0, 'rgba(2, 10, 16, 0)');
+  vignette.addColorStop(1, 'rgba(2, 10, 16, 0.55)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(offsetX, offsetY, mapW, mapH);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(139, 217, 247, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(offsetX + 0.5, offsetY + 0.5, mapW - 1, mapH - 1);
+}
+
 export { latLonToWorld };

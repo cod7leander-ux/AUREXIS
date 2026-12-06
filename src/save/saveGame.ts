@@ -324,6 +324,54 @@ export function readSaveMeta(slot: string): SaveSlotInfo | null {
   }
 }
 
+export type SaveSlotState = 'empty' | 'ok' | 'corrupt';
+
+export interface SaveSlotStatus {
+  slot: string;
+  state: SaveSlotState;
+  savedAt?: number;
+  meta?: SaveMeta;
+  reason?: string;
+  /** The main copy was unreadable and a valid backup exists. */
+  recovered?: boolean;
+}
+
+/**
+ * Classify a slot before the player taps Load: empty, valid, or corrupt.
+ *
+ * The old load dialog only called readSaveMeta(), which returns null for both
+ * an empty slot and a damaged one, so a corrupt save looked empty (Load was
+ * disabled with no explanation) and the failure only surfaced on tap. This
+ * inspects the payload and the backup copy without decoding the whole state.
+ */
+export function readSaveStatus(slot: string): SaveSlotStatus {
+  if (!storageAvailable()) return { slot, state: 'empty' };
+  let firstProblem: string | null = null;
+  for (const [index, key] of [PREFIX + slot, PREFIX + slot + BAK].entries()) {
+    const raw = localStorage.getItem(key);
+    if (!raw) continue;
+    try {
+      const doc = JSON.parse(raw) as SerializedSave;
+      const problems = validateSavePayload(doc);
+      if (problems.length) {
+        firstProblem = firstProblem ?? problems[0]!;
+        continue;
+      }
+      return {
+        slot,
+        state: 'ok',
+        savedAt: doc.savedAt,
+        meta: doc.meta,
+        recovered: index > 0,
+      };
+    } catch (err) {
+      firstProblem = firstProblem ?? (err as Error).message;
+    }
+  }
+  if (firstProblem) return { slot, state: 'corrupt', reason: firstProblem };
+  return { slot, state: 'empty' };
+}
+
 export function listSaves(): SaveSlotInfo[] {
   const out: SaveSlotInfo[] = [];
   if (!storageAvailable()) return out;

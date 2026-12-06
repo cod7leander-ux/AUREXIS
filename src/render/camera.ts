@@ -26,13 +26,33 @@ export class Camera {
   height = 600;
   dpr = 1;
 
-  readonly minZoom = 0.018;
   readonly maxZoom = 5;
+
+  /**
+   * Smallest zoom that still keeps the viewport fully inside the world.
+   *
+   * This used to be the constant 0.018, which is smaller than the zoom at
+   * which the world fills a tall phone screen. Zooming out past that point
+   * left the viewport taller than the map, and the uncovered area was painted
+   * with the flat canvas background: a hard horizontal seam with the top and
+   * bottom of the screen in one colour and the world in another. Deriving the
+   * floor from the viewport means the map always fills the screen, so the
+   * world is one continuous image at every zoom level.
+   */
+  get minZoom(): number {
+    const fit = Math.max(this.width / WORLD_WIDTH_KM, this.height / WORLD_HEIGHT_KM);
+    // 0.2% margin keeps the source rect inside the baked layer despite
+    // floating point error at exactly-fit zoom.
+    return Math.min(this.maxZoom, fit * 1.002);
+  }
 
   resize(width: number, height: number, dpr: number): void {
     this.width = width;
     this.height = height;
     this.dpr = dpr;
+    // Rotating the device changes the fit zoom; re-clamp so a landscape zoom
+    // level cannot leave the map short of the new, taller viewport.
+    this.zoom = clamp(this.zoom, this.minZoom, this.maxZoom);
     this.clampCenter();
   }
 

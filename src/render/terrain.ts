@@ -566,9 +566,17 @@ export class TerrainCache {
   }
 
   private enqueue(level: Level, col: number, row: number, cx: number, cy: number): void {
-    const key = `${level}:${col},${row}:${this.version}`;
-    if (this.tiles.has(key) || this.inFlight.has(key)) return;
-    this.inFlight.add(`${level}:${col},${row}`);
+    // Two different keys on purpose: cached tiles are versioned (a political
+    // change invalidates them) while the in-flight set only tracks a bake in
+    // progress. The guard used to test the versioned key against the
+    // unversioned in-flight set, so it never matched and the same tile was
+    // queued again on every frame - thousands of duplicate bakes (the pending
+    // count reached 6,493 at rest), wasted CPU and late tiles.
+    const tileKey = `${level}:${col},${row}:${this.version}`;
+    const slot = `${level}:${col},${row}`;
+    if (this.tiles.has(tileKey) || this.inFlight.has(slot)) return;
+    if (this.queue.length > 600) return;
+    this.inFlight.add(slot);
     const spec = LEVELS[level];
     const dx = col * spec.cells - cx;
     const dy = row * spec.cells - cy;
@@ -594,21 +602,27 @@ export class TerrainCache {
     const level = this.levelFor(cellW);
     if (level === 'world' || !this.worldBuilt) {
       if (this.world) {
-        const scale = cellW / LEVELS.world.ppc;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'medium';
-        ctx.drawImage(
-          this.world,
-          view.originX * (LEVELS.world.ppc / map.grid.cellWidthKm),
-          view.originY * (LEVELS.world.ppc / map.grid.cellHeightKm),
-          (view.width / view.scale) * (LEVELS.world.ppc / map.grid.cellWidthKm),
-          (view.height / view.scale) * (LEVELS.world.ppc / map.grid.cellHeightKm),
-          0,
-          0,
-          view.width,
-          view.height,
-        );
-        void scale;
+        const worldPpc = LEVELS.world.ppc;
+        // Source rectangle in baked-layer pixels, clipped to the layer and the
+        // destination adjusted to match, so a viewport edge touching the world
+        // border can never stretch or smear the last row of pixels.
+        const sx = view.originX * (worldPpc / map.grid.cellWidthKm);
+        const sy = view.originY * (worldPpc / map.grid.cellHeightKm);
+        const sw = (view.width / view.scale) * (worldPpc / map.grid.cellWidthKm);
+        const sh = (view.height / view.scale) * (worldPpc / map.grid.cellHeightKm);
+        const x0 = Math.max(0, sx);
+        const y0 = Math.max(0, sy);
+        const x1 = Math.min(this.world.width, sx + sw);
+        const y1 = Math.min(this.world.height, sy + sh);
+        if (x1 > x0 && y1 > y0) {
+          const dx = ((x0 - sx) / sw) * view.width;
+          const dy = ((y0 - sy) / sh) * view.height;
+          const dw = ((x1 - x0) / sw) * view.width;
+          const dh = ((y1 - y0) / sh) * view.height;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'medium';
+          ctx.drawImage(this.world, x0, y0, x1 - x0, y1 - y0, dx, dy, dw, dh);
+        }
       }
       return { tiles: 1, resolution: 'world' };
     }

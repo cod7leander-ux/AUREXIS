@@ -75,20 +75,24 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     assets,
     audio,
     sim: null,
-    startCampaign(countryId, state) {
-      startCampaign(countryId, state);
+    startCampaign(countryId, state, view) {
+      return startCampaign(countryId, state, view);
     },
     saveSlot(slot) {
       writeSave(slot);
     },
-    loadSlot(slot) {
+    async loadSlot(slot) {
+      // Parse and validate first: a corrupt or missing slot throws here, before
+      // any UI state changes, and the caller shows the error and stays on the
+      // Load screen.
       const result = loadFromStorage(slot);
       if (result.warnings.length) log.warn(result.warnings.join('; '));
       playtimeSeconds = result.meta?.playtimeSeconds ?? 0;
-      startCampaign(result.state.playerCountryId, result.state);
-      if (result.view) camera.focusWorld(result.view.centerX, result.view.centerY, result.view.zoom);
-      ui.hideMenu();
-      sim?.ctx.events.emit('save:loaded', { slot });
+      const ok = await startCampaign(result.state.playerCountryId, result.state, result.view);
+      if (ok) {
+        sim?.ctx.events.emit('save:loaded', { slot });
+      }
+      return ok;
     },
     setLocale(locale: Locale) {
       i18n.setLocale(locale);
@@ -179,6 +183,17 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     };
   }
 
+  /**
+   * Cancellation + watchdog for campaign start.
+   *
+   * A load can fail on a decode error, a broken asset or a save whose contents
+   * hang a stage. A guarded token lets Back cancel the start and a watchdog
+   * fails safely after 30 s, so loading can never deadlock permanently.
+   */
+  let campaignToken = 0;
+  /** Token of the start that currently owns the live simulation. */
+  let activeSimToken = 0;
+
   /** Asset ids the battlefield needs before the first gameplay frame. */
   function essentialAssetIds(): string[] {
     const ids = new Set<string>();
@@ -188,16 +203,56 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     return [...ids].filter((id) => assets.has(id));
   }
 
-  function startCampaign(countryId: string, providedState?: GameState): void {
-    void runCampaignStart(countryId, providedState);
+  /** Tear down a start that was cancelled or timed out mid-way. */
+  function abandonStart(token: number): void {
+    // A newer start may already own the simulation; never dispose that one.
+    if (activeSimToken !== token) return;
+    activeSimToken = 0;
+    ui.detachSimulation();
+    sim?.dispose();
+    sim = null;
+    shell.sim = null;
+    vfx.clear();
   }
 
-  async function runCampaignStart(countryId: string, providedState?: GameState): Promise<void> {
+  function startCampaign(
+    countryId: string,
+    providedState?: GameState,
+    view?: { centerX: number; centerY: number; zoom: number },
+  ): Promise<boolean> {
+    return runCampaignStart(countryId, providedState, view);
+  }
+
+  async function runCampaignStart(
+    countryId: string,
+    providedState?: GameState,
+    view?: { centerX: number; centerY: number; zoom: number },
+  ): Promise<boolean> {
+    const token = ++campaignToken;
+    const cancelled = (): boolean => token !== campaignToken;
+    let watchdog = 0;
     try {
       audio.init();
-      ui.showLoading();
+      // Back during loading cancels the start and returns to the menu.
+      ui.showLoading(() => {
+        if (token === campaignToken) campaignToken++;
+        abandonStart(token);
+        ui.showMainMenu();
+      });
+      // Hard ceiling: no combination of slow decode, huge map or damaged save
+      // may leave the player on the loading screen indefinitely.
+      watchdog = window.setTimeout(() => {
+        if (token !== campaignToken) return;
+        campaignToken++;
+        abandonStart(token);
+        ui.hideLoading();
+        ui.showMainMenu();
+        ui.toast(t('save.loadTimeout'), 'error', 9000);
+        log.warn('campaign start watchdog fired');
+      }, 30000);
       ui.setLoadingProgress(1, 0.08);
       await nextFrame();
+      if (cancelled()) return false;
 
       const state = providedState ?? createGameState(db!, { playerCountryId: countryId });
       ui.setLoadingProgress(1, 0.22);
@@ -205,6 +260,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       sim?.dispose();
       vfx.clear();
       sim = createSimulation(db!, state);
+      activeSimToken = token;
       shell.sim = sim;
       ui.setLoadingProgress(4, 0.35);
       ui.attachSimulation(sim);
@@ -219,12 +275,17 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       renderer.invalidatePolitical();
       applyQualityToEffects();
 
-      // Focus the player's capital at a regional zoom, like a campaign opening.
-      const country = db!.countries.get(state.playerCountryId);
-      const capital = db!.cities.tryGet(country.capitalCityId);
-      if (capital) {
-        const p = latLonToWorld({ lat: capital.lat, lon: capital.lon });
-        camera.focusWorld(p.x, p.y, 0.34);
+      // Load restores the saved camera; a new campaign opens on the capital at
+      // a regional zoom.
+      if (view) {
+        camera.focusWorld(view.centerX, view.centerY, view.zoom);
+      } else {
+        const country = db!.countries.get(state.playerCountryId);
+        const capital = db!.cities.tryGet(country.capitalCityId);
+        if (capital) {
+          const p = latLonToWorld({ lat: capital.lat, lon: capital.lon });
+          camera.focusWorld(p.x, p.y, 0.34);
+        }
       }
       resize();
       renderer.invalidateFrame();
@@ -233,6 +294,10 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       await renderer.warmTerrain(sim.ctx, (fraction) => {
         ui.setLoadingProgress(1, 0.22 + fraction * 0.78);
       });
+      if (cancelled()) {
+        abandonStart(token);
+        return false;
+      }
       ui.setLoadingProgress(1, 1);
 
       const needed = essentialAssetIds();
@@ -243,6 +308,10 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
           done++;
           if (done % 3 === 0 || done === total) ui.setLoadingProgress(3, done / total);
         });
+      }
+      if (cancelled()) {
+        abandonStart(token);
+        return false;
       }
       ui.setLoadingProgress(3, 1);
       for (const [id, image] of assets.loadedImages()) vfx.registerImage(id, image);
@@ -256,16 +325,29 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       sim.setSpeed(state.clock.speed && state.clock.speed > 0 ? state.clock.speed : 1);
       ui.setLoadingProgress(4, 1);
       await nextFrame();
+      if (cancelled()) {
+        abandonStart(token);
+        return false;
+      }
       renderer.invalidateFrame();
       // Let the final loading frame paint before the HUD appears.
-      window.setTimeout(() => ui.hideLoading(), 340);
+      window.setTimeout(() => {
+        if (token === campaignToken) ui.hideLoading();
+      }, 340);
       audio.playMusic('audio.music.strategic').catch(() => undefined);
       autosaveTimer = window.setTimeout(() => requestAutosave(400), 8000);
       log.info(`campaign started as ${state.playerCountryId} (${state.units.length} units)`);
+      return true;
     } catch (err) {
       console.error(err);
-      ui.hideLoading();
-      ui.toast(`Failed to start campaign: ${(err as Error).message}`, 'error', 8000);
+      if (token === campaignToken) {
+        ui.hideLoading();
+        ui.showMainMenu();
+        ui.toast(t('notify.loadFailed', { reason: (err as Error).message }), 'error', 9000);
+      }
+      return false;
+    } finally {
+      if (watchdog) window.clearTimeout(watchdog);
     }
   }
 

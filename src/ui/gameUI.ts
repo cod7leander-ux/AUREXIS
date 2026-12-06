@@ -22,6 +22,7 @@ import {
   serializeState,
   deserializeSave,
   readSaveMeta,
+  readSaveStatus,
   latestSave,
   hasSave,
   AUTOSAVE_SLOT,
@@ -33,6 +34,7 @@ import {
 import type { UnitState } from '../world/state';
 import { getLogEntries } from '../core/log';
 import { MainMenu, LoadingScreen, type MenuSaveInfo } from './menu';
+import { CountrySelect } from './countrySelect';
 
 export interface GameShell {
   db: GameDatabase;
@@ -41,9 +43,14 @@ export interface GameShell {
   assets: AssetManager;
   audio: AudioSystem;
   sim: Simulation | null;
-  startCampaign(countryId: string, state?: import('../world/state').GameState): void;
+  startCampaign(
+    countryId: string,
+    state?: import('../world/state').GameState,
+    view?: { centerX: number; centerY: number; zoom: number },
+  ): Promise<boolean>;
   saveSlot(slot: string): void;
-  loadSlot(slot: string): void;
+  /** Load a slot; resolves false when the save is broken instead of hanging. */
+  loadSlot(slot: string): Promise<boolean>;
   setLocale(locale: Locale): void;
   setInputMode(mode: InputMode): void;
   toggleDebug(): void;
@@ -81,6 +88,7 @@ export class GameUI {
   readonly selection: SelectionState = { unitIds: [], regionId: null, cityId: null, hoverUnitId: null };
   readonly menu: MainMenu;
   readonly loading: LoadingScreen;
+  readonly countrySelect: CountrySelect;
 
   private root: HTMLElement;
   private shell: GameShell;
@@ -122,6 +130,22 @@ export class GameUI {
   private simListeners: Array<() => void> = [];
   private panelOpen = false;
 
+  /**
+   * In-app navigation stack. Every open screen pushes one entry and one history
+   * state, so Android's hardware/gesture Back closes exactly one screen and
+   * returns to the menu instead of closing the app or leaving a stuck overlay.
+   */
+  private backStack: Array<{ kind: 'modal' | 'country' | 'loading'; close: () => void }> = [];
+  private programmaticBack = 0;
+  private loadingVisible = false;
+  /**
+   * One extra history entry below every screen. Without it, after all screens
+   * close programmatically the WebView sits on its first entry and Back can no
+   * longer fire popstate, so the battlefield could never route Back to the
+   * menu. The guard is re-armed whenever it is consumed.
+   */
+  private backGuardArmed = false;
+
   constructor(root: HTMLElement, shell: GameShell, canvas: HTMLCanvasElement) {
     this.root = root;
     this.shell = shell;
@@ -142,15 +166,26 @@ export class GameUI {
     this.menu = new MainMenu(root, shell.db, {
       onNewCampaign: () => this.openCountrySelect(),
       onContinue: () => this.continueCampaign(),
-      onLoad: () => {
-        this.menu.hide();
-        this.openSaveLoad();
-      },
+      onLoad: () => this.openSaveLoad(),
       onSettings: () => this.openSettings(),
       onHelp: () => this.openHelp(),
       onLocale: (locale) => this.shell.setLocale(locale),
     });
     this.loading = new LoadingScreen(root, shell.db);
+    this.countrySelect = new CountrySelect(root, shell.db, shell.assets, {
+      onBack: () => this.closeTopScreen(),
+      onStart: (countryId) => {
+        const top = this.backStack[this.backStack.length - 1];
+        if (top?.kind === 'country') {
+          this.backStack.pop();
+          this.markHistoryBack();
+        }
+        this.countrySelect.hide();
+        this.startCampaign(countryId);
+      },
+    });
+    window.addEventListener('popstate', this.handlePopState);
+    this.ensureBackGuard();
 
     document.documentElement.dir = i18n.dir;
     document.documentElement.lang = i18n.locale;
@@ -158,6 +193,7 @@ export class GameUI {
       i18n.onChange(() => {
         this.menu.refreshLocale();
         this.loading.refreshLocale();
+        this.countrySelect.refreshLocale();
         this.shell.renderer.refreshLocale();
         this.rebuildChrome();
         this.refresh(true);
@@ -445,6 +481,7 @@ export class GameUI {
   // ---- Menu / loading ----
 
   showMainMenu(): void {
+    this.countrySelect.hide();
     document.body.classList.add('in-menu');
     this.menu.show(this.shell.menuInfo());
   }
@@ -458,15 +495,106 @@ export class GameUI {
     this.menu.setInfo(this.shell.menuInfo());
   }
 
-  showLoading(): void {
+  get isLoading(): boolean {
+    return this.loadingVisible;
+  }
+
+  /**
+   * Show the staged loader and register a Back target. `onCancel` aborts the
+   * pending campaign start, so Android Back during loading returns to the menu
+   * instead of leaving the game stuck behind a loading screen.
+   */
+  showLoading(onCancel?: () => void): void {
     document.body.classList.add('in-menu');
     this.loading.show();
+    this.loadingVisible = true;
+    const top = this.backStack[this.backStack.length - 1];
+    if (top?.kind !== 'loading') {
+      this.pushBack('loading', () => {
+        this.loadingVisible = false;
+        this.loading.hide();
+        document.body.classList.remove('in-menu');
+        onCancel?.();
+      });
+    }
   }
 
   hideLoading(): void {
+    const top = this.backStack[this.backStack.length - 1];
+    if (top?.kind === 'loading') this.popBackEntry();
+    this.loadingVisible = false;
     document.body.classList.remove('in-menu');
     this.loading.hide();
   }
+
+  // ---- Navigation (hardware Back) ----
+
+  private pushBack(kind: 'modal' | 'country' | 'loading', close: () => void): void {
+    this.backStack.push({ kind, close });
+    try {
+      // One state per screen: the WebView's Back pops it and fires popstate,
+      // which closes exactly this screen.
+      window.history.pushState({ aurexisScreen: this.backStack.length }, '');
+    } catch {
+      // History is unavailable (rare embedded context); in-app back still works.
+    }
+  }
+
+  private markHistoryBack(): void {
+    this.programmaticBack++;
+    try {
+      window.history.back();
+    } catch {
+      this.programmaticBack = Math.max(0, this.programmaticBack - 1);
+    }
+  }
+
+  private popBackEntry(): { kind: 'modal' | 'country' | 'loading'; close: () => void } | null {
+    const entry = this.backStack.pop();
+    if (!entry) return null;
+    this.markHistoryBack();
+    return entry;
+  }
+
+  /** Back button / Back gesture on the topmost screen. */
+  private closeTopScreen(): void {
+    const entry = this.popBackEntry();
+    if (entry) {
+      entry.close();
+      return;
+    }
+    this.countrySelect.hide();
+    this.showMainMenu();
+  }
+
+  /** Keep one history state under the app so hardware Back always reaches us. */
+  private ensureBackGuard(): void {
+    if (this.backGuardArmed) return;
+    this.backGuardArmed = true;
+    try {
+      window.history.pushState({ aurexisGuard: true }, '');
+    } catch {
+      this.backGuardArmed = false;
+    }
+  }
+
+  private handlePopState = (): void => {
+    // A close button already popped its own history state; consume that event.
+    if (this.programmaticBack > 0) {
+      this.programmaticBack--;
+      return;
+    }
+    const entry = this.backStack.pop();
+    if (entry) {
+      entry.close();
+      return;
+    }
+    // The guard was consumed: re-arm it so the app is never navigated away
+    // from, then route Back to the main menu when a campaign is running.
+    this.backGuardArmed = false;
+    this.ensureBackGuard();
+    if (this.shell.sim) this.openMainMenu();
+  };
 
   setLoadingProgress(step: number, fraction: number): void {
     this.loading.setProgress(step, fraction);
@@ -1557,74 +1685,62 @@ export class GameUI {
       class: 'modal-backdrop',
       on: {
         click: (event) => {
-          if (event.target === backdrop) close();
+          if (event.target === backdrop) this.closeModal();
         },
       },
     });
     const close = (): void => {
       clear(this.modalRoot);
-      this.modalRoot.classList.remove('open');
+      this.modalRoot.classList.remove('open', 'fullscreen');
       onClose?.();
     };
-    const box = el('div', { class: 'modal' }, [
+    const box = el('div', { class: 'modal', attrs: { role: 'dialog', 'aria-modal': 'true' } }, [
       el('div', { class: 'modal-head' }, [
         el('h2', { text: title }),
-        button('×', close, { class: 'btn btn-ghost modal-close' }),
+        button('×', () => this.closeModal(), { class: 'btn btn-ghost modal-close', title: t('ui.close') }),
       ]),
       el('div', { class: 'modal-body' }, content),
     ]);
     backdrop.appendChild(box);
     this.modalRoot.appendChild(backdrop);
     this.modalRoot.classList.add('open');
+    // One back entry per dialog. Re-populating the same dialog (saving, then
+    // refreshing the slot list) must not stack duplicate navigation states.
+    const top = this.backStack[this.backStack.length - 1];
+    if (top?.kind === 'modal') top.close = close;
+    else this.pushBack('modal', close);
   }
 
-  /** New campaign: pick a country from the full roster. */
+  /** New campaign: the full country roster, rebuilt to the reference screen. */
   openCountrySelect(): void {
     this.menu.hide();
-    const db = this.shell.db;
-    const playable = db.countries.all().filter((c) => c.playable);
-    const grid = el('div', { class: 'country-grid' }, playable.map((country) => {
-      const regions = db.countryRegions[db.countryIndex.get(country.id) ?? 0]?.length ?? 0;
-      const cities = db.cities.all().filter((c) => c.countryId === country.id).length;
-      return el('button', {
-        class: 'country-card',
-        attrs: { type: 'button' },
-        on: { click: () => this.startCampaign(country.id) },
-      }, [
-        el('div', { class: 'country-card-head' }, [
-          el('span', { class: 'flag-dot big', style: { background: country.color } }),
-          el('span', { class: 'country-name', text: t(country.nameKey) }),
-        ]),
-        el('div', { class: 'country-stats' }, [
-          row('stat.population', fmt(country.population)),
-          row('stat.regions', String(regions)),
-          row('stat.cities', String(cities)),
-        ]),
-        el('span', { class: 'country-cta', text: t('ui.select') }),
-      ]);
-    }));
-    this.modal(t('game.selectCountry'), [
-      el('p', { class: 'hint country-hint', text: t('game.selectCountryHint') }),
-      grid,
-    ]);
-    this.modalRoot.classList.add('fullscreen');
-    const head = this.modalRoot.querySelector('.modal-head h2');
-    if (head) head.textContent = t('game.selectCountry');
+    this.countrySelect.show();
+    const top = this.backStack[this.backStack.length - 1];
+    if (top?.kind === 'country') return;
+    this.pushBack('country', () => {
+      this.countrySelect.hide();
+      this.showMainMenu();
+    });
   }
 
   startCampaign(countryId: string): void {
+    // Close a dialog that launched the campaign before the loader appears.
+    // (The country screen pops its own entry in its start handler.)
+    const top = this.backStack[this.backStack.length - 1];
+    if (top?.kind === 'modal') this.popBackEntry()?.close();
     clear(this.modalRoot);
-    this.modalRoot.classList.remove('open');
+    this.modalRoot.classList.remove('open', 'fullscreen');
+    this.countrySelect.hide();
     this.menu.hide();
     this.selection.unitIds = [];
     this.selection.regionId = null;
     this.selection.cityId = null;
     this.panelOpen = false;
     this.panelMode = 'context';
-    this.shell.startCampaign(countryId);
+    void this.shell.startCampaign(countryId);
   }
 
-  private continueCampaign(): void {
+  private async continueCampaign(): Promise<void> {
     const latest = latestSave();
     if (!latest) {
       this.toast(t('menu.continueEmpty'), 'warn');
@@ -1632,9 +1748,11 @@ export class GameUI {
     }
     this.menu.hide();
     try {
-      this.shell.loadSlot(latest.slot);
-      this.toast(t('notify.loaded'), 'info');
+      const ok = await this.shell.loadSlot(latest.slot);
+      if (ok) this.toast(t('notify.loaded'), 'info');
+      else this.showMainMenu();
     } catch (err) {
+      this.showMainMenu();
       this.toast(t('notify.loadFailed', { reason: (err as Error).message }), 'error', 7000);
     }
   }
@@ -1756,21 +1874,29 @@ export class GameUI {
       ...MANUAL_SLOTS.map((slot) => ({ slot, labelKey: 'ui.slot' })),
     ];
     const rows: HTMLElement[] = [];
+    let anyValid = false;
     for (const entry of slots) {
-      const info = readSaveMeta(entry.slot);
+      // Inspect the payload before the player taps Load so an empty slot and a
+      // damaged slot are different, explicit states instead of both looking
+      // "empty" and then failing on tap.
+      const status = readSaveStatus(entry.slot);
+      const info = status.state === 'ok' ? status : null;
+      const valid = status.state === 'ok';
+      if (valid) anyValid = true;
       const isManual = MANUAL_SLOTS.includes(entry.slot as (typeof MANUAL_SLOTS)[number]);
       const label = isManual ? `${t(entry.labelKey)} ${entry.slot}` : t(entry.labelKey);
-      const countryName = info?.meta?.countryNameKey ? t(info.meta.countryNameKey) : null;
+      const countryName = status.meta?.countryNameKey ? t(status.meta.countryNameKey) : null;
+      const when = status.savedAt ? new Date(status.savedAt).toLocaleString() : null;
+      const detail = status.state === 'ok'
+        ? [countryName, status.meta?.date, when, status.recovered ? t('save.recovered') : null].filter(Boolean).join(' · ')
+        : status.state === 'corrupt'
+          ? `${t('save.corrupt')} — ${t('save.corruptHint')}`
+          : t('ui.empty');
       rows.push(
-        el('div', { class: 'save-row' }, [
+        el('div', { class: `save-row ${status.state}` }, [
           el('div', { class: 'save-meta' }, [
             el('strong', { text: label }),
-            el('span', {
-              class: 'hint',
-              text: info
-                ? [countryName, info.meta?.date, new Date(info.savedAt).toLocaleString()].filter(Boolean).join(' · ')
-                : t('ui.empty'),
-            }),
+            el('span', { class: `hint ${status.state === 'corrupt' ? 'save-corrupt-hint' : ''}`, text: detail }),
           ]),
           el('div', { class: 'save-actions' }, [
             button(t('ui.save'), () => {
@@ -1782,19 +1908,11 @@ export class GameUI {
                 this.toast(t('notify.saveFailed', { reason: (err as Error).message }), 'error');
               }
             }, { class: 'btn btn-small', disabled: !this.shell.sim }),
-            button(t('ui.load'), () => {
-              try {
-                this.shell.loadSlot(entry.slot);
-                this.toast(t('notify.loaded'), 'info');
-                this.closeModal();
-              } catch (err) {
-                this.toast(t('notify.loadFailed', { reason: (err as Error).message }), 'error');
-              }
-            }, { class: 'btn btn-small', disabled: !info }),
+            button(t('ui.load'), () => { void this.loadSlotFromDialog(entry.slot); }, { class: 'btn btn-small', disabled: !info }),
             button(t('ui.delete'), () => {
               deleteSave(entry.slot);
               this.openSaveLoad();
-            }, { class: 'btn btn-small btn-danger', disabled: !info }),
+            }, { class: 'btn btn-small btn-danger', disabled: status.state === 'empty' }),
           ]),
         ]),
       );
@@ -1813,6 +1931,7 @@ export class GameUI {
             ]),
           ]
         : []),
+      ...(!anyValid ? [el('p', { class: 'hint save-empty-note', text: t('save.noSaves') })] : []),
       ...rows,
       section('ui.export', [
         el('div', { class: 'action-grid' }, [
@@ -1823,19 +1942,48 @@ export class GameUI {
             exportArea.select();
           }, { class: 'btn btn-small' }),
           button(t('ui.import'), () => {
+            let result: ReturnType<typeof deserializeSave>;
             try {
-              const result = deserializeSave(JSON.parse(exportArea.value));
-              this.shell.startCampaign(result.state.playerCountryId, result.state);
-              this.closeModal();
+              result = deserializeSave(JSON.parse(exportArea.value));
             } catch (err) {
               this.toast(t('notify.loadFailed', { reason: (err as Error).message }), 'error');
+              return;
             }
+            this.closeModal();
+            void this.shell
+              .startCampaign(result.state.playerCountryId, result.state)
+              .then((ok) => {
+                if (!ok) this.showMainMenu();
+              });
           }, { class: 'btn btn-small' }),
         ]),
         exportArea,
       ]),
       el('p', { class: 'hint', text: `Log entries: ${getLogEntries().length}` }),
     ]);
+  }
+
+  /**
+   * Load from the save dialog. The dialog closes first so the staged loader is
+   * the only overlay, and any failure re-opens the dialog with an explicit
+   * error toast instead of leaving the player on a stuck loading screen.
+   */
+  private async loadSlotFromDialog(slot: string): Promise<boolean> {
+    this.closeModal();
+    try {
+      const ok = await this.shell.loadSlot(slot);
+      if (ok) {
+        this.toast(t('notify.loaded'), 'info');
+        return true;
+      }
+      // The start path already returned to the menu; let the player retry.
+      this.openSaveLoad();
+      return false;
+    } catch (err) {
+      this.toast(t('notify.loadFailed', { reason: (err as Error).message }), 'error', 8000);
+      this.openSaveLoad();
+      return false;
+    }
   }
 
   private saveMeta(): SaveMeta | undefined {
@@ -1857,11 +2005,17 @@ export class GameUI {
   }
 
   private closeModal(): void {
+    const top = this.backStack[this.backStack.length - 1];
+    if (top?.kind === 'modal') {
+      this.popBackEntry()?.close();
+      return;
+    }
     clear(this.modalRoot);
-    this.modalRoot.classList.remove('open');
+    this.modalRoot.classList.remove('open', 'fullscreen');
   }
 
   dispose(): void {
+    window.removeEventListener('popstate', this.handlePopState);
     this.detachSimulation();
     for (const off of this.listeners) off();
     this.listeners = [];
