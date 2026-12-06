@@ -1,62 +1,28 @@
-import type { GameDatabase } from '../data/database';
-import type { Renderer } from '../render/renderer';
-import type { AudioSystem } from '../audio/audio';
-import type { InputMode } from '../input/input';
-import type { Locale } from '../i18n/i18n';
+import type { GameShell } from './gameUI';
 import { HelpScreen } from './helpScreen';
 import { SettingsScreen, type SettingsHost } from './settingsScreen';
-
-interface RuntimeShell {
-  db: GameDatabase;
-  renderer: Renderer;
-  audio: AudioSystem;
-  sim: unknown | null;
-  setQuality(tier: 'high' | 'medium' | 'low'): void;
-  setInputMode(mode: InputMode): void;
-  setLocale(locale: Locale): void;
-  toggleDebug(): void;
-  readonly debugEnabled: boolean;
-}
-
-interface RuntimeHooks {
-  ui: { shell?: RuntimeShell };
-  renderer: Renderer;
-  db: GameDatabase;
-  sim: unknown | null;
-}
-
-declare global {
-  interface Window {
-    aurexis?: RuntimeHooks;
-  }
-}
 
 /**
  * Route the existing menu/HUD entries to the full reference screens.
  *
- * This is intentionally separate from GameUI: the older modal remains as a
- * fallback, while this capture-phase router takes over only when the new
- * screens can access a fully booted runtime. It avoids a risky rewrite of the
- * monolithic HUD file and can be removed cleanly once GameUI is split.
+ * The actual GameShell is injected by main.ts after bootstrap resolves. This
+ * keeps Settings and Help on the same runtime object used by the HUD without
+ * depending on window.aurexis, TypeScript-private fields or polling.
  */
-export function installConfigScreens(host: HTMLElement): () => void {
+export function installConfigScreens(host: HTMLElement, shell: GameShell): () => void {
   let settings: SettingsScreen | null = null;
   let help: HelpScreen | null = null;
   let openKind: 'settings' | 'help' | null = null;
   let historyOwned = false;
 
-  const runtime = (): RuntimeShell | null => {
-    const hooks = window.aurexis;
-    if (!hooks?.ui) return null;
-    // TypeScript private fields are normal object fields at runtime. GameUI
-    // owns the shell; accessing it here keeps all engine calls on the same API
-    // already used by its legacy settings modal.
-    return hooks.ui.shell ?? null;
-  };
-
-  const settingsHost = (shell: RuntimeShell): SettingsHost => ({
+  const settingsHost: SettingsHost = {
     db: shell.db,
     setQuality: (tier) => shell.setQuality(tier),
+    setQualityMode: (mode) => shell.setQualityMode(mode),
+    setEffectsEnabled: (on) => shell.setEffectsEnabled(on),
+    get effectsEnabled() {
+      return shell.effectsEnabled;
+    },
     setInputMode: (mode) => shell.setInputMode(mode),
     setLocale: (locale) => shell.setLocale(locale),
     toggleDebug: () => shell.toggleDebug(),
@@ -71,16 +37,14 @@ export function installConfigScreens(host: HTMLElement): () => void {
     setMusicVolume: (value) => shell.audio.setMusicVolume(value),
     setSfxVolume: (value) => shell.audio.setSfxVolume(value),
     inCampaign: () => shell.sim !== null,
-  });
+  };
 
-  const ensureScreens = (): boolean => {
-    const shell = runtime();
-    if (!shell) return false;
+  const ensureScreens = (): void => {
     if (!settings) {
-      settings = new SettingsScreen(host, settingsHost(shell), () => closeScreen(true));
+      settings = new SettingsScreen(host, settingsHost, () => closeScreen(true));
       help = new HelpScreen(host, () => closeScreen(true));
+      settings.applyAll();
     }
-    return true;
   };
 
   const pushHistory = (): void => {
@@ -94,7 +58,7 @@ export function installConfigScreens(host: HTMLElement): () => void {
   };
 
   const openScreen = (kind: 'settings' | 'help'): void => {
-    if (!ensureScreens()) return;
+    ensureScreens();
     settings!.hide();
     help!.hide();
     openKind = kind;
@@ -125,7 +89,6 @@ export function installConfigScreens(host: HTMLElement): () => void {
     else if (button.matches('.menu-actions .menu-row:nth-child(5)')) kind = 'help';
     else if (button.matches('.hud-icons .icon-btn:last-child')) kind = 'settings';
     if (!kind) return;
-    if (!ensureScreens()) return;
 
     // Prevent the old compact modal handler on the button from running.
     event.preventDefault();
@@ -143,15 +106,7 @@ export function installConfigScreens(host: HTMLElement): () => void {
   document.addEventListener('click', routeClick, true);
   window.addEventListener('popstate', onPopState);
 
-  /** Apply saved preferences once bootstrap has published its runtime hooks. */
-  const applyWhenReady = (): void => {
-    if (ensureScreens()) {
-      settings!.applyAll();
-      return;
-    }
-    window.setTimeout(applyWhenReady, 50);
-  };
-  applyWhenReady();
+  ensureScreens();
 
   return () => {
     document.removeEventListener('click', routeClick, true);
