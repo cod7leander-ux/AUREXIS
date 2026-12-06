@@ -5,6 +5,11 @@ import { SettingsScreen, type SettingsHost } from './settingsScreen';
 
 type ScreenKind = 'settings' | 'help' | 'commanders' | 'warehouse';
 
+const OPERATIONAL_ENTRIES: Array<{ kind: 'commanders' | 'warehouse'; title: string }> = [
+  { kind: 'commanders', title: 'Command Staff / ستاد فرماندهی' },
+  { kind: 'warehouse', title: 'Strategic Warehouse / انبار راهبردی' },
+];
+
 /**
  * Route the existing menu/HUD entries to full reference screens. GameShell is
  * injected by main.ts; no screen discovers runtime state through globals.
@@ -70,6 +75,8 @@ export function installConfigScreens(host: HTMLElement, shell: GameShell): () =>
   };
 
   const openScreen = (kind: ScreenKind): void => {
+    // The operational panels read live campaign state; without a running
+    // simulation there is nothing to show, so the entry stays inert.
     if ((kind === 'commanders' || kind === 'warehouse') && !shell.sim) return;
     ensureScreens();
     settings!.hide();
@@ -93,9 +100,9 @@ export function installConfigScreens(host: HTMLElement, shell: GameShell): () =>
     let kind: ScreenKind | null = null;
     if (button.matches('.menu-actions .menu-row:nth-child(4)')) kind = 'settings';
     else if (button.matches('.menu-actions .menu-row:nth-child(5)')) kind = 'help';
-    else if (button.matches('.hud-icons .icon-btn:last-child')) kind = 'settings';
     else if (button.matches('[data-aurexis-screen="commanders"]')) kind = 'commanders';
     else if (button.matches('[data-aurexis-screen="warehouse"]')) kind = 'warehouse';
+    else if (button.matches('.hud-icons .icon-btn:last-child')) kind = 'settings';
     if (!kind) return;
 
     event.preventDefault();
@@ -104,23 +111,34 @@ export function installConfigScreens(host: HTMLElement, shell: GameShell): () =>
     openScreen(kind);
   };
 
-  const addHudEntry = (kind: 'commanders' | 'warehouse', title: string): HTMLButtonElement | null => {
+  /**
+   * Insert the two operational entries just before the settings gear.
+   * GameUI.buildTopbar() rebuilds the whole toolbar on locale/country change,
+   * so this is idempotent and re-run by the observer below.
+   */
+  const installHudEntries = (): void => {
     const toolbar = host.querySelector('.hud-icons');
-    if (!toolbar) return null;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'icon-btn operational-entry';
-    button.dataset.aurexisScreen = kind;
-    button.title = title;
-    button.setAttribute('aria-label', title);
-    button.innerHTML = operationalButtonIcon(kind);
-    const settingsButton = toolbar.lastElementChild;
-    toolbar.insertBefore(button, settingsButton);
-    return button;
+    if (!toolbar) return;
+    for (const entry of OPERATIONAL_ENTRIES) {
+      if (toolbar.querySelector(`[data-aurexis-screen="${entry.kind}"]`)) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'icon-btn operational-entry';
+      button.dataset.aurexisScreen = entry.kind;
+      button.title = entry.title;
+      button.setAttribute('aria-label', entry.title);
+      button.innerHTML = operationalButtonIcon(entry.kind);
+      toolbar.insertBefore(button, toolbar.lastElementChild);
+    }
   };
 
-  const commandButton = addHudEntry('commanders', 'Command Staff / ستاد فرماندهی');
-  const warehouseButton = addHudEntry('warehouse', 'Strategic Warehouse / انبار راهبردی');
+  const removeHudEntries = (): void => {
+    for (const node of host.querySelectorAll('[data-aurexis-screen]')) node.remove();
+  };
+
+  installHudEntries();
+  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => installHudEntries());
+  observer?.observe(host, { childList: true, subtree: true });
 
   const onPopState = (): void => {
     if (!openKind) return;
@@ -135,8 +153,8 @@ export function installConfigScreens(host: HTMLElement, shell: GameShell): () =>
   return () => {
     document.removeEventListener('click', routeClick, true);
     window.removeEventListener('popstate', onPopState);
-    commandButton?.remove();
-    warehouseButton?.remove();
+    observer?.disconnect();
+    removeHudEntries();
     settings?.root.remove();
     help?.root.remove();
     commanders?.root.remove();
