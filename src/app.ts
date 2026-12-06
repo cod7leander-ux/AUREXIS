@@ -40,8 +40,12 @@ function nextFrame(): Promise<void> {
  *
  * Boot is staged: the loading screen is shown before heavy work, art is decoded
  * progressively, and map tiles are baked in slices instead of blocking a frame.
+ *
+ * Returns the live {@link GameShell} so the caller (main.ts) can inject it
+ * directly into the settings/help integration instead of reaching it through a
+ * global window handle.
  */
-export async function bootstrap(root: HTMLElement): Promise<void> {
+export async function bootstrap(root: HTMLElement): Promise<GameShell> {
   setLogLevel(import.meta.env.DEV ? 'debug' : 'info');
 
   let db;
@@ -79,6 +83,22 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
   let playtimeSeconds = 0;
   let lastSaveAt = 0;
   let autosaveTimer = 0;
+
+  /**
+   * Presentation effects master switch, owned here so it survives every quality
+   * change. Settings OFF must stay OFF even after a quality preset re-applies
+   * the particle limit, so the limit and the enabled flag are applied together.
+   */
+  let effectsEnabled = true;
+  /**
+   * Quality mode. In 'auto' the renderer's adaptive logic may raise or lower the
+   * tier to protect the frame rate. In 'manual' the player picked an explicit
+   * tier (high/medium/low) and the frame loop must not let the adaptive result
+   * override it.
+   */
+  let qualityMode: 'auto' | 'manual' = 'auto';
+  /** The tier the player locked in while in manual mode. */
+  let manualTier: QualityTier = renderer.currentQuality;
 
   const shell: GameShell = {
     db,
@@ -119,8 +139,27 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       return debug?.enabled ?? false;
     },
     setQuality(tier) {
+      // An explicit tier is a manual choice; adaptive logic must not undo it.
+      qualityMode = 'manual';
+      manualTier = tier;
       renderer.setQuality(tier);
       applyQualityToEffects();
+    },
+    setQualityMode(mode) {
+      qualityMode = mode;
+      if (mode === 'manual') {
+        manualTier = renderer.currentQuality;
+      }
+    },
+    get qualityMode() {
+      return qualityMode;
+    },
+    setEffectsEnabled(on) {
+      effectsEnabled = on;
+      vfx.setEnabled(on);
+    },
+    get effectsEnabled() {
+      return effectsEnabled;
     },
     menuInfo() {
       return buildMenuInfo();
@@ -129,9 +168,15 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
 
   const ui = new GameUI(root, shell, canvas);
 
+  /**
+   * Keep the particle budget in step with the active tier, then re-assert the
+   * effects master switch. Order matters: the limit is set first, the enabled
+   * flag last, so a quality change can never silently turn effects back on.
+   */
   function applyQualityToEffects(): void {
     const tier = renderer.currentQuality;
     vfx.setLimit(tier === 'low' ? 70 : tier === 'medium' ? 150 : 260);
+    vfx.setEnabled(effectsEnabled);
   }
 
   function buildSaveMeta(): SaveMeta | undefined {
@@ -284,6 +329,9 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
         ui.refresh(true);
       });
       document.body.appendChild(debug.root);
+      // A fresh DebugOverlay starts disabled; re-assert the saved preference so
+      // a Settings debug toggle survives starting or loading a campaign.
+      if (shell.debugEnabled !== pendingDebugEnabled) debug.toggle();
       renderer.invalidatePolitical();
       applyQualityToEffects();
 
@@ -362,6 +410,18 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       if (watchdog) window.clearTimeout(watchdog);
     }
   }
+
+  /**
+   * Desired debug state, applied to each freshly created DebugOverlay. The
+   * Settings debug toggle flips the live overlay through shell.toggleDebug and
+   * records the intent here so a new campaign reopens with the same state.
+   */
+  let pendingDebugEnabled = false;
+  const baseToggleDebug = shell.toggleDebug;
+  shell.toggleDebug = (): void => {
+    baseToggleDebug();
+    pendingDebugEnabled = shell.debugEnabled;
+  };
 
   input = new InputController(canvas, camera, {
     onTap(info) {
@@ -496,7 +556,16 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       renderer.render(sim.ctx, vfx, ui.selection, dt);
       ui.update();
     }
-    if (renderer.currentQuality !== appliedQuality) {
+    // In manual mode the player's chosen tier is authoritative: if the renderer's
+    // adaptive logic drifted it, pull it straight back. In auto mode the adaptive
+    // result stands and we just keep the effect budget in step with it.
+    if (qualityMode === 'manual') {
+      if (renderer.currentQuality !== manualTier) {
+        renderer.setQuality(manualTier);
+        appliedQuality = manualTier;
+        applyQualityToEffects();
+      }
+    } else if (renderer.currentQuality !== appliedQuality) {
       appliedQuality = renderer.currentQuality;
       applyQualityToEffects();
     }
@@ -543,7 +612,9 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     { once: true },
   );
 
-  // Developer hooks.
+  // Developer hooks (debug/inspection only). Settings and Help no longer rely
+  // on this object: the shell is injected directly by the caller. It remains
+  // available for the render checks and manual debugging.
   const hooks = {
     db,
     ui,
@@ -562,6 +633,8 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
   };
   (window as unknown as { aurexis: unknown }).aurexis = hooks;
   log.info(`AUREXIS ready: ${db.units.size} unit definitions, ${db.regions.size} regions, ${db.map.cellCount} map cells`);
+
+  return shell;
 }
 
 function errorPanel(title: string, message: string): HTMLElement {
