@@ -186,6 +186,10 @@ export function deserializeSave(payload: unknown): LoadResult {
     gameState.warehouse = {};
     warnings.push('save missing warehouse state; rebuilt on load');
   }
+  if (!gameState.commanders || typeof gameState.commanders !== 'object') {
+    gameState.commanders = {};
+    warnings.push('save missing commander roster; rebuilt on load');
+  }
   // The map may have grown since the save; fog and cell indices must fit.
   if (gameState.fog.visibility.length === 0) {
     warnings.push('save has empty fog; rebuilt on load');
