@@ -1,7 +1,9 @@
 import type { GameDatabase } from '../data/database';
 import type { GameContext } from '../sim/context';
 import type { ViewTransform } from '../geo/coords';
-import { hash2, styleFor } from './worldPainter';
+import { hash2 } from './worldPainter';
+import { ENV, ENV_STYLES, envMaterial, getEnvironment, type EnvironmentField } from './environment';
+import { paintEnvDetail, paintRivers } from './environmentArt';
 
 /**
  * Static map layers.
@@ -112,10 +114,13 @@ export class TerrainCache {
   private lut: Uint8Array | null = null;
   private lutVersion = -1;
   private stats: TerrainStats = { tiles: 0, pending: 0, bakes: 0, lastBakeMs: 0, worldReady: false };
+  /** Derived biome/hydrology/road field shared with the other render layers. */
+  readonly environment: EnvironmentField;
 
   constructor(db: GameDatabase, colorOf: (countryId: string | null | undefined) => string) {
     this.db = db;
     this.colorOf = colorOf;
+    this.environment = getEnvironment(db);
   }
 
   invalidate(): void {
@@ -175,13 +180,31 @@ export class TerrainCache {
     const cols = map.grid.cols;
     const rows = map.grid.rows;
     const lut = new Uint8Array(cols * rows * 3);
+    const field = this.environment;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
         const cell = row * cols + col;
-        const base = parseHex(styleFor(map.terrainAtCell(cell).id).base);
-        let r = base[0];
-        let g = base[1];
-        let b = base[2];
+        const env = field.env[cell] ?? ENV.grassland;
+        const style = ENV_STYLES[env] ?? ENV_STYLES[ENV.grassland]!;
+        let r = style.base[0];
+        let g = style.base[1];
+        let b = style.base[2];
+        // Relief is baked into the per-cell colour: it survives at every zoom
+        // and costs nothing at draw time.
+        const shade = field.shade[cell] ?? 1;
+        r *= shade;
+        g *= shade;
+        b *= shade;
+        // Peaks stay white even when the pixel bake is only 8 px per cell.
+        if (env === ENV.mountain && (field.elev[cell] ?? 0) > 0.86) {
+          const k = Math.min(0.5, ((field.elev[cell] ?? 0) - 0.86) * 3.4 + 0.16);
+          r = r * (1 - k) + 232 * k;
+          g = g * (1 - k) + 238 * k;
+          b = b * (1 - k) + 240 * k;
+        }
+        // Beaches and shallows are added per pixel from the continuous coast
+        // field (see paintRows), so no per-cell sand ring is baked here: a
+        // cell-aligned ring is exactly the stepped shoreline to avoid.
         if (this.political) {
           const idx = map.regionIndexAtCell(cell);
           if (idx >= 0) {
@@ -189,10 +212,17 @@ export class TerrainCache {
             const controllerId = this.controllerOf(regionId);
             const owner = controllerId ? parseHex(this.colorOf(controllerId)) : null;
             if (owner) {
-              const k = 0.26;
-              r = r * (1 - k) + owner[0] * k;
-              g = g * (1 - k) + owner[1] * k;
-              b = b * (1 - k) + owner[2] * k;
+              // Enough to read ownership at a glance, light enough that the
+              // terrain palette is not washed into a flat national colour.
+              // Owner hues are pulled toward neutral first so 177 saturated
+              // flag colours do not turn the map into a pastel quilt.
+              const k = 0.18;
+              const or = owner[0] * 0.62 + 118 * 0.38;
+              const og = owner[1] * 0.62 + 118 * 0.38;
+              const ob = owner[2] * 0.62 + 118 * 0.38;
+              r = r * (1 - k) + or * k;
+              g = g * (1 - k) + og * k;
+              b = b * (1 - k) + ob * k;
             }
           }
         }
@@ -244,6 +274,7 @@ export class TerrainCache {
     yEnd: number,
   ): void {
     const map = this.db.map;
+    const field = this.environment;
     const width = image.width;
     const data = image.data;
     const lut = this.buildLut();
@@ -261,13 +292,18 @@ export class TerrainCache {
         const w2 = sampleNoise(u * warpScale + 77, v * warpScale + 53) - 0.5;
         // Bilinear sampling of the warped field: biome and ownership edges
         // fade across one cell instead of stepping along the grid.
-        const fx = u + w1 * 1.05;
-        const fy = v + w2 * 1.05;
+        // Stronger warp where the bake can resolve it: coastlines and biome
+        // edges leave the cell lattice instead of stair-stepping along it.
+        const warp = ppc >= 24 ? 1.7 : 1.05;
+        const fx = u + w1 * warp;
+        const fy = v + w2 * warp;
         let x0 = Math.floor(fx);
         let y0 = Math.floor(fy);
-        // Only blend near the cell boundary: a soft edge, not a watercolour
-        // smear across the whole cell.
-        const edge = 0.38;
+        // Blend across most of the cell. At world bake resolution this is
+        // sub-pixel anyway; at regional/tactical resolution it is what turns
+        // the 240x120 lattice into continuous coastline and biome gradients
+        // instead of a quilt of hard-edged rectangles.
+        const edge = ppc >= 24 ? 0.95 : 0.4;
         const tx = Math.min(1, Math.max(0, (fx - x0 - 0.5) / edge + 0.5));
         const ty = Math.min(1, Math.max(0, (fy - y0 - 0.5) / edge + 0.5));
         if (x0 < 0) x0 = 0;
@@ -285,15 +321,52 @@ export class TerrainCache {
         const grain = 0.9 + sampleNoise(u * grainScale + 5, v * grainScale + 9) * 0.2;
         const shade = 0.94 + sampleNoise(u * 0.22 + 3, v * 0.22 + 7) * 0.12;
         const water = map.isWaterCell(y0 * mapCols + x0);
-        const k = grain * shade * (water ? 1.02 : 1.2);
+        const k = grain * shade * (water ? 1.02 : 1.13);
         const w00 = (1 - tx) * (1 - ty);
         const w10 = tx * (1 - ty);
         const w01 = (1 - tx) * ty;
         const w11 = tx * ty;
+        // Continuous land/water fraction of the four sampled cells. The same
+        // weights that blend the colours also drive the beach and shallows, so
+        // the coastline follows the warped field instead of the cell lattice.
+        const wWater =
+          w00 * field.water[y0 * mapCols + x0]! +
+          w10 * field.water[y0 * mapCols + x1]! +
+          w01 * field.water[y1 * mapCols + x0]! +
+          w11 * field.water[y1 * mapCols + x1]!;
+        const coast = 1 - Math.abs(wWater * 2 - 1);
+        // Surface treatment of the dominant biome. Transition pixels blend the
+        // palettes, so the material can switch at the cell edge without a seam.
+        const envCell =
+          tx < 0.5
+            ? ty < 0.5
+              ? y0 * mapCols + x0
+              : y1 * mapCols + x0
+            : ty < 0.5
+              ? y0 * mapCols + x1
+              : y1 * mapCols + x1;
+        const material = envMaterial(field ? field.env[envCell]! : ENV.grassland, u, v, ppc, detail);
         const o = (y * width + x) * 4;
-        data[o] = (lut[o00]! * w00 + lut[o10]! * w10 + lut[o01]! * w01 + lut[o11]! * w11) * k;
-        data[o + 1] = (lut[o00 + 1]! * w00 + lut[o10 + 1]! * w10 + lut[o01 + 1]! * w01 + lut[o11 + 1]! * w11) * k;
-        data[o + 2] = (lut[o00 + 2]! * w00 + lut[o10 + 2]! * w10 + lut[o01 + 2]! * w01 + lut[o11 + 2]! * w11) * k;
+        const t = k * material;
+        let r = (lut[o00]! * w00 + lut[o10]! * w10 + lut[o01]! * w01 + lut[o11]! * w11) * t;
+        let g = (lut[o00 + 1]! * w00 + lut[o10 + 1]! * w10 + lut[o01 + 1]! * w01 + lut[o11 + 1]! * w11) * t;
+        let b = (lut[o00 + 2]! * w00 + lut[o10 + 2]! * w10 + lut[o01 + 2]! * w01 + lut[o11 + 2]! * w11) * t;
+        if (wWater > 0.5) {
+          // Shallows: brighter, greener water immediately off the coast.
+          const m = coast * 0.85;
+          r += (48 - r) * m;
+          g += (132 - g) * m;
+          b += (160 - b) * m;
+        } else if (coast > 0.01) {
+          // Beach: sand that fades inland over roughly one cell.
+          const m = coast * 0.7;
+          r += (216 - r) * m;
+          g += (198 - g) * m;
+          b += (156 - b) * m;
+        }
+        data[o] = r;
+        data[o + 1] = g;
+        data[o + 2] = b;
         data[o + 3] = 255;
       }
     }
@@ -413,8 +486,7 @@ export class TerrainCache {
         const col = startCol + c;
         const row = startRow + r;
         if (col >= map.grid.cols || row >= map.grid.rows) continue;
-        const terrain = map.terrainAtCell(row * map.grid.cols + col);
-        paintPropsCell(ctx, c * ppc, r * ppc, ppc, ppc, terrain.id, col, row, detail);
+        paintEnvDetail(ctx, c * ppc, r * ppc, ppc, ppc, row * map.grid.cols + col, this.environment, ppc, detail);
       }
     }
   }
@@ -467,6 +539,9 @@ export class TerrainCache {
     const cols = Math.min(spec.cells, map.grid.cols - startCol);
     const rows = Math.min(spec.cells, map.grid.rows - startRow);
     if (spec.props) this.paintProps(pending.ctx, startCol, startRow, cols, rows, spec.ppc, detail);
+    // Rivers sit above the surface but under the shoreline and borders, and are
+    // baked with the tile so panning never re-strokes the network.
+    paintRivers(pending.ctx, this.environment, startCol, startRow, cols, rows, spec.ppc, detail);
     this.paintCoast(pending.ctx, startCol, startRow, cols, rows, spec.ppc);
     if (this.borders) this.paintBorders(pending.ctx, game, startCol, startRow, cols, rows, spec.ppc);
     const key = `${pending.level}:${pending.col},${pending.row}:${this.version}`;
@@ -550,6 +625,7 @@ export class TerrainCache {
     }
     if (this.worldRow >= map.grid.rows) {
       ctx.save();
+      paintRivers(ctx, this.environment, 0, 0, map.grid.cols, map.grid.rows, spec.ppc, 0.1);
       this.paintCoast(ctx, 0, 0, map.grid.cols, map.grid.rows, spec.ppc);
       if (this.borders) this.paintBorders(ctx, game, 0, 0, map.grid.cols, map.grid.rows, spec.ppc);
       ctx.restore();
@@ -680,160 +756,3 @@ export class TerrainCache {
   }
 }
 
-/** Props-only terrain detail, kept separate from the pixel bake. */
-function paintPropsCell(
-  ctx: CanvasRenderingContext2D,
-  px: number,
-  py: number,
-  w: number,
-  h: number,
-  terrainId: string,
-  col: number,
-  row: number,
-  detail: number,
-): void {
-  if (terrainId === 'ocean' || terrainId === 'coast') return;
-  if (minSide(w, h) < 26) return;
-  const style = styleFor(terrainId);
-  const n = hash2(col, row, 7);
-  const n2 = hash2(col, row, 19);
-  const stamps = Math.min(30, Math.round((minSide(w, h) / 3) ** 2 * 0.2));
-  switch (terrainId) {
-    case 'forest': {
-      for (let i = 0; i < stamps; i++) {
-        const hx = hash2(col * 31 + i, row * 17, 3);
-        const hy = hash2(col * 7, row * 41 + i, 5);
-        const r = Math.max(0.9, minSide(w, h) * (0.05 + hx * 0.045));
-        const cx = px + hx * w;
-        const cy = py + hy * h;
-        ctx.fillStyle = style.dark;
-        ctx.beginPath();
-        ctx.arc(cx + r * 0.32, cy + r * 0.34, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = style.light;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      break;
-    }
-    case 'mountain': {
-      for (let i = 0; i < (detail > 0.55 ? 2 : 1); i++) {
-        const hx = hash2(col * 13 + i, row * 29, 11);
-        const hy = hash2(col * 5, row * 11 + i, 13);
-        const cx = px + (0.2 + hx * 0.6) * w;
-        const cy = py + (0.28 + hy * 0.5) * h;
-        const size = minSide(w, h) * (0.26 + hx * 0.2);
-        ctx.beginPath();
-        ctx.moveTo(cx - size, cy + size * 0.62);
-        ctx.lineTo(cx - size * 0.12, cy - size * 0.72);
-        ctx.lineTo(cx + size * 0.9, cy + size * 0.62);
-        ctx.closePath();
-        ctx.fillStyle = style.dark;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(cx - size * 0.12, cy - size * 0.72);
-        ctx.lineTo(cx + size * 0.9, cy + size * 0.62);
-        ctx.lineTo(cx + size * 0.1, cy + size * 0.18);
-        ctx.closePath();
-        ctx.fillStyle = style.light;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(cx - size * 0.4, cy - size * 0.16);
-        ctx.lineTo(cx - size * 0.12, cy - size * 0.72);
-        ctx.lineTo(cx + size * 0.04, cy - size * 0.18);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(240,244,244,0.8)';
-        ctx.fill();
-      }
-      break;
-    }
-    case 'desert': {
-      ctx.strokeStyle = 'rgba(255, 244, 210, 0.14)';
-      ctx.lineWidth = Math.max(0.8, minSide(w, h) * 0.03);
-      for (let i = 0; i < 3; i++) {
-        const hx = hash2(col * 23 + i, row * 31, 17);
-        const hy = hash2(col * 3, row * 19 + i, 23);
-        const y = py + (0.2 + hy * 0.6) * h;
-        ctx.beginPath();
-        ctx.moveTo(px + hx * w * 0.2, y);
-        ctx.quadraticCurveTo(px + w * 0.5, y - h * 0.16, px + w * (0.8 + hx * 0.18), y + h * 0.04);
-        ctx.stroke();
-      }
-      break;
-    }
-    case 'urban': {
-      // Below tactical scale a cell is too small for a block plan: the flat
-      // urban tone plus the city label reads better than a black slab.
-      if (minSide(w, h) < 90) return;
-      if (hash2(col, row, 53) < 0.16) return;
-      // Continuous asphalt underneath, so the gaps read as streets rather than
-      // as the cell boundary showing through.
-      ctx.fillStyle = 'rgba(44, 50, 52, 0.45)';
-      ctx.fillRect(px, py, w, h);
-      const blocks = Math.max(3, Math.min(9, Math.round(w / 32)));
-      const slotW = w / blocks;
-      const slotH = h / blocks;
-      ctx.globalAlpha = 0.5;
-      for (let i = 0; i < blocks * blocks; i++) {
-        const bx = i % blocks;
-        const by = Math.floor(i / blocks);
-        const hx = hash2(col * 11 + bx, row * 7 + by, 29);
-        const x = px + bx * slotW;
-        const y = py + by * slotH;
-        const pad = minSide(slotW, slotH) * 0.08;
-        const bw = slotW - pad * 2;
-        const bh = slotH - pad * 2;
-        if (hx < 0.12) {
-          ctx.fillStyle = 'rgba(74, 94, 62, 0.55)';
-          ctx.fillRect(x + pad, y + pad, bw, bh);
-          continue;
-        }
-        const lift = 1 + hx * Math.min(2.4, w / 150);
-        ctx.fillStyle = 'rgba(10, 14, 16, 0.22)';
-        ctx.fillRect(x + pad + lift, y + pad + lift, bw, bh);
-        ctx.fillStyle = style.dark;
-        ctx.fillRect(x + pad, y + pad, bw, bh);
-        ctx.fillStyle = style.light;
-        ctx.fillRect(x + pad, y + pad, bw, Math.max(1, bh * 0.32));
-      }
-      ctx.globalAlpha = 1;
-      break;
-    }
-    case 'swamp': {
-      for (let i = 0; i < stamps / 3; i++) {
-        const hx = hash2(col * 31 + i, row * 13, 37);
-        const hy = hash2(col * 17, row * 43 + i, 41);
-        ctx.fillStyle = 'rgba(30, 48, 44, 0.32)';
-        ctx.beginPath();
-        ctx.ellipse(px + hx * w, py + hy * h, w * 0.12, h * 0.08, hx * 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      break;
-    }
-    case 'tundra': {
-      for (let i = 0; i < stamps / 3; i++) {
-        const hx = hash2(col * 19 + i, row * 23, 43);
-        const hy = hash2(col * 29, row * 7 + i, 47);
-        ctx.fillStyle = `rgba(235, 242, 244, ${0.14 + hx * 0.26})`;
-        ctx.fillRect(px + hx * w, py + hy * h, Math.max(1, w * 0.1), Math.max(1, h * 0.07));
-      }
-      break;
-    }
-    default: {
-      for (let i = 0; i < stamps / 4; i++) {
-        const hx = hash2(col * 37 + i, row * 29, 59);
-        const hy = hash2(col * 11, row * 31 + i, 61);
-        ctx.fillStyle = `rgba(150, 166, 104, ${0.1 + hx * 0.16})`;
-        ctx.fillRect(px + hx * w, py + hy * h, Math.max(1, w * 0.08), Math.max(1, h * 0.08));
-      }
-      break;
-    }
-  }
-  void n;
-  void n2;
-}
-
-function minSide(w: number, h: number): number {
-  return w < h ? w : h;
-}

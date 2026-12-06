@@ -59,6 +59,18 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
   canvas.id = 'map-canvas';
   canvas.className = 'map-canvas';
   const renderer = new Renderer(canvas, db, assets, camera);
+  // Development-only inspection handle (never present in a production build).
+  // Used by the render checks to jump the camera, toggle layers and read the
+  // real render stats without touching gameplay from the UI.
+  if (import.meta.env.DEV) {
+    (window as unknown as Record<string, unknown>).__aurexis = {
+      camera,
+      renderer,
+      get sim() {
+        return sim;
+      },
+    };
+  }
   const vfx = new VfxSystem(db.vfx.all());
   const animation = new AnimationSystem();
   let sim: Simulation | null = null;

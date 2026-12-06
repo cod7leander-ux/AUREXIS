@@ -9,6 +9,8 @@ import { clamp } from '../core/util';
 import type { UnitState } from '../world/state';
 import { hash2, styleFor } from './worldPainter';
 import { sampleNoise, TerrainCache } from './terrain';
+import { ENV_STYLES, getEnvironment, type EnvironmentField, type VisualRoad } from './environment';
+import { CityArtCache, cityKindFromEnv, type CityKind } from './environmentArt';
 import { FogLayer } from './fog';
 
 export interface RenderLayers {
@@ -53,20 +55,7 @@ interface CityMarker {
   name: string;
   width: number;
   countryId: string;
-}
-
-interface RoadSegment {
-  ax: number;
-  ay: number;
-  cx: number;
-  cy: number;
-  bx: number;
-  by: number;
-  major: boolean;
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
+  kind: CityKind;
 }
 
 export interface RenderPerf {
@@ -122,7 +111,9 @@ export class Renderer {
   private politicalVersion = 0;
   private colorByCountry = new Map<string, string>();
   private cities: CityMarker[] = [];
-  private roadSegments: RoadSegment[] = [];
+  private roadSegments: VisualRoad[] = [];
+  private field: EnvironmentField;
+  private cityArt = new CityArtCache();
   private lastRoadCount = -1;
   private buildingsByCity = new Map<string, { defId: string; constructionHoursLeft: number }[]>();
   private buildingCount = -1;
@@ -193,6 +184,7 @@ export class Renderer {
     this.camera = camera;
     for (const c of db.countries.all()) this.colorByCountry.set(c.id, c.color);
     this.terrain = new TerrainCache(db, (id) => this.countryColor(id));
+    this.field = getEnvironment(db);
     this.indexStaticWorld();
   }
 
@@ -215,6 +207,7 @@ export class Renderer {
         name: t(def.nameKey),
         width: 0,
         countryId: def.countryId,
+        kind: cityKindFromEnv(this.field.env[cell] ?? 0),
       });
     }
     // Capitals first so labels of important cities win when the budget is full.
@@ -222,43 +215,14 @@ export class Renderer {
     this.indexRoads();
   }
 
+  /**
+   * Road geometry is derived once by the environment field (existing city
+   * links plus a nearest-neighbour network), including where each segment
+   * crosses water so bridges can be placed without any per-frame sampling.
+   */
   private indexRoads(): void {
-    const segments: RoadSegment[] = [];
-    for (const link of this.db.roads) {
-      const a = this.db.cities.tryGet(link.a);
-      const b = this.db.cities.tryGet(link.b);
-      if (!a || !b) continue;
-      const pa = latLonToWorld({ lat: a.lat, lon: a.lon });
-      const pb = latLonToWorld({ lat: b.lat, lon: b.lon });
-      const dx = pb.x - pa.x;
-      const dy = pb.y - pa.y;
-      const len = Math.hypot(dx, dy) || 1;
-      // Perpendicular bend, stable per link, so highways are not straight wires.
-      const bend = (hash2(a.lon * 10, b.lat * 10, 3) - 0.5) * len * 0.12;
-      const nx = -dy / len;
-      const ny = dx / len;
-      const cx = (pa.x + pb.x) / 2 + nx * bend;
-      const cy = (pa.y + pb.y) / 2 + ny * bend;
-      const minY = Math.min(pa.y, pb.y, cy);
-      const maxY = Math.max(pa.y, pb.y, cy);
-      const minX = Math.min(pa.x, pb.x, cx);
-      const maxX = Math.max(pa.x, pb.x, cx);
-      segments.push({
-        ax: pa.x,
-        ay: pa.y,
-        cx,
-        cy,
-        bx: pb.x,
-        by: pb.y,
-        major: link.type === 'rail',
-        minX: minX - 2,
-        minY: minY - 2,
-        maxX: maxX + 2,
-        maxY: maxY + 2,
-      });
-    }
-    this.roadSegments = segments;
-    this.lastRoadCount = segments.length;
+    this.roadSegments = this.field.roads;
+    this.lastRoadCount = this.roadSegments.length;
   }
 
   resize(width: number, height: number): void {
@@ -426,7 +390,7 @@ export class Renderer {
       this.perf.resolution = result.resolution;
     }
     if (this.layers.supply) this.drawSupply(game, view);
-    if (this.layers.roads && this.camera.zoom >= 0.05) this.drawRoads(view);
+    if (this.layers.roads && this.camera.zoom >= 0.042) this.drawRoads(view);
     // Fog sits on the terrain (layer 4) and under everything the player must
     // read: cities, units and effects stay crisp in observed territory.
     if (this.layers.fog) {
@@ -584,16 +548,21 @@ export class Renderer {
     if (this.lastRoadCount !== this.roadSegments.length) this.indexRoads();
     const ctx = this.ctx;
     const zoom = this.camera.zoom;
+    // LOD: far zoom keeps only the trunk highways, medium zoom adds the local
+    // network, close zoom adds rail and bridge structures.
+    const detailed = zoom >= 0.26;
+    const medium = zoom >= 0.085;
     const minX = view.originX - 40 / view.scale;
     const maxX = view.originX + (view.width + 40) / view.scale;
     const minY = view.originY - 40 / view.scale;
     const maxY = view.originY + (view.height + 40) / view.scale;
-    // One path per style: two stroke calls for the whole road network.
-    const casing = new Path2D();
-    const fill = new Path2D();
+    const highways = new Path2D();
+    const locals = new Path2D();
     const rails = new Path2D();
+    const bridges: number[][] = [];
     let count = 0;
     for (const seg of this.roadSegments) {
+      if (!medium && seg.kind !== 'highway') continue;
       if (seg.maxX < minX || seg.minX > maxX || seg.maxY < minY || seg.minY > maxY) continue;
       const ax = (seg.ax - view.originX) * view.scale;
       const ay = (seg.ay - view.originY) * view.scale;
@@ -603,29 +572,69 @@ export class Renderer {
       const cy = (seg.cy - view.originY) * view.scale;
       if (Math.max(ax, bx, cx) < -40 || Math.min(ax, bx, cx) > view.width + 40) continue;
       if (Math.max(ay, by, cy) < -40 || Math.min(ay, by, cy) > view.height + 40) continue;
-      casing.moveTo(ax, ay);
-      casing.quadraticCurveTo(cx, cy, bx, by);
-      const target = seg.major ? rails : fill;
+      const target = seg.kind === 'highway' ? highways : seg.kind === 'rail' ? rails : locals;
       target.moveTo(ax, ay);
       target.quadraticCurveTo(cx, cy, bx, by);
       count++;
+      if (detailed && seg.crossings.length > 0) {
+        for (const t of seg.crossings) {
+          const mt = 1 - t;
+          const px = mt * mt * ax + 2 * mt * t * cx + t * t * bx;
+          const py = mt * mt * ay + 2 * mt * t * cy + t * t * by;
+          const dx = 2 * mt * (cx - ax) + 2 * t * (bx - cx);
+          const dyy = 2 * mt * (cy - ay) + 2 * t * (by - cy);
+          bridges.push([px, py, Math.atan2(dyy, dx), seg.kind === 'highway' ? 1.2 : 0.85]);
+        }
+      }
     }
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(26, 30, 34, 0.6)';
-    ctx.lineWidth = Math.min(9, Math.max(1.6, zoom * 5));
-    ctx.stroke(casing);
-    ctx.strokeStyle = 'rgba(236, 224, 192, 0.66)';
-    ctx.lineWidth = Math.min(4, Math.max(0.9, zoom * 2.1));
-    ctx.stroke(fill);
-    ctx.strokeStyle = 'rgba(214, 198, 158, 0.78)';
-    ctx.setLineDash([9, 7]);
-    ctx.stroke(rails);
-    ctx.setLineDash([]);
+    // Highway shoulder, then deck.
+    ctx.strokeStyle = 'rgba(22, 26, 30, 0.42)';
+    ctx.lineWidth = detailed ? 5.4 : 3.4;
+    ctx.stroke(highways);
+    ctx.strokeStyle = 'rgba(228, 216, 184, 0.5)';
+    ctx.lineWidth = detailed ? 2.4 : 1.5;
+    ctx.stroke(highways);
+    if (medium) {
+      ctx.strokeStyle = 'rgba(30, 34, 38, 0.36)';
+      ctx.lineWidth = detailed ? 3 : 2;
+      ctx.stroke(locals);
+      ctx.strokeStyle = 'rgba(212, 202, 176, 0.5)';
+      ctx.lineWidth = detailed ? 1.4 : 1;
+      ctx.stroke(locals);
+      ctx.strokeStyle = 'rgba(208, 194, 158, 0.7)';
+      ctx.lineWidth = Math.max(0.9, zoom * 1.6);
+      ctx.setLineDash([9, 7]);
+      ctx.stroke(rails);
+      ctx.setLineDash([]);
+    }
+    // Bridges: deck, railings and piers over the water crossing.
+    for (const [bx, by, angle, w] of bridges) {
+      const len = clamp(zoom * 30, 13, 34);
+      const width = 4.4 * w;
+      ctx.save();
+      ctx.translate(bx!, by!);
+      ctx.rotate(angle!);
+      ctx.fillStyle = 'rgba(18, 22, 26, 0.85)';
+      ctx.fillRect(-len / 2 - 1.5, -width / 2 - 1.2, len + 3, width + 2.4);
+      ctx.fillStyle = '#d8d2bd';
+      ctx.fillRect(-len / 2, -width / 2, len, width);
+      ctx.strokeStyle = 'rgba(120, 124, 118, 0.9)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-len / 2, 0);
+      ctx.lineTo(len / 2, 0);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(28, 32, 34, 0.85)';
+      for (let k = -1; k <= 1; k++) ctx.fillRect((k * len) / 3.4, width / 2, 1.3, 3.2);
+      ctx.restore();
+      this.stats.drawCalls += 1;
+    }
     ctx.restore();
     this.stats.roadsDrawn = count;
-    this.stats.drawCalls += 3;
+    this.stats.drawCalls += 5;
   }
 
   private drawCities(game: GameContext, view: ViewTransform): void {
@@ -656,8 +665,10 @@ export class Renderer {
 
       if (tactical) {
         if (tacticalCities.length < 3) tacticalCities.push({ x: sx, y: sy, id: city.id, scale: clamp(zoom / 1.1, 0.55, 2.6) });
+        // Keep the urban footprint visible under the individual buildings.
+        this.drawCityCluster(sx, sy, zoom, city.tier, color, city.isCapital, city.kind);
       } else if (regional) {
-        this.drawCityCluster(sx, sy, zoom, city.tier, color, city.isCapital);
+        this.drawCityCluster(sx, sy, zoom, city.tier, color, city.isCapital, city.kind);
       } else {
         const r = city.isCapital ? 4.2 : 3;
         ctx.fillStyle = 'rgba(4, 8, 12, 0.7)';
@@ -710,38 +721,29 @@ export class Renderer {
     this.stats.cityMs = performance.now() - t0;
   }
 
-  private drawCityCluster(x: number, y: number, zoom: number, tier: string, color: string, isCapital: boolean): void {
+  /** Cached urban sprite: block plan, arterials, harbour/industry/military trim. */
+  private drawCityCluster(
+    x: number,
+    y: number,
+    zoom: number,
+    tier: string,
+    color: string,
+    isCapital: boolean,
+    kind: CityKind,
+  ): void {
     const ctx = this.ctx;
-    const scale = clamp(zoom / 0.3, 0.65, 1.7);
-    const blocks = tier === 'capital' ? 8 : tier === 'major' ? 6 : tier === 'medium' ? 4 : 3;
-    const size = (tier === 'capital' ? 16 : 11) * scale;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.fillStyle = 'rgba(30, 34, 32, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, size * 1.35, size * 1.05, 0, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < blocks; i++) {
-      const a = hash2(i, tier.length, 71) * Math.PI * 2;
-      const d = hash2(i, 3, 73) * size;
-      const w = 2 + hash2(i, 5, 77) * size * 0.4;
-      const h = 2 + hash2(i, 7, 79) * size * 0.4;
-      const bx = Math.cos(a) * d;
-      const by = Math.sin(a) * d;
-      ctx.fillStyle = 'rgba(20, 24, 26, 0.55)';
-      ctx.fillRect(bx + 1, by + 1.4, w, h);
-      ctx.fillStyle = i % 3 === 0 ? '#cfc9b8' : '#aba695';
-      ctx.fillRect(bx, by, w, h);
-    }
+    const scale = clamp(zoom / 0.3, 0.7, 1.8);
+    const size = (tier === 'capital' ? 30 : tier === 'major' ? 25 : tier === 'medium' ? 20 : 16) * scale;
+    this.cityArt.draw(ctx, x, y, size * 2, tier, kind, isCapital);
+    // Ownership pin stays on top and unscaled by the sprite so it reads at zoom.
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(0, 0, isCapital ? 3.4 : 2.6, 0, Math.PI * 2);
+    ctx.arc(x, y, isCapital ? 3.4 : 2.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = isCapital ? '#ffe6a6' : 'rgba(240,244,248,0.8)';
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.restore();
-    this.stats.drawCalls += blocks * 2 + 3;
+    this.stats.drawCalls += 3;
   }
 
   private drawCityBuildings(cityId: string, x: number, y: number, scale: number): void {
@@ -1326,10 +1328,16 @@ export function paintCampaignBackdrop(
   }
 
   // Per-cell colour including the political wash, so the pixel loop is a pure
-  // four-tap blend with no lookups into the content database.
+  // four-tap blend with no lookups into the content database. Palette and
+  // relief shading come from the shared environment field, so the menu backdrop
+  // matches the battlefield.
+  const envField = getEnvironment(db);
   const cellRgb = new Uint8Array(cols * rows * 3);
   for (let cell = 0; cell < cols * rows; cell++) {
-    const base = hexToRgb(styleFor(map.terrainAtCell(cell).id).base);
+    const env = envField.env[cell] ?? 0;
+    const style = ENV_STYLES[env] ?? ENV_STYLES[4]!;
+    const sh = envField.shade[cell] ?? 1;
+    const base: [number, number, number] = [style.base[0] * sh, style.base[1] * sh, style.base[2] * sh];
     const o = cell * 3;
     const k = owner[o]! >= 0 ? 0.17 : 0;
     cellRgb[o] = Math.min(255, base[0] * (1 - k) + (owner[o]! >= 0 ? owner[o]! : 0) * k + 8);
@@ -1392,9 +1400,26 @@ export function paintCampaignBackdrop(
       const w10 = tx * (1 - ty);
       const w01 = (1 - tx) * ty;
       const w11 = tx * ty;
-      const r = cellRgb[o00]! * w00 + cellRgb[o10]! * w10 + cellRgb[o01]! * w01 + cellRgb[o11]! * w11;
-      const g = cellRgb[o00 + 1]! * w00 + cellRgb[o10 + 1]! * w10 + cellRgb[o01 + 1]! * w01 + cellRgb[o11 + 1]! * w11;
-      const b = cellRgb[o00 + 2]! * w00 + cellRgb[o10 + 2]! * w10 + cellRgb[o01 + 2]! * w01 + cellRgb[o11 + 2]! * w11;
+      const wWater =
+        w00 * (map.isWaterCell(y0 * cols + x0) ? 1 : 0) +
+        w10 * (map.isWaterCell(y0 * cols + x1) ? 1 : 0) +
+        w01 * (map.isWaterCell(y1 * cols + x0) ? 1 : 0) +
+        w11 * (map.isWaterCell(y1 * cols + x1) ? 1 : 0);
+      const coast = 1 - Math.abs(wWater * 2 - 1);
+      let r = cellRgb[o00]! * w00 + cellRgb[o10]! * w10 + cellRgb[o01]! * w01 + cellRgb[o11]! * w11;
+      let g = cellRgb[o00 + 1]! * w00 + cellRgb[o10 + 1]! * w10 + cellRgb[o01 + 1]! * w01 + cellRgb[o11 + 1]! * w11;
+      let b = cellRgb[o00 + 2]! * w00 + cellRgb[o10 + 2]! * w10 + cellRgb[o01 + 2]! * w01 + cellRgb[o11 + 2]! * w11;
+      if (wWater > 0.5) {
+        const m = coast * 0.8;
+        r += (48 - r) * m;
+        g += (132 - g) * m;
+        b += (160 - b) * m;
+      } else if (coast > 0.01) {
+        const m = coast * 0.65;
+        r += (216 - r) * m;
+        g += (198 - g) * m;
+        b += (156 - b) * m;
+      }
       // Terrain relief: grain plus broad tonal drift.
       const grain = 0.98 + sampleNoise(u * 1.7 + 3, v * 1.7 + 5) * 0.14;
       const shade = 0.96 + sampleNoise(u * 0.14 + 17, v * 0.14 + 23) * 0.18;
@@ -1534,9 +1559,13 @@ export function paintWorldMap(
   }
 
   const countryColors = db.countries.all().map((country) => hexToRgb(country.color));
+  const envField = getEnvironment(db);
   const lut = new Uint8Array(cols * rows * 3);
   for (let cell = 0; cell < cols * rows; cell++) {
-    const base = hexToRgb(styleFor(map.terrainAtCell(cell).id).base);
+    const env = envField.env[cell] ?? 0;
+    const style = ENV_STYLES[env] ?? ENV_STYLES[4]!;
+    const sh = envField.shade[cell] ?? 1;
+    const base: [number, number, number] = [style.base[0] * sh, style.base[1] * sh, style.base[2] * sh];
     const o = cell * 3;
     const tint = ownerOf[cell]! >= 0 ? 0.1 : 0;
     let r = base[0] + 6;
@@ -1607,10 +1636,30 @@ export function paintWorldMap(
       const w01 = (1 - tx) * ty;
       const w11 = tx * ty;
       const relief = 0.96 + sampleNoise(u * 2.4 + 5, v * 2.4 + 9) * 0.16;
+      const wWater =
+        w00 * (map.isWaterCell(y0 * cols + x0) ? 1 : 0) +
+        w10 * (map.isWaterCell(y0 * cols + x1) ? 1 : 0) +
+        w01 * (map.isWaterCell(y1 * cols + x0) ? 1 : 0) +
+        w11 * (map.isWaterCell(y1 * cols + x1) ? 1 : 0);
+      const coast = 1 - Math.abs(wWater * 2 - 1);
+      let r = (lut[o00]! * w00 + lut[o10]! * w10 + lut[o01]! * w01 + lut[o11]! * w11) * relief;
+      let g = (lut[o00 + 1]! * w00 + lut[o10 + 1]! * w10 + lut[o01 + 1]! * w01 + lut[o11 + 1]! * w11) * relief;
+      let b = (lut[o00 + 2]! * w00 + lut[o10 + 2]! * w10 + lut[o01 + 2]! * w01 + lut[o11 + 2]! * w11) * relief;
+      if (wWater > 0.5) {
+        const m = coast * 0.8;
+        r += (48 - r) * m;
+        g += (132 - g) * m;
+        b += (160 - b) * m;
+      } else if (coast > 0.01) {
+        const m = coast * 0.65;
+        r += (216 - r) * m;
+        g += (198 - g) * m;
+        b += (156 - b) * m;
+      }
       const p = (y * mapW + x) * 4;
-      data[p] = (lut[o00]! * w00 + lut[o10]! * w10 + lut[o01]! * w01 + lut[o11]! * w11) * relief;
-      data[p + 1] = (lut[o00 + 1]! * w00 + lut[o10 + 1]! * w10 + lut[o01 + 1]! * w01 + lut[o11 + 1]! * w11) * relief;
-      data[p + 2] = (lut[o00 + 2]! * w00 + lut[o10 + 2]! * w10 + lut[o01 + 2]! * w01 + lut[o11 + 2]! * w11) * relief;
+      data[p] = r;
+      data[p + 1] = g;
+      data[p + 2] = b;
       data[p + 3] = 255;
     }
   }
