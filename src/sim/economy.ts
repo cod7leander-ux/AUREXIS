@@ -80,11 +80,26 @@ export interface EconomyReport {
   byResource: Record<string, number>;
 }
 
+/**
+ * Fallback tax coefficient, used only when the content config is missing or
+ * non-finite. Mirrors the historical hardcoded value so a damaged config can
+ * never silently zero out every economy in the world.
+ */
+const DEFAULT_TAX_BASE_MULTIPLIER = 25;
+
 /** Daily economy tick: taxes, resource production/consumption, upkeep. */
 export function updateEconomy(ctx: GameContext): EconomyReport[] {
   const state = ctx.state;
   const reports: EconomyReport[] = [];
-  const day = state.clock.totalMinutes / 1440;
+
+  // Single live tuning value for the whole pass. Previously this was read and
+  // then ignored while the formula used a literal 25, so the config knob did
+  // nothing at all.
+  const configured = ctx.db.config.tuning.taxBaseMultiplier;
+  const taxMultiplier =
+    typeof configured === 'number' && Number.isFinite(configured) && configured > 0
+      ? configured
+      : DEFAULT_TAX_BASE_MULTIPLIER;
 
   for (const country of Object.values(state.countries)) {
     const def = ctx.db.countries.get(country.id);
@@ -114,9 +129,11 @@ export function updateEconomy(ctx: GameContext): EconomyReport[] {
     }
 
     const stabilityFactor = 0.7 + (country.stability / 100) * 0.3;
-    const taxMultiplier = ctx.db.config.tuning.taxBaseMultiplier;
     const income = Math.round(
-      (taxBase * 25 + buildingIncome) * (1 + country.modifiers.economy) * def.taxRate * stabilityFactor,
+      (taxBase * taxMultiplier + buildingIncome) *
+        (1 + country.modifiers.economy) *
+        def.taxRate *
+        stabilityFactor,
     );
 
     let upkeep = 0;
