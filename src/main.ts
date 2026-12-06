@@ -46,8 +46,8 @@ function reveal(): void {
 requestAnimationFrame(reveal);
 
 bootstrap(root)
-  .then(() => {
-    installConfigScreens(root);
+  .then((shell) => {
+    installConfigScreens(root, shell);
   })
   .catch((err) => {
     console.error(err);
