@@ -3,6 +3,7 @@ import { latLonToWorld, type WorldPoint } from '../geo/coords';
 import type { GameDatabase } from '../data/database';
 import type { GameContext } from './context';
 import { withdrawWarehouseResource } from './warehouse';
+import { commanderReadinessFloor } from './commander';
 
 /**
  * Logistics: supply sources propagate through the region graph, units draw
@@ -120,7 +121,9 @@ export function updateLogistics(ctx: GameContext): void {
         ctx.events.emit('unit:lowSupply', { unitId: unit.id });
       }
     } else {
-      unit.readiness = clamp(unit.readiness - 0.05, 0.05, 1);
+      // A commander with logistics skill keeps a cut-off unit from collapsing.
+      const readinessFloor = Math.max(0.05, commanderReadinessFloor(ctx, unit));
+      unit.readiness = clamp(unit.readiness - 0.05, readinessFloor, 1);
       unit.morale = clamp(unit.morale - 0.35, 0, 100);
       unit.hp -= unit.maxHp * 0.004;
       if (unit.hp <= 0) {

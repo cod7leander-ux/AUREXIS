@@ -4,13 +4,14 @@ import type { GameContext } from './context';
 import { isAtWar } from '../world/state';
 import type { BuildingState, UnitState } from '../world/state';
 import { maxWeaponRange } from './movement';
+import { awardCommanderExperience, commanderDefenseFactor, commanderOffenseBonus } from './commander';
 import type { WorldPoint } from '../geo/coords';
 import { cellCenterWorld } from '../geo/coords';
 
 /**
  * Generic combat resolution over weapon definitions. No unit-specific code:
  * every engagement is driven by range, accuracy, penetration, armour, morale,
- * readiness, supply, terrain cover and technology modifiers.
+ * readiness, supply, terrain cover, technology and commander modifiers.
  */
 
 interface TargetCandidate {
@@ -101,10 +102,17 @@ export function updateCombat(ctx: GameContext): void {
       const target = selectTarget(ctx, unit, weapon, candidates);
       if (!target) continue;
 
-      fireWeapon(ctx, unit, weapon, target, country.modifiers.combat + domainTechBonus(country.modifiers, def.domain));
+      fireWeapon(
+        ctx,
+        unit,
+        weapon,
+        target,
+        country.modifiers.combat + domainTechBonus(country.modifiers, def.domain) + commanderOffenseBonus(ctx, unit),
+      );
       unit.weaponCooldowns[wi] = weapon.reloadMinutes;
       unit.ammo = Math.max(0, unit.ammo - weapon.ammoPerSalvo);
       state.stats.shotsFired++;
+      awardCommanderExperience(ctx, unit, 1);
       unit.lastCombatTick = state.clock.tick;
       if (unit.status === 'idle' && !unit.order) unit.status = 'engaged';
     }
@@ -249,6 +257,7 @@ function resolveHits(
     (1 - cover * 0.35) *
     (1 + techBonus) *
     (1 - defenseTech * 0.5) *
+    (1 - commanderDefenseFactor(ctx, targetUnit)) *
     attackMult;
   const damage = Math.max(1, hits * damagePerHit);
   targetUnit.hp -= damage;
