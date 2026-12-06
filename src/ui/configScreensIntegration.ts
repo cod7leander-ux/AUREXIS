@@ -7,7 +7,7 @@ import { SettingsScreen, type SettingsHost } from './settingsScreen';
  *
  * The actual GameShell is injected by main.ts after bootstrap resolves. This
  * keeps Settings and Help on the same runtime object used by the HUD without
- * depending on window.aurexis, TypeScript-private fields or polling.
+ * depending on a global runtime handle, TypeScript-private fields or polling.
  */
 export function installConfigScreens(host: HTMLElement, shell: GameShell): () => void {
   let settings: SettingsScreen | null = null;
