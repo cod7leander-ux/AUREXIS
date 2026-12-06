@@ -1,7 +1,9 @@
 import './styles.css';
 import './styles/reference-theme.css';
 import './styles/resource-icons.css';
+import './styles/config-screens.css';
 import { bootstrap } from './app';
+import { installConfigScreens } from './ui/configScreensIntegration';
 import { i18n, type Locale } from './i18n/i18n';
 
 const STORAGE_KEY = 'aurexis.locale';
@@ -43,10 +45,14 @@ function reveal(): void {
 }
 requestAnimationFrame(reveal);
 
-bootstrap(root).catch((err) => {
-  console.error(err);
-  const panel = document.createElement('div');
-  panel.className = 'fatal-error';
-  panel.textContent = `AUREXIS failed to start: ${(err as Error).message}`;
-  root.appendChild(panel);
-});
+bootstrap(root)
+  .then(() => {
+    installConfigScreens(root);
+  })
+  .catch((err) => {
+    console.error(err);
+    const panel = document.createElement('div');
+    panel.className = 'fatal-error';
+    panel.textContent = `AUREXIS failed to start: ${(err as Error).message}`;
+    root.appendChild(panel);
+  });
