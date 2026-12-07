@@ -77,13 +77,21 @@ export function cityBuildingLayout(cityId: string, count: number, scale: number)
   let index = 0;
   let ring = 0;
   while (index < count) {
-    const inRing = ring === 0 ? 1 : ring * 5;
+    if (ring === 0) {
+      // The anchor sits exactly on the city centre. Computing it through
+      // cos/sin with a zero radius can produce -0, which breaks strict
+      // equality checks and gains nothing visually.
+      slots.push({ x: 0, y: 0, index });
+      index++;
+      ring++;
+      continue;
+    }
+    const inRing = ring * 5;
     const spin = hash2(seed, ring, 215) * TAU;
     for (let k = 0; k < inRing && index < count; k++, index++) {
-      const base = ring === 0 ? 0 : (k / inRing) * TAU;
+      const base = (k / inRing) * TAU;
       const jitter = (hash2(seed + index, ring, 211) - 0.5) * (TAU / inRing) * 0.66;
-      const radius =
-        ring === 0 ? 0 : (24 + ring * 31 + (hash2(index, seed + ring, 213) - 0.5) * 13) * scale;
+      const radius = (24 + ring * 31 + (hash2(index, seed + ring, 213) - 0.5) * 13) * scale;
       const a = base + jitter + spin;
       slots.push({
         x: Math.cos(a) * radius,
