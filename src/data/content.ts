@@ -22,6 +22,7 @@ import worldJson from '../../data/map/world.json';
 import roadsJson from '../../data/map/roads.json';
 import facilityBuildingsJson from '../../data/facilities/buildings.json';
 import facilityAssetsJson from '../../data/facilities/assets.json';
+import buildingArtJson from '../../data/art/building-art.json';
 
 import type {
   AssetDef,
@@ -68,6 +69,11 @@ export interface RawContent {
   roads: RoadLink[];
 }
 
+export interface ArtOverride {
+  id: string;
+  path: string;
+}
+
 /**
  * Append extra definitions to a base list. An id that already exists in the
  * base is skipped, so the facility catalogue can never duplicate or override a
@@ -78,7 +84,26 @@ function mergeById<T extends { id: string }>(base: T[], extra: T[]): T[] {
   return [...base, ...extra.filter((item) => !seen.has(item.id))];
 }
 
+/**
+ * Point existing asset ids at new art files. Only the image path changes: the
+ * id, size contract, pivot and fallback stay exactly as shipped, so gameplay
+ * and validation see the same asset. Unknown ids are ignored.
+ */
+export function applyArtOverrides(assets: AssetDef[], overrides: ArtOverride[]): AssetDef[] {
+  if (!overrides.length) return assets;
+  const byId = new Map(overrides.map((o) => [o.id, o.path]));
+  return assets.map((asset) => {
+    const path = byId.get(asset.id);
+    return path ? { ...asset, path } : asset;
+  });
+}
+
+export function buildingArtOverrides(): ArtOverride[] {
+  return (buildingArtJson as unknown as { overrides?: ArtOverride[] }).overrides ?? [];
+}
+
 export function rawContent(): RawContent {
+  const assets = mergeById(assetsJson as unknown as AssetDef[], facilityAssetsJson as unknown as AssetDef[]);
   return {
     resources: resourcesJson as unknown as ResourceDef[],
     weapons: weaponsJson as unknown as WeaponDef[],
@@ -93,7 +118,7 @@ export function rawContent(): RawContent {
     regions: regionsJson as unknown as RegionDef[],
     cities: citiesJson as unknown as CityDef[],
     events: eventsJson as unknown as EventDef[],
-    assets: mergeById(assetsJson as unknown as AssetDef[], facilityAssetsJson as unknown as AssetDef[]),
+    assets: applyArtOverrides(assets, buildingArtOverrides()),
     terrain: terrainJson as unknown as TerrainDef[],
     vfx: vfxJson as unknown as VfxDef[],
     audio: audioJson as unknown as AudioDef[],
