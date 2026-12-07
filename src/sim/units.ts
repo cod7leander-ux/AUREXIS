@@ -108,12 +108,13 @@ const AIR_HOST_IDS = ['building.airbase', 'building.aircraft_factory'];
 const NAVAL_HOST_IDS = ['building.shipyard', 'building.naval_base'];
 
 /**
- * Whether a city has an active facility able to host a unit category.
+ * Whether a city has an operational facility able to host a unit category.
  *
  * Accepts the historical hardcoded ids so existing content is untouched, and
  * additionally any facility whose definition declares `hostsCategories`, which
  * is how new facilities (for example a Transport Airfield) become real bases
- * instead of decorative buildings.
+ * instead of decorative buildings. Incomplete, inactive and destroyed sites
+ * cannot host units.
  */
 export function cityHostsCategory(
   ctx: GameContext,
@@ -124,6 +125,7 @@ export function cityHostsCategory(
   const legacyIds = category === 'air' ? AIR_HOST_IDS : NAVAL_HOST_IDS;
   for (const building of ctx.state.buildings) {
     if (building.cityId !== cityId || building.ownerId !== ownerId || !building.active) continue;
+    if (building.constructionHoursLeft > 0 || building.hp <= 0) continue;
     if (legacyIds.includes(building.defId)) return true;
     const def = ctx.db.buildings.tryGet(building.defId);
     if (def?.hostsCategories?.includes(category)) return true;
