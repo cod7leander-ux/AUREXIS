@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="cdBase" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2a1a"/>
+      <stop offset="1" stop-color="#0a1408"/>
+    </linearGradient>
+    <linearGradient id="cdOcean" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a3a4a"/>
+      <stop offset="1" stop-color="#0a1a28"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="170" width="256" height="86" fill="url(#cdOcean)"/>
+  <path d="M0 170 Q40 160 80 170 Q120 182 160 170 Q200 158 256 172" stroke="#40c0d8" stroke-width="2" fill="none" opacity="0.4"/>
+  <polygon points="20,180 128,20 236,180" fill="url(#cdBase)" stroke="#0a0f08" stroke-width="2"/>
+  <rect x="96" y="130" width="64" height="44" fill="#1a2a1a" stroke="#0a0f08" stroke-width="2"/>
+  <path d="M128 60 L128 130" stroke="#40c040" stroke-width="2" opacity="0.5"/>
+  <rect x="118" y="74" width="20" height="56" fill="#2a4a2a" stroke="#0a0f08" stroke-width="2"/>
+  <polygon points="118,74 128,60 138,74" fill="#40c040"/>
+  <circle cx="128" cy="68" r="3" fill="#d4af37"/>
+  <path d="M90 150 L166 150" stroke="#40c040" stroke-width="2" opacity="0.6"/>
+  <rect x="60" y="150" width="20" height="24" fill="#1a2a1a" stroke="#0a0f08" stroke-width="2"/>
+  <path d="M70 150 L70 128 L94 128" stroke="#40c040" stroke-width="3" fill="none"/>
+  <rect x="176" y="150" width="20" height="24" fill="#1a2a1a" stroke="#0a0f08" stroke-width="2"/>
+  <path d="M186 150 L186 128 L162 128" stroke="#40c040" stroke-width="3" fill="none"/>
+</svg>
