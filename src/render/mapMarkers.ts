@@ -104,6 +104,8 @@ export function markerKindForBuilding(defId: string, category: string): MarkerKi
     case 'port':
       return 'port';
     case 'radar':
+    // Communications and intelligence sites are sensor installations.
+    case 'communications':
       return 'radar';
     case 'airDefense':
       return 'airDefense';
@@ -113,7 +115,6 @@ export function markerKindForBuilding(defId: string, category: string): MarkerKi
     case 'energy':
       return 'industry';
     case 'headquarters':
-    case 'communications':
       return 'base';
     case 'military':
       // Shipyards read as harbour infrastructure on the reference sheets.
