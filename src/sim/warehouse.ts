@@ -54,6 +54,32 @@ function countryDepotBase(ctx: GameContext, countryId: string): number {
   return Math.max(500, capacity);
 }
 
+/**
+ * Dedicated storage contributed by finished facilities, per resource.
+ *
+ * Facility definitions declare what they physically hold (a fuel depot stores
+ * fuel, an ammunition depot stores ammunition, a resource depot stores a mix).
+ * This is deliberately separate from the general depot network: a specialised
+ * depot should raise the resource it was built for, not everything at once.
+ */
+export function facilityStorageBonus(
+  ctx: GameContext,
+  countryId: string,
+): Record<WarehouseResourceId, number> {
+  const bonus: Record<WarehouseResourceId, number> = { fuel: 0, ammunition: 0, materials: 0 };
+  for (const building of ctx.state.buildings) {
+    if (!building.active || building.ownerId !== countryId) continue;
+    if (building.constructionHoursLeft > 0) continue;
+    const def = ctx.db.buildings.tryGet(building.defId);
+    if (!def) continue;
+    for (const rid of WAREHOUSE_RESOURCES) {
+      const amount = def.storage?.[rid] ?? 0;
+      if (amount > 0) bonus[rid] += amount;
+    }
+  }
+  return bonus;
+}
+
 export function updateCountryWarehouse(ctx: GameContext, countryId: string): CountryWarehouseState {
   const country = ctx.state.countries[countryId];
   const warehouse = ensureWarehouseState(ctx, countryId);
@@ -61,13 +87,19 @@ export function updateCountryWarehouse(ctx: GameContext, countryId: string): Cou
 
   const logistics = country.modifiers.logistics ?? 0;
   const efficiency = clamp(1 + logistics, 0.45, 1.75);
-  const totalCapacity = Math.round(countryDepotBase(ctx, countryId) * efficiency);
-  warehouse.totalCapacity = totalCapacity;
+  const networkCapacity = Math.round(countryDepotBase(ctx, countryId) * efficiency);
+  const storage = facilityStorageBonus(ctx, countryId);
+  const storageTotal = storage.fuel + storage.ammunition + storage.materials;
+
+  warehouse.totalCapacity = networkCapacity + Math.round(storageTotal * efficiency);
   warehouse.efficiency = efficiency;
   warehouse.lastUpdatedTick = ctx.state.clock.tick;
 
   for (const rid of WAREHOUSE_RESOURCES) {
-    const capacity = Math.round(totalCapacity * RESOURCE_WEIGHTS[rid]);
+    // General network share plus whatever this country built specifically for
+    // this resource, so dedicated depots are a real strategic investment.
+    const capacity =
+      Math.round(networkCapacity * RESOURCE_WEIGHTS[rid]) + Math.round(storage[rid] * efficiency);
     const available = Math.max(0, country.resources[rid] ?? 0);
     const resource = warehouse.resources[rid] ?? emptyResource();
     resource.capacity = capacity;
