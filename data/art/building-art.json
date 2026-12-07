@@ -1,0 +1,22 @@
+{
+  "note": "Art overrides: replaces the image path of an existing asset id without editing the 100 KB base registry. Each entry must point at a file under public/assets.",
+  "overrides": [
+    { "id": "building.hq", "path": "building/building.hq.svg" },
+    { "id": "building.residential", "path": "building/building.residential.svg" },
+    { "id": "building.industrial_plant", "path": "building/building.industrial_plant.svg" },
+    { "id": "building.refinery", "path": "building/building.refinery.svg" },
+    { "id": "building.power_plant", "path": "building/building.power_plant.svg" },
+    { "id": "building.ammo_plant", "path": "building/building.ammo_plant.svg" },
+    { "id": "building.barracks", "path": "building/building.barracks.svg" },
+    { "id": "building.vehicle_factory", "path": "building/building.vehicle_factory.svg" },
+    { "id": "building.aircraft_factory", "path": "building/building.aircraft_factory.svg" },
+    { "id": "building.airbase", "path": "building/building.airbase.svg" },
+    { "id": "building.shipyard", "path": "building/building.shipyard.svg" },
+    { "id": "building.naval_base", "path": "building/building.naval_base.svg" },
+    { "id": "building.logistics_depot", "path": "building/building.logistics_depot.svg" },
+    { "id": "building.radar_station", "path": "building/building.radar_station.svg" },
+    { "id": "building.sam_site", "path": "building/building.sam_site.svg" },
+    { "id": "building.research_lab", "path": "building/building.research_lab.svg" },
+    { "id": "building.command_center", "path": "building/building.command_center.svg" }
+  ]
+}
