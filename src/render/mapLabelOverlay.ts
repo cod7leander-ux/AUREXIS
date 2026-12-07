@@ -12,6 +12,7 @@ import type { GameDatabase } from '../data/database';
 import type { ViewTransform } from '../geo/coords';
 import { t } from '../i18n/i18n';
 import { buildMapLabels, labelBandForZoom, selectLabels, type MapLabel } from './mapLabels';
+import { framePainted } from './overlayGate';
 
 interface RendererInternals {
   ctx: CanvasRenderingContext2D;
@@ -32,7 +33,7 @@ export function installMapLabelOverlay(): void {
   const originalRender = Renderer.prototype.render;
   const wrapped: RenderFn = function (this: Renderer, ...args: Parameters<RenderFn>): void {
     originalRender.apply(this, args);
-    drawLabelOverlay(this, args[0]);
+    if (framePainted(this)) drawLabelOverlay(this, args[0]);
   };
   Renderer.prototype.render = wrapped;
 }
