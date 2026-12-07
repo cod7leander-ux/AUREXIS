@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="ppGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#242c34"/><stop offset="1" stop-color="#101419"/></linearGradient>
+    <linearGradient id="ppTower" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#97a0ab"/><stop offset="0.5" stop-color="#646d79"/><stop offset="1" stop-color="#333a43"/></linearGradient>
+    <linearGradient id="ppArc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7fe0ff"/><stop offset="1" stop-color="#2b7fa8"/></linearGradient>
+  </defs>
+  <rect x="8" y="50" width="240" height="170" rx="6" fill="url(#ppGround)" stroke="#090c10" stroke-width="3"/>
+  <path d="M34 170 L44 96 L84 96 L94 170 Z" fill="url(#ppTower)" stroke="#090c10" stroke-width="2.5"/>
+  <ellipse cx="64" cy="96" rx="20" ry="8" fill="#1a222c" stroke="#090c10" stroke-width="2"/>
+  <path d="M100 170 L108 110 L140 110 L148 170 Z" fill="url(#ppTower)" stroke="#090c10" stroke-width="2.5"/>
+  <ellipse cx="124" cy="110" rx="16" ry="7" fill="#1a222c" stroke="#090c10" stroke-width="2"/>
+  <rect x="160" y="118" width="66" height="52" fill="#3a434f" stroke="#090c10" stroke-width="2.5"/>
+  <rect x="160" y="118" width="66" height="10" fill="#6b7684"/>
+  <rect x="170" y="138" width="46" height="8" fill="url(#ppArc)"/>
+  <rect x="170" y="152" width="46" height="6" fill="#131a22"/>
+  <path d="M196 118 L196 72 M180 84 h32 M184 96 h24" stroke="#8a94a2" stroke-width="3" fill="none"/>
+  <path d="M212 84 Q 232 92 226 112" stroke="url(#ppArc)" stroke-width="2.5" fill="none"/>
+  <rect x="26" y="184" width="200" height="16" fill="#161c23"/>
+  <path d="M26 192 h200" stroke="#6c7682" stroke-width="2" stroke-dasharray="12 9"/>
+</svg>

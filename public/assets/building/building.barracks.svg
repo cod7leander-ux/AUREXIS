@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bkGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3028"/><stop offset="1" stop-color="#131711"/></linearGradient>
+    <linearGradient id="bkHut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a7260"/><stop offset="1" stop-color="#2f352a"/></linearGradient>
+  </defs>
+  <rect x="8" y="48" width="240" height="172" rx="6" fill="url(#bkGround)" stroke="#0a0c08" stroke-width="3"/>
+  <g stroke="#0a0c08" stroke-width="2.5">
+    <rect x="28" y="72" width="88" height="40" rx="6" fill="url(#bkHut)"/>
+    <rect x="28" y="124" width="88" height="40" rx="6" fill="url(#bkHut)"/>
+    <rect x="140" y="72" width="88" height="40" rx="6" fill="url(#bkHut)"/>
+    <rect x="140" y="124" width="88" height="40" rx="6" fill="url(#bkHut)"/>
+  </g>
+  <g fill="#8d9680">
+    <rect x="28" y="72" width="88" height="8" rx="4"/><rect x="28" y="124" width="88" height="8" rx="4"/>
+    <rect x="140" y="72" width="88" height="8" rx="4"/><rect x="140" y="124" width="88" height="8" rx="4"/>
+  </g>
+  <g fill="#141a12">
+    <rect x="40" y="90" width="10" height="12"/><rect x="62" y="90" width="10" height="12"/><rect x="84" y="90" width="10" height="12"/>
+    <rect x="40" y="142" width="10" height="12"/><rect x="62" y="142" width="10" height="12"/><rect x="84" y="142" width="10" height="12"/>
+    <rect x="152" y="90" width="10" height="12"/><rect x="174" y="90" width="10" height="12"/><rect x="196" y="90" width="10" height="12"/>
+    <rect x="152" y="142" width="10" height="12"/><rect x="174" y="142" width="10" height="12"/><rect x="196" y="142" width="10" height="12"/>
+  </g>
+  <rect x="120" y="66" width="16" height="104" fill="#1b2018"/>
+  <path d="M128 66 v104" stroke="#9aa38a" stroke-width="2" stroke-dasharray="10 8"/>
+  <rect x="28" y="180" width="200" height="26" rx="4" fill="#1b2018" stroke="#0a0c08" stroke-width="2"/>
+  <path d="M44 193 h44M110 193 h36M168 193 h44" stroke="#e8c76a" stroke-width="3"/>
+</svg>
