@@ -4,6 +4,8 @@ import './styles/resource-icons.css';
 import './styles/config-screens.css';
 import './styles/country-select-art.css';
 import './styles/operational-screens.css';
+// Must stay last: this pass corrects portrait sizes set by both base themes.
+import './styles/portrait-hud.css';
 import { bootstrap } from './app';
 import { installConfigScreens } from './ui/configScreensIntegration';
 import { installFrontLineOverlay } from './render/frontLineOverlay';
