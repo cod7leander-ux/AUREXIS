@@ -51,19 +51,19 @@ export interface EnvStyle {
 
 /** Palettes follow the reference sheets: real terrain, navy-leaning shadows. */
 export const ENV_STYLES: EnvStyle[] = [
-  { base: [22, 80, 111], light: [32, 104, 140], dark: [11, 44, 67], accent: [63, 147, 189] }, // ocean
-  { base: [32, 98, 130], light: [43, 123, 155], dark: [22, 74, 100], accent: [120, 186, 208] }, // shallow
-  { base: [127, 166, 180], light: [169, 198, 208], dark: [93, 130, 143], accent: [214, 234, 240] }, // ice water
+  { base: [18, 72, 104], light: [28, 96, 133], dark: [8, 38, 60], accent: [58, 140, 184] }, // ocean
+  { base: [62, 156, 178], light: [96, 194, 210], dark: [38, 116, 144], accent: [158, 221, 231] }, // shallow
+  { base: [138, 181, 196], light: [184, 215, 224], dark: [98, 140, 158], accent: [224, 242, 248] }, // ice water
   { base: [31, 108, 140], light: [47, 143, 174], dark: [20, 80, 106], accent: [122, 196, 216] }, // lake
   { base: [111, 127, 74], light: [139, 154, 94], dark: [84, 99, 58], accent: [167, 180, 120] }, // grassland
   { base: [138, 143, 79], light: [176, 167, 101], dark: [107, 112, 64], accent: [199, 189, 124] }, // farmland
   { base: [63, 93, 56], light: [85, 122, 70], dark: [44, 69, 41], accent: [109, 148, 85] }, // forest
   { base: [49, 81, 63], light: [71, 107, 85], dark: [36, 59, 47], accent: [96, 132, 106] }, // boreal
   { base: [74, 91, 69], light: [95, 118, 87], dark: [56, 69, 47], accent: [124, 148, 108] }, // wetland
-  { base: [194, 167, 108], light: [221, 196, 139], dark: [157, 133, 83], accent: [239, 220, 174] }, // dunes
+  { base: [203, 175, 112], light: [230, 205, 147], dark: [163, 138, 85], accent: [244, 227, 182] }, // dunes
   { base: [131, 122, 107], light: [163, 153, 135], dark: [95, 88, 76], accent: [196, 187, 167] }, // rocky
   { base: [122, 114, 102], light: [160, 150, 138], dark: [84, 78, 69], accent: [222, 214, 200] }, // mountain
-  { base: [77, 70, 66], light: [102, 92, 85], dark: [51, 46, 43], accent: [192, 90, 44] }, // volcanic
+  { base: [64, 58, 55], light: [90, 81, 75], dark: [38, 34, 32], accent: [206, 94, 42] }, // volcanic
   { base: [195, 208, 212], light: [226, 236, 238], dark: [156, 171, 177], accent: [246, 251, 252] }, // snow
   { base: [168, 188, 196], light: [203, 220, 221], dark: [135, 152, 160], accent: [232, 242, 244] }, // ice land
   { base: [138, 138, 128], light: [171, 170, 158], dark: [99, 100, 92], accent: [198, 196, 182] }, // urban
@@ -138,6 +138,8 @@ export interface EnvironmentField {
   shade: Float32Array;
   /** Pixels/cell helper value: cells to nearest water (capped at 15). */
   waterDist: Uint8Array;
+  /** Cells to the nearest land (capped at 15). 0 on land. */
+  landDist: Uint8Array;
   /** 1 when the cell is water and part of an enclosed lake. */
   lake: Uint8Array;
   /** 1 when the cell is water (ocean, coast or lake). */
@@ -277,9 +279,22 @@ function buildEnvironment(db: GameDatabase): EnvironmentField {
     for (let col = 0; col < cols; col++) {
       const cell = row * cols + col;
       if (water[cell]) {
-        if (lake[cell]) env[cell] = ENV.lake;
-        else if (lat > 68) env[cell] = ENV.iceWater;
-        else env[cell] = ENV.ocean;
+        if (lake[cell]) {
+          env[cell] = ENV.lake;
+        } else if (lat > 68) {
+          env[cell] = ENV.iceWater;
+        } else {
+          // Continental shelf. Every environment reference sheet reads the
+          // coast through a turquoise shelf band, not through a hard line
+          // between land and deep ocean, so the first water cells off the
+          // shore are shallow. The band breathes with low-frequency noise and
+          // with how far the land behind it reaches, which keeps steep coasts
+          // tight and opens the shelf out around island groups and bays.
+          const toLand = landDist[cell]!;
+          const broadShelf = fieldNoise(col * 0.07 + 23, row * 0.07 + 41);
+          const reach = 1 + (broadShelf > 0.58 ? 1 : 0) + (broadShelf > 0.82 ? 1 : 0);
+          env[cell] = toLand <= reach ? ENV.shallow : ENV.ocean;
+        }
         continue;
       }
       const code = map.terrainAtCell(cell).id;
@@ -347,6 +362,7 @@ function buildEnvironment(db: GameDatabase): EnvironmentField {
     elev,
     shade,
     waterDist,
+    landDist,
     lake,
     water,
     cityHeat,
