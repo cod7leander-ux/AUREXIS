@@ -28,11 +28,20 @@ describe('map label derivation', () => {
     expect(db.countries.size).toBeGreaterThanOrEqual(170);
   });
 
-  it('uses capitals and major cities at regional zoom and local cities at tactical zoom', () => {
+  it('uses one clean label tier per zoom band', () => {
     expect(labelBandForZoom(0.01)).toBe('world');
     expect(labelBandForZoom(0.2)).toBe('regional');
     expect(labelBandForZoom(0.8)).toBe('tactical');
-    expect(labelVisibleInBand({ kind: 'city', id: 'x', nameKey: 'x', countryId: 'c', x: 0, y: 0, cell: 0, band: 'tactical', weight: 0.2 }, 'regional')).toBe(false);
+
+    const country = { kind: 'country', id: 'country', nameKey: 'country', countryId: 'c', x: 0, y: 0, cell: 0, band: 'world', weight: 1 } as const;
+    const capital = { kind: 'capital', id: 'capital', nameKey: 'capital', countryId: 'c', x: 0, y: 0, cell: 0, band: 'regional', weight: 1 } as const;
+    const city = { kind: 'city', id: 'city', nameKey: 'city', countryId: 'c', x: 0, y: 0, cell: 0, band: 'tactical', weight: 0.2 } as const;
+
+    expect(labelVisibleInBand(country, 'world')).toBe(true);
+    expect(labelVisibleInBand(country, 'regional')).toBe(false);
+    expect(labelVisibleInBand(capital, 'regional')).toBe(true);
+    expect(labelVisibleInBand(city, 'regional')).toBe(false);
+    expect(labelVisibleInBand(city, 'tactical')).toBe(false);
   });
 
   it('respects per-zoom draw budgets', () => {
@@ -44,11 +53,18 @@ describe('map label derivation', () => {
     expect(selectLabels(labels, 0.8).length).toBeLessThanOrEqual(LABEL_BUDGET.tactical);
   });
 
+  it('does not draw extra overlay labels at tactical zoom over city sprites', () => {
+    const db = testDb();
+    const { state } = newGame('country.usa', db);
+    const labels = buildMapLabels(db, state);
+    expect(selectLabels(labels, 0.8)).toHaveLength(0);
+  });
+
   it('can fog-filter labels through the supplied visibility predicate', () => {
     const db = testDb();
     const { state } = newGame('country.usa', db);
     const labels = buildMapLabels(db, state);
-    const none = selectLabels(labels, 0.8, () => false);
+    const none = selectLabels(labels, 0.2, () => false);
     expect(none).toHaveLength(0);
   });
 });
