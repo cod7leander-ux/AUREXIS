@@ -114,21 +114,26 @@ export function installConfigScreens(host: HTMLElement, shell: GameShell): () =>
   /**
    * Insert the two operational entries just before the settings gear.
    * GameUI.buildTopbar() rebuilds the whole toolbar on locale/country change,
-   * so this is idempotent and re-run by the observer below.
+   * so this is idempotent and re-run by the observer below. Entries are hidden
+   * while no campaign is running.
    */
   const installHudEntries = (): void => {
     const toolbar = host.querySelector('.hud-icons');
     if (!toolbar) return;
+    const inCampaign = shell.sim !== null;
     for (const entry of OPERATIONAL_ENTRIES) {
-      if (toolbar.querySelector(`[data-aurexis-screen="${entry.kind}"]`)) continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'icon-btn operational-entry';
-      button.dataset.aurexisScreen = entry.kind;
-      button.title = entry.title;
-      button.setAttribute('aria-label', entry.title);
-      button.innerHTML = operationalButtonIcon(entry.kind);
-      toolbar.insertBefore(button, toolbar.lastElementChild);
+      let button = toolbar.querySelector<HTMLButtonElement>(`[data-aurexis-screen="${entry.kind}"]`);
+      if (!button) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'icon-btn operational-entry';
+        button.dataset.aurexisScreen = entry.kind;
+        button.title = entry.title;
+        button.setAttribute('aria-label', entry.title);
+        button.innerHTML = operationalButtonIcon(entry.kind);
+        toolbar.insertBefore(button, toolbar.lastElementChild);
+      }
+      if (button.hidden === inCampaign) button.hidden = !inCampaign;
     }
   };
 
@@ -136,8 +141,25 @@ export function installConfigScreens(host: HTMLElement, shell: GameShell): () =>
     for (const node of host.querySelectorAll('[data-aurexis-screen]')) node.remove();
   };
 
+  /**
+   * The HUD rewrites text nodes every frame. Coalesce all mutations into at
+   * most one idempotent check per animation frame so the observer never adds
+   * per-mutation work to the frame loop.
+   */
+  let installScheduled = false;
+  const scheduleInstall = (): void => {
+    if (installScheduled) return;
+    installScheduled = true;
+    const run = (): void => {
+      installScheduled = false;
+      installHudEntries();
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else window.setTimeout(run, 16);
+  };
+
   installHudEntries();
-  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => installHudEntries());
+  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(scheduleInstall);
   observer?.observe(host, { childList: true, subtree: true });
 
   const onPopState = (): void => {
