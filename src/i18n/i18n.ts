@@ -1,5 +1,7 @@
 import en from './locales/en.json';
 import fa from './locales/fa.json';
+import facilitiesEn from './locales/facilities.en.json';
+import facilitiesFa from './locales/facilities.fa.json';
 import { createLogger } from '../core/log';
 
 const log = createLogger('i18n');
@@ -19,9 +21,11 @@ export const LOCALES: LocaleInfo[] = [
   { id: 'fa', label: 'فارسی', englishLabel: 'Persian', dir: 'rtl' },
 ];
 
+// The facility catalogue ships its own string tables so the two large base
+// catalogs stay untouched; both are merged here into one catalog per locale.
 const CATALOGS: Record<Locale, Record<string, string>> = {
-  en: en as Record<string, string>,
-  fa: fa as Record<string, string>,
+  en: { ...(en as Record<string, string>), ...(facilitiesEn as Record<string, string>) },
+  fa: { ...(fa as Record<string, string>), ...(facilitiesFa as Record<string, string>) },
 };
 
 type ChangeHandler = (locale: Locale, dir: TextDir) => void;

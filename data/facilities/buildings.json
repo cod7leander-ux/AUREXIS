@@ -1,0 +1,88 @@
+[
+  {
+    "id": "building.military_factory", "nameKey": "facility.militaryFactory", "category": "industrial",
+    "cost": { "money": 3600, "industry": 160, "materials": 240 }, "buildTimeHours": 48,
+    "hp": 500, "upkeep": 9, "supplyOutput": 0, "storage": {},
+    "production": { "ammunition": 40, "industry": 25, "energy": -18 },
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 10,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.military_factory",
+    "isBase": false, "aiWeight": 0.5
+  },
+  {
+    "id": "building.mine", "nameKey": "facility.mine", "category": "industrial",
+    "cost": { "money": 2200, "industry": 90, "materials": 120 }, "buildTimeHours": 36,
+    "hp": 350, "upkeep": 5, "supplyOutput": 0, "storage": {},
+    "production": { "materials": 80, "rareEarth": 4, "energy": -10 },
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 8,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.mine",
+    "isBase": false, "aiWeight": 0.55
+  },
+  {
+    "id": "building.resource_depot", "nameKey": "facility.resourceDepot", "category": "logistics",
+    "cost": { "money": 1800, "industry": 60, "materials": 160 }, "buildTimeHours": 24,
+    "hp": 380, "upkeep": 4, "supplyOutput": 10,
+    "storage": { "materials": 600, "fuel": 300, "ammunition": 300 }, "production": {},
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 12,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.resource_depot",
+    "isBase": false, "aiWeight": 0.45
+  },
+  {
+    "id": "building.maintenance_center", "nameKey": "facility.maintenanceCenter", "category": "military",
+    "cost": { "money": 2800, "industry": 120, "materials": 180 }, "buildTimeHours": 36,
+    "hp": 450, "upkeep": 7, "supplyOutput": 4, "storage": {},
+    "production": { "industry": 12, "energy": -6 },
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 12,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.maintenance_center",
+    "isBase": false, "aiWeight": 0.4
+  },
+  {
+    "id": "building.ammo_depot", "nameKey": "facility.ammoDepot", "category": "logistics",
+    "cost": { "money": 1900, "industry": 70, "materials": 150 }, "buildTimeHours": 24,
+    "hp": 420, "upkeep": 4, "supplyOutput": 6,
+    "storage": { "ammunition": 1000 }, "production": {},
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 10,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.ammo_depot",
+    "isBase": false, "aiWeight": 0.45
+  },
+  {
+    "id": "building.fuel_depot", "nameKey": "facility.fuelDepot", "category": "logistics",
+    "cost": { "money": 1900, "industry": 60, "materials": 140 }, "buildTimeHours": 24,
+    "hp": 400, "upkeep": 4, "supplyOutput": 6,
+    "storage": { "fuel": 1200 }, "production": {},
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 10,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.fuel_depot",
+    "isBase": false, "aiWeight": 0.45
+  },
+  {
+    "id": "building.comms_center", "nameKey": "facility.commsCenter", "category": "communications",
+    "cost": { "money": 2400, "industry": 100, "materials": 120 }, "buildTimeHours": 30,
+    "hp": 320, "upkeep": 6, "supplyOutput": 0, "storage": {}, "production": { "energy": -8 },
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 90,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.comms_center",
+    "isBase": false, "aiWeight": 0.4, "sensorIds": ["sensor.radar.short"], "researchBonus": 0.03
+  },
+  {
+    "id": "building.intel_center", "nameKey": "facility.intelCenter", "category": "communications",
+    "cost": { "money": 4200, "industry": 140, "materials": 160 }, "buildTimeHours": 42,
+    "hp": 380, "upkeep": 11, "supplyOutput": 0, "storage": {}, "production": { "energy": -12 },
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 240,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.intel_center",
+    "isBase": false, "aiWeight": 0.35, "sensorIds": ["sensor.ew"], "researchBonus": 0.05
+  },
+  {
+    "id": "building.coastal_defense", "nameKey": "facility.coastalDefense", "category": "military",
+    "cost": { "money": 3200, "industry": 130, "materials": 200 }, "buildTimeHours": 36,
+    "hp": 520, "upkeep": 8, "supplyOutput": 0, "storage": {}, "production": {},
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 60,
+    "requiresTechs": [], "placement": "coast", "visualAssetId": "building.coastal_defense",
+    "isBase": false, "aiWeight": 0.35, "weaponIds": ["weapon.ashm"], "sensorIds": ["sensor.radar.short"]
+  },
+  {
+    "id": "building.transport_airfield", "nameKey": "facility.transportAirfield", "category": "airport",
+    "cost": { "money": 3400, "industry": 140, "materials": 220 }, "buildTimeHours": 40,
+    "hp": 450, "upkeep": 9, "supplyOutput": 8, "storage": {}, "production": {},
+    "income": 0, "producesCategories": [], "producesUnits": [], "detectionKm": 50,
+    "requiresTechs": [], "placement": "land", "visualAssetId": "building.transport_airfield",
+    "isBase": true, "aiWeight": 0.3, "hostsCategories": ["air"]
+  }
+]

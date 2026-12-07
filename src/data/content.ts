@@ -20,6 +20,8 @@ import audioJson from '../../data/audio.json';
 import configJson from '../../data/config.json';
 import worldJson from '../../data/map/world.json';
 import roadsJson from '../../data/map/roads.json';
+import facilityBuildingsJson from '../../data/facilities/buildings.json';
+import facilityAssetsJson from '../../data/facilities/assets.json';
 
 import type {
   AssetDef,
@@ -66,19 +68,32 @@ export interface RawContent {
   roads: RoadLink[];
 }
 
+/**
+ * Append extra definitions to a base list. An id that already exists in the
+ * base is skipped, so the facility catalogue can never duplicate or override a
+ * definition that shipped earlier.
+ */
+function mergeById<T extends { id: string }>(base: T[], extra: T[]): T[] {
+  const seen = new Set(base.map((item) => item.id));
+  return [...base, ...extra.filter((item) => !seen.has(item.id))];
+}
+
 export function rawContent(): RawContent {
   return {
     resources: resourcesJson as unknown as ResourceDef[],
     weapons: weaponsJson as unknown as WeaponDef[],
     sensors: sensorsJson as unknown as SensorDef[],
     units: unitsJson as unknown as UnitDef[],
-    buildings: buildingsJson as unknown as BuildingDef[],
+    buildings: mergeById(
+      buildingsJson as unknown as BuildingDef[],
+      facilityBuildingsJson as unknown as BuildingDef[],
+    ),
     techs: techsJson as unknown as TechDef[],
     countries: countriesJson as unknown as CountryDef[],
     regions: regionsJson as unknown as RegionDef[],
     cities: citiesJson as unknown as CityDef[],
     events: eventsJson as unknown as EventDef[],
-    assets: assetsJson as unknown as AssetDef[],
+    assets: mergeById(assetsJson as unknown as AssetDef[], facilityAssetsJson as unknown as AssetDef[]),
     terrain: terrainJson as unknown as TerrainDef[],
     vfx: vfxJson as unknown as VfxDef[],
     audio: audioJson as unknown as AudioDef[],
