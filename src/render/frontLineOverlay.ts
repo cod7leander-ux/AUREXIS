@@ -11,6 +11,7 @@ import type { GameContext } from '../sim/context';
 import type { GameDatabase } from '../data/database';
 import type { ViewTransform } from '../geo/coords';
 import { buildFrontLines, frontLineSignature, type FrontSegment } from './frontLines';
+import { framePainted } from './overlayGate';
 
 interface RendererInternals {
   ctx: CanvasRenderingContext2D;
@@ -32,7 +33,8 @@ export function installFrontLineOverlay(): void {
   const originalRender = Renderer.prototype.render;
   const wrapped: RenderFn = function (this: Renderer, ...args: Parameters<RenderFn>): void {
     originalRender.apply(this, args);
-    drawFrontLines(this, args[0]);
+    // A skipped static frame keeps the old pixels, overlay included.
+    if (framePainted(this)) drawFrontLines(this, args[0]);
   };
   Renderer.prototype.render = wrapped;
 }
