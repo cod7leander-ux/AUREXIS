@@ -12,17 +12,24 @@
  *   ones behind them;
  * - ground shadows and service aprons tying the structures to the terrain.
  *
- * It is installed by wrapping the renderer method once, so the large renderer
- * file is never rewritten. Presentation only: gameplay, saves and simulation
- * are untouched.
+ * This file is deliberately free of renderer/DOM imports so the unit tests can
+ * import it in the Node environment. The prototype patch lives in
+ * cityLayoutInstall.ts. Presentation only: gameplay, saves and simulation are
+ * untouched.
  */
-import { Renderer } from './renderer';
-import { hash2 } from './worldPainter';
 
 const TAU = Math.PI * 2;
 
 /** Vertical squash of the compound, so the site reads as ground plan. */
 const GROUND_SQUASH = 0.62;
+
+/** Deterministic 0..1 hash, local copy so this module imports nothing. */
+function hash2(x: number, y: number, seed = 0): number {
+  let h = (x | 0) * 374761393 + (y | 0) * 668265263 + seed * 2147483647;
+  h = (h ^ (h >>> 13)) * 1274126177;
+  h = h ^ (h >>> 16);
+  return (h >>> 0) / 4294967295;
+}
 
 export interface BuildingSlot {
   /** Offset from the city centre, in screen pixels. */
@@ -97,14 +104,13 @@ export function compoundRadius(count: number, scale: number): number {
   return (62 + rings * 31) * scale;
 }
 
-const INSTALL_FLAG = '__aurexisCityLayout';
-
 interface BuildingEntry {
   defId: string;
   constructionHoursLeft: number;
 }
 
-interface RendererInternals {
+/** The slice of the renderer this module needs; keeps the file import-free. */
+export interface RendererInternals {
   ctx: CanvasRenderingContext2D;
   db: { buildings: { tryGet(id: string): { id: string; visualAssetId: string } | undefined } };
   assets: { image(id: string): CanvasImageSource | null | undefined };
@@ -112,7 +118,7 @@ interface RendererInternals {
   stats: { drawCalls: number };
 }
 
-/** Draw one city's compound. Exported for the renderer wrapper and tests. */
+/** Draw one city's compound. Returns how many structures were drawn. */
 export function paintCityCompound(
   self: RendererInternals,
   cityId: string,
@@ -196,21 +202,4 @@ export function paintCityCompound(
   }
   ctx.restore();
   return drawn;
-}
-
-/** Replace the renderer's grid layout once. Safe to call repeatedly (HMR). */
-export function installCityLayout(): void {
-  const proto = Renderer.prototype as unknown as Record<string, unknown>;
-  if (proto[INSTALL_FLAG]) return;
-  if (typeof proto.drawCityBuildings !== 'function') return;
-  proto[INSTALL_FLAG] = true;
-  proto.drawCityBuildings = function (
-    this: RendererInternals,
-    cityId: string,
-    x: number,
-    y: number,
-    scale: number,
-  ): void {
-    paintCityCompound(this, cityId, x, y, scale);
-  };
 }
