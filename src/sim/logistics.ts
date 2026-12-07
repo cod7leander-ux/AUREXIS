@@ -4,6 +4,7 @@ import type { GameDatabase } from '../data/database';
 import type { GameContext } from './context';
 import { withdrawWarehouseResource } from './warehouse';
 import { commanderReadinessFloor } from './commander';
+import { repairSuppliedUnit } from './maintenance';
 
 /**
  * Logistics: supply sources propagate through the region graph, units draw
@@ -114,9 +115,7 @@ export function updateLogistics(ctx: GameContext): void {
 
       unit.readiness = clamp(unit.readiness + 0.1 * supply, 0, 1);
       unit.morale = clamp(unit.morale + 0.9 * supply, 0, 100);
-      if (unit.hp < unit.maxHp) {
-        unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * 0.015 * supply);
-      }
+      repairSuppliedUnit(ctx, unit, supply);
       if (supply < 0.2) {
         ctx.events.emit('unit:lowSupply', { unitId: unit.id });
       }
