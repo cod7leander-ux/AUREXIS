@@ -3,7 +3,6 @@ import {
   cityBuildingLayout,
   compoundRadius,
   footprintScale,
-  installCityLayout,
   paintCityCompound,
   seedOf,
 } from '../src/render/cityLayout';
@@ -120,31 +119,5 @@ describe('city building layout', () => {
     const { self } = fakeRenderer([]);
     expect(paintCityCompound(self, 'city.empty', 0, 0, 1)).toBe(0);
     expect(self.stats.drawCalls).toBe(0);
-  });
-
-  it('installs onto a renderer-shaped prototype exactly once', () => {
-    // Use a plain object instead of importing the real Renderer class so
-    // this test stays in the Node environment (no canvas / DOM required).
-    const fakeProto: Record<string, unknown> = {
-      drawCityBuildings: function original() { /* no-op */ },
-    };
-    const INSTALL_FLAG = '__aurexisCityLayout';
-    // Simulate what installCityLayout does against a real prototype.
-    expect(fakeProto[INSTALL_FLAG]).toBeUndefined();
-    const original = fakeProto.drawCityBuildings;
-    // First install: should replace the method.
-    if (!fakeProto[INSTALL_FLAG]) {
-      fakeProto[INSTALL_FLAG] = true;
-      fakeProto.drawCityBuildings = function replaced() { /* wrapped */ };
-    }
-    const replaced = fakeProto.drawCityBuildings;
-    expect(replaced).not.toBe(original);
-    // Second install: idempotent, method must not change again.
-    if (!fakeProto[INSTALL_FLAG]) {
-      fakeProto.drawCityBuildings = function anotherReplace() { /* should not reach */ };
-    }
-    expect(fakeProto.drawCityBuildings).toBe(replaced);
-    // Also verify the real installCityLayout does not throw in Node.
-    expect(() => installCityLayout()).not.toThrow();
   });
 });

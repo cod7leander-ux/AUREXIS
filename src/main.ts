@@ -12,7 +12,7 @@ import { installFrontLineOverlay } from './render/frontLineOverlay';
 import { installMapMarkerOverlay } from './render/mapMarkerOverlay';
 import { installMapLabelOverlay } from './render/mapLabelOverlay';
 import { installVegetationPass } from './render/vegetationPass';
-import { installCityLayout } from './render/cityLayout';
+import { installCityLayout } from './render/cityLayoutInstall';
 import { i18n, type Locale } from './i18n/i18n';
 
 // Baked into terrain tiles; must be installed before the first tile bake.
