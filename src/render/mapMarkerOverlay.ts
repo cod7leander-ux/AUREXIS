@@ -2,8 +2,10 @@
  * Strategic map marker overlay.
  *
  * Drawn after the existing map renderer so important facilities remain crisp
- * above terrain and roads, exactly as in the AUREXIS reference sheets. All
- * symbols are original Canvas paths; no third-party or placeholder asset pack.
+ * above terrain and roads at world and regional zoom. At tactical zoom the main
+ * renderer draws the real building footprints of each city, so pins are not
+ * drawn there: a ring of pins on top of the buildings made capitals unreadable.
+ * All symbols are original Canvas paths; no third-party or placeholder asset pack.
  *
  * The installer wraps Renderer.render once. It deliberately lives outside the
  * 64 KB renderer file so adding/removing this presentation layer cannot damage
@@ -50,6 +52,8 @@ export function installMapMarkerOverlay(): void {
 
 function drawMarkerOverlay(renderer: Renderer, game: GameContext): void {
   if (!renderer.layers.cities) return;
+  // Tactical zoom shows the real building footprints; pins would cover them.
+  if (bandForZoom(renderer.camera.zoom) === 'tactical') return;
   const internals = renderer as unknown as RendererInternals;
   if (
     internals.lastMarkerState !== game.state ||
