@@ -12,10 +12,13 @@ import { installFrontLineOverlay } from './render/frontLineOverlay';
 import { installMapMarkerOverlay } from './render/mapMarkerOverlay';
 import { installMapLabelOverlay } from './render/mapLabelOverlay';
 import { installVegetationPass } from './render/vegetationPass';
+import { installCityLayout } from './render/cityLayout';
 import { i18n, type Locale } from './i18n/i18n';
 
 // Baked into terrain tiles; must be installed before the first tile bake.
 installVegetationPass();
+// Replaces the tactical city grid with a scattered, depth-sorted compound.
+installCityLayout();
 // Draw order: borders first, then facility markers, then labels on top.
 installFrontLineOverlay();
 installMapMarkerOverlay();
