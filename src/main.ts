@@ -7,9 +7,11 @@ import './styles/operational-screens.css';
 import { bootstrap } from './app';
 import { installConfigScreens } from './ui/configScreensIntegration';
 import { installMapMarkerOverlay } from './render/mapMarkerOverlay';
+import { installMapLabelOverlay } from './render/mapLabelOverlay';
 import { i18n, type Locale } from './i18n/i18n';
 
 installMapMarkerOverlay();
+installMapLabelOverlay();
 
 const STORAGE_KEY = 'aurexis.locale';
 
