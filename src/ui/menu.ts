@@ -160,7 +160,7 @@ export class MainMenu {
       el('div', { class: 'menu-bottom' }, [
         langs,
         el('div', { class: 'menu-emblem', html: emblemSvg() }),
-        el('span', { class: 'menu-version', text: 'v0.1' }),
+        el('span', { class: 'menu-version', text: 'v1.0.0' }),
       ]),
     );
   }
