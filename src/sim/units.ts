@@ -103,6 +103,34 @@ export function spawnAtCity(
   return unit;
 }
 
+/** Legacy building ids that have always acted as air and naval hosts. */
+const AIR_HOST_IDS = ['building.airbase', 'building.aircraft_factory'];
+const NAVAL_HOST_IDS = ['building.shipyard', 'building.naval_base'];
+
+/**
+ * Whether a city has an active facility able to host a unit category.
+ *
+ * Accepts the historical hardcoded ids so existing content is untouched, and
+ * additionally any facility whose definition declares `hostsCategories`, which
+ * is how new facilities (for example a Transport Airfield) become real bases
+ * instead of decorative buildings.
+ */
+export function cityHostsCategory(
+  ctx: GameContext,
+  cityId: string,
+  ownerId: string,
+  category: 'air' | 'naval',
+): boolean {
+  const legacyIds = category === 'air' ? AIR_HOST_IDS : NAVAL_HOST_IDS;
+  for (const building of ctx.state.buildings) {
+    if (building.cityId !== cityId || building.ownerId !== ownerId || !building.active) continue;
+    if (legacyIds.includes(building.defId)) return true;
+    const def = ctx.db.buildings.tryGet(building.defId);
+    if (def?.hostsCategories?.includes(category)) return true;
+  }
+  return false;
+}
+
 /** Production capability check for a unit in a given city. */
 export function canProduceUnit(ctx: GameContext, cityId: string, ownerId: string, defId: string): { ok: boolean; reason?: string } {
   const state = ctx.state;
@@ -127,12 +155,12 @@ export function canProduceUnit(ctx: GameContext, cityId: string, ownerId: string
   if (!hasProducer) return { ok: false, reason: 'no_production_building' };
   if (def.domain === 'sea') {
     if (!city.coastal) return { ok: false, reason: 'not_coastal' };
-    if (!activeBuildings.some((b) => ['building.shipyard', 'building.naval_base'].includes(b.defId))) {
+    if (!cityHostsCategory(ctx, cityId, ownerId, 'naval')) {
       return { ok: false, reason: 'no_shipyard' };
     }
   }
   if (def.domain === 'air') {
-    if (!activeBuildings.some((b) => ['building.airbase', 'building.aircraft_factory'].includes(b.defId))) {
+    if (!cityHostsCategory(ctx, cityId, ownerId, 'air')) {
       return { ok: false, reason: 'no_airbase' };
     }
   }
