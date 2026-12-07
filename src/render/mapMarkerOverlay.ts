@@ -29,33 +29,38 @@ interface RendererInternals {
   installationMarkers?: InstallationMarker[];
 }
 
-const INSTALL_KEY = Symbol.for('aurexis.mapMarkerOverlay.installed');
-const originalRender = Renderer.prototype.render;
+const INSTALL_FLAG = '__aurexisMarkerOverlay';
+
+type RenderFn = Renderer['render'];
 
 /** Install once, even when Vite hot reload evaluates this module again. */
 export function installMapMarkerOverlay(): void {
-  const proto = Renderer.prototype as Renderer['render'] extends never ? never : Renderer['prototype'] & Record<PropertyKey, unknown>;
-  if (proto[INSTALL_KEY]) return;
-  proto[INSTALL_KEY] = true;
+  const proto = Renderer.prototype as Renderer & Record<string, unknown>;
+  if (proto[INSTALL_FLAG]) return;
+  proto[INSTALL_FLAG] = true;
 
-  Renderer.prototype.render = function (...args: Parameters<Renderer['render']>): ReturnType<Renderer['render']> {
-    const result = originalRender.apply(this, args);
-    const game = args[0];
-    drawMarkerOverlay(this, game);
-    return result;
+  const originalRender = Renderer.prototype.render;
+  const wrapped: RenderFn = function (this: Renderer, ...args: Parameters<RenderFn>): void {
+    originalRender.apply(this, args);
+    drawMarkerOverlay(this, args[0]);
   };
+  Renderer.prototype.render = wrapped;
 }
 
 function drawMarkerOverlay(renderer: Renderer, game: GameContext): void {
   if (!renderer.layers.cities) return;
   const internals = renderer as unknown as RendererInternals;
-  if (internals.lastMarkerState !== game.state || internals.lastMarkerBuildingCount !== game.state.buildings.length) {
+  if (
+    internals.lastMarkerState !== game.state ||
+    internals.lastMarkerBuildingCount !== game.state.buildings.length
+  ) {
     internals.lastMarkerState = game.state;
     internals.lastMarkerBuildingCount = game.state.buildings.length;
     internals.installationMarkers = buildInstallationMarkers(internals.db, game.state);
   }
 
   const markers = internals.installationMarkers ?? [];
+  if (markers.length === 0) return;
   const view = renderer.camera.view();
   const player = game.state.playerCountryId;
   const selected = selectMarkers(markers, renderer.camera.zoom, (marker) => {
@@ -76,18 +81,25 @@ function drawMarker(
   renderer: Renderer,
   marker: InstallationMarker,
 ): void {
-  const zoom = renderer.camera.zoom;
-  const band = bandForZoom(zoom);
+  const band = bandForZoom(renderer.camera.zoom);
   const baseX = (marker.x - view.originX) * view.scale;
   const baseY = (marker.y - view.originY) * view.scale;
   const spacing = band === 'tactical' ? 21 : band === 'regional' ? 16 : 0;
-  const slotAngle = marker.slot === 0 ? -Math.PI / 2 : -Math.PI / 2 + ((marker.slot - 1) % 8) * (Math.PI / 4);
+  const slotAngle =
+    marker.slot === 0 ? -Math.PI / 2 : -Math.PI / 2 + ((marker.slot - 1) % 8) * (Math.PI / 4);
   const ring = marker.slot === 0 ? 0 : spacing + Math.floor((marker.slot - 1) / 8) * 12;
   const x = baseX + Math.cos(slotAngle) * ring;
   const y = baseY + Math.sin(slotAngle) * ring;
   if (x < -30 || y < -30 || x > view.width + 30 || y > view.height + 30) return;
 
-  const radius = marker.kind === 'capital' ? 7.2 : marker.kind === 'settlement' ? 5.5 : band === 'tactical' ? 6.3 : 5.2;
+  const radius =
+    marker.kind === 'capital'
+      ? 7.2
+      : marker.kind === 'settlement'
+        ? 5.5
+        : band === 'tactical'
+          ? 6.3
+          : 5.2;
   const owner = renderer.countryColor(marker.countryId);
 
   ctx.save();
