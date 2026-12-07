@@ -20,6 +20,7 @@ import {
   type InstallationMarker,
   type MarkerKind,
 } from './mapMarkers';
+import { framePainted } from './overlayGate';
 
 interface RendererInternals {
   ctx: CanvasRenderingContext2D;
@@ -42,7 +43,7 @@ export function installMapMarkerOverlay(): void {
   const originalRender = Renderer.prototype.render;
   const wrapped: RenderFn = function (this: Renderer, ...args: Parameters<RenderFn>): void {
     originalRender.apply(this, args);
-    drawMarkerOverlay(this, args[0]);
+    if (framePainted(this)) drawMarkerOverlay(this, args[0]);
   };
   Renderer.prototype.render = wrapped;
 }
