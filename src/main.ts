@@ -11,8 +11,11 @@ import { installConfigScreens } from './ui/configScreensIntegration';
 import { installFrontLineOverlay } from './render/frontLineOverlay';
 import { installMapMarkerOverlay } from './render/mapMarkerOverlay';
 import { installMapLabelOverlay } from './render/mapLabelOverlay';
+import { installVegetationPass } from './render/vegetationPass';
 import { i18n, type Locale } from './i18n/i18n';
 
+// Baked into terrain tiles; must be installed before the first tile bake.
+installVegetationPass();
 // Draw order: borders first, then facility markers, then labels on top.
 installFrontLineOverlay();
 installMapMarkerOverlay();
