@@ -151,15 +151,23 @@ export function buildFrontLines(
 }
 
 /**
- * Cheap change key for the control map. The overlay rebuilds its cached
- * segments only when this changes, never per frame.
+ * Cheap change key for the control map and diplomacy status. The overlay
+ * rebuilds its cached segments only when this changes, never per frame.
  */
 export function frontLineSignature(state: GameState): string {
-  const ids = Object.keys(state.regions).sort();
-  let signature = '';
-  for (const id of ids) {
+  const regionIds = Object.keys(state.regions).sort();
+  let signature = 'r:';
+  for (const id of regionIds) {
     const region = state.regions[id]!;
     signature += `${region.controllerId}${region.contested ? '!' : ''},`;
+  }
+
+  // War/peace changes can turn an existing quiet border into an active front
+  // line without any region changing controller, so relation status belongs in
+  // the cache key too. Opinion changes do not affect the overlay.
+  signature += '|d:';
+  for (const key of Object.keys(state.relations).sort()) {
+    signature += `${key}=${state.relations[key]!.status},`;
   }
   return signature;
 }

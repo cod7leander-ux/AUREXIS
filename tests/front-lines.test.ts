@@ -56,6 +56,16 @@ describe('political borders and front lines', () => {
     expect(frontLineSignature(state)).not.toBe(before);
   });
 
+  it('updates the overlay cache signature when diplomacy changes', () => {
+    const db = testDb();
+    const { state } = newGame('country.usa', db);
+    const pair = buildFrontLines(db, state)[0];
+    expect(pair).toBeDefined();
+    const before = frontLineSignature(state);
+    setWar(state, pair!.a, pair!.b);
+    expect(frontLineSignature(state)).not.toBe(before);
+  });
+
   it('never exceeds the segment cap', () => {
     const db = testDb();
     const { state } = newGame('country.usa', db);
