@@ -2,9 +2,12 @@
  * Strategic map labels.
  *
  * The reference maps use a clear typographic hierarchy: country names at world
- * zoom, capitals and major settlements at regional zoom, then local city names
- * at tactical zoom. This module derives that hierarchy from the live game data
- * without changing simulation, save data or the main renderer.
+ * zoom, capitals and major settlements at regional zoom. At tactical zoom the
+ * main renderer already prints the city name on its own city sprite, so this
+ * overlay draws nothing there: drawing a second copy produced duplicated city
+ * names and a country plate sitting on top of the capital's base cluster.
+ * This module derives the hierarchy from live game data without changing
+ * simulation, save data or the main renderer.
  */
 import type { GameDatabase } from '../data/database';
 import type { GameState } from '../world/state';
@@ -45,10 +48,15 @@ export function labelBandForZoom(zoom: number): LabelBand {
   return 'world';
 }
 
+/**
+ * Exactly one tier of labels per zoom band:
+ * - world: country names only;
+ * - regional: capitals and major cities only (no country plates over them);
+ * - tactical: nothing, the renderer's own city names take over.
+ */
 export function labelVisibleInBand(label: MapLabel, band: LabelBand): boolean {
-  if (band === 'tactical') return true;
-  if (band === 'regional') return label.band !== 'tactical';
-  return label.band === 'world';
+  if (band === 'tactical') return false;
+  return label.band === band;
 }
 
 function populationWeight(population: number): number {
