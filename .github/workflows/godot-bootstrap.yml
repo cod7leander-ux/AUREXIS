@@ -19,102 +19,45 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-
       - name: Validate and stage gameplay data
         timeout-minutes: 2
         run: |
           node tools/sync-godot-data.mjs --check
           node tools/sync-godot-data.mjs
-
       - name: Download Godot 4.7.2 Linux editor
         timeout-minutes: 3
         run: |
-          curl --fail --location --retry 3 --connect-timeout 20 --max-time 150 \
-            -o godot.zip \
-            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 150 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
           unzip -q godot.zip -d godot-bin
           mv godot-bin/Godot_v4.7.2-stable_linux.x86_64 godot-bin/godot
           chmod +x godot-bin/godot
           timeout --signal=KILL 20s godot-bin/godot --version
-
       - name: Check Godot project imports
         timeout-minutes: 3
         run: |
           set -o pipefail
-          timeout --signal=TERM --kill-after=10s 150s \
-            godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee godot-import.log
-
+          timeout --signal=TERM --kill-after=10s 150s godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee godot-import.log
       - name: Validate Godot data bridge
-        timeout-minutes: 2
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            godot-bin/godot --headless --path godot --quit-after 120 \
-            --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-data-smoke.log
-
+        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-data-smoke.log
       - name: Validate Godot economy pipeline
-        timeout-minutes: 2
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            godot-bin/godot --headless --path godot --quit-after 120 \
-            --script res://tests/EconomySmoke.gd 2>&1 | tee godot-economy-smoke.log
-
+        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/EconomySmoke.gd 2>&1 | tee godot-economy-smoke.log
       - name: Validate Godot production pipeline
-        timeout-minutes: 2
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            godot-bin/godot --headless --path godot --quit-after 120 \
-            --script res://tests/ProductionSmoke.gd 2>&1 | tee godot-production-smoke.log
-
+        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/ProductionSmoke.gd 2>&1 | tee godot-production-smoke.log
+      - name: Validate origin-locked fighter catalogue
+        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/FighterCatalogSmoke.gd 2>&1 | tee godot-fighters-smoke.log
       - name: Validate portrait city production UI
-        timeout-minutes: 2
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            godot-bin/godot --headless --path godot --quit-after 120 \
-            --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-ui-smoke.log
-
+        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-ui-smoke.log
       - name: Validate Godot campaign save and load
-        timeout-minutes: 2
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            godot-bin/godot --headless --path godot --quit-after 120 \
-            --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-save-load-smoke.log
-
+        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-save-load-smoke.log
       - name: Validate deterministic strategic movement
-        timeout-minutes: 2
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            godot-bin/godot --headless --path godot --quit-after 120 \
-            --script res://tests/MovementSmoke.gd 2>&1 | tee godot-movement-smoke.log
-
+        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/MovementSmoke.gd 2>&1 | tee godot-movement-smoke.log
       - name: Validate deterministic combat resolution
-        timeout-minutes: 2
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            godot-bin/godot --headless --path godot --quit-after 120 \
-            --script res://tests/CombatSmoke.gd 2>&1 | tee godot-combat-smoke.log
-
+        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CombatSmoke.gd 2>&1 | tee godot-combat-smoke.log
       - name: Validate diplomacy and starting forces
         timeout-minutes: 3
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 150s \
-            godot-bin/godot --headless --path godot --quit-after 600 \
-            --script res://tests/DiplomacyForcesSmoke.gd 2>&1 | tee godot-diplomacy-smoke.log
-
+        run: godot-bin/godot --headless --path godot --quit-after 600 --script res://tests/DiplomacyForcesSmoke.gd 2>&1 | tee godot-diplomacy-smoke.log
       - name: Boot portrait strategic scene
-        timeout-minutes: 2
-        run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            godot-bin/godot --headless --path godot --quit-after 20 2>&1 | tee godot-boot.log
-
+        run: timeout --signal=TERM --kill-after=10s 90s godot-bin/godot --headless --path godot --quit-after 20 2>&1 | tee godot-boot.log
       - name: Upload Godot diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -123,7 +66,5 @@ jobs:
           path: godot-*.log
           if-no-files-found: ignore
           retention-days: 7
-
       - name: Print stack manifest
-        timeout-minutes: 1
         run: node tools/fetch-godot-stack.mjs

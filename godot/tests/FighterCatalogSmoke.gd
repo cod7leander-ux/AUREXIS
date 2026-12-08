@@ -1,0 +1,56 @@
+extends SceneTree
+# Verifies the generated fighter catalogue and origin-country production lock.
+
+func _initialize() -> void:
+	var bridge: Node = load("res://scripts/data/AurexisDataBridge.gd").new()
+	bridge.name = "AurexisDataBridge"
+	root.add_child(bridge)
+	bridge.load_all(true)
+	var countries: Dictionary = {}
+	for country in bridge.playable_countries():
+		countries[String(country.get("id", ""))] = true
+	var fighters: Array = []
+	for unit in bridge.get_table("units"):
+		if unit is Dictionary and String(unit.get("id", "")).begins_with("unit.fighter."):
+			fighters.append(unit)
+	if fighters.size() != 40:
+		_fail("Expected 40 origin-locked fighters, got %d" % fighters.size())
+		return
+	var ids: Dictionary = {}
+	for fighter in fighters:
+		var fighter_id := String(fighter.get("id", ""))
+		var origin := String(fighter.get("originCountryId", ""))
+		if fighter_id.is_empty() or ids.has(fighter_id):
+			_fail("Duplicate or empty fighter id: %s" % fighter_id)
+			return
+		ids[fighter_id] = true
+		if not countries.has(origin):
+			_fail("Unknown origin %s for %s" % [origin, fighter_id])
+			return
+		if String(fighter.get("category", "")) != "air" or String(fighter.get("domain", "")) != "air":
+			_fail("Fighter is not an air unit: %s" % fighter_id)
+			return
+		if not Array(fighter.get("producedBy", [])).has("building.aircraft_factory"):
+			_fail("Fighter lacks aircraft factory producer: %s" % fighter_id)
+			return
+
+	var economy: Node = load("res://scripts/sim/AurexisEconomy.gd").new()
+	root.add_child(economy)
+	economy.bootstrap()
+	var production: Node = load("res://scripts/sim/AurexisProduction.gd").new()
+	root.add_child(production)
+	production.bootstrap(economy)
+	var foreign_check: Dictionary = production.can_enqueue("country.usa", "city.washington", "unit", "unit.fighter.su57")
+	if String(foreign_check.get("reason", "")) != "origin_only":
+		_fail("Foreign direct production was not blocked: %s" % foreign_check)
+		return
+	var domestic_check: Dictionary = production.can_enqueue("country.usa", "city.washington", "unit", "unit.fighter.f22")
+	if not bool(domestic_check.get("ok", false)):
+		_fail("Origin country cannot produce its own fighter: %s" % domestic_check)
+		return
+	print("FighterCatalogSmoke OK: 40 fighters, origins valid, direct production locked")
+	quit(0)
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
