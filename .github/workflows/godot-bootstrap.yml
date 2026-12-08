@@ -37,6 +37,9 @@ jobs:
       - name: Validate Godot data bridge
         run: godot-bin/godot --headless --path godot --script res://tests/DataBridgeSmoke.gd
 
+      - name: Validate Godot economy pipeline
+        run: godot-bin/godot --headless --path godot --script res://tests/EconomySmoke.gd
+
       - name: Boot portrait strategic scene
         run: godot-bin/godot --headless --path godot --quit-after 20
 
