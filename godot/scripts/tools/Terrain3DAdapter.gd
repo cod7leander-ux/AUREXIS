@@ -16,19 +16,21 @@ func notes() -> String:
 
 func mount(root: Node) -> void:
 	if is_available():
-		terrain_node = ClassDB.instantiate("Terrain3D")
-		terrain_node.name = "Terrain3DWorld"
-		root.add_child(terrain_node)
-	else:
-		var mesh := PlaneMesh.new()
-		mesh.size = Vector2(2600, 1500)
-		mesh.subdivide_width = 96
-		mesh.subdivide_depth = 56
-		var instance := MeshInstance3D.new()
-		instance.name = "FallbackStrategicTerrain"
-		instance.mesh = mesh
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.055, 0.13, 0.12)
-		mat.roughness = 0.95
-		instance.material_override = mat
-		root.add_child(instance)
+		var terrain_object: Object = ClassDB.instantiate("Terrain3D")
+		if terrain_object is Node:
+			terrain_node = terrain_object as Node
+			terrain_node.name = "Terrain3DWorld"
+			root.add_child(terrain_node)
+			return
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(2600, 1500)
+	mesh.subdivide_width = 96
+	mesh.subdivide_depth = 56
+	var instance := MeshInstance3D.new()
+	instance.name = "FallbackStrategicTerrain"
+	instance.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.055, 0.13, 0.12)
+	mat.roughness = 0.95
+	instance.material_override = mat
+	root.add_child(instance)

@@ -28,7 +28,8 @@ func load_all(force_reload: bool = false) -> Dictionary:
 	indexes.clear()
 	last_load_report = {"loaded": [], "missing": [], "errors": [], "counts": {}}
 	for key in TABLE_PATHS:
-		var value := _load_json_path(TABLE_PATHS[key])
+		var relative_path: String = String(TABLE_PATHS[key])
+		var value: Variant = _load_json_path(relative_path)
 		if value == null:
 			last_load_report["missing"].append(key)
 		else:
@@ -40,11 +41,11 @@ func load_all(force_reload: bool = false) -> Dictionary:
 	return cache
 
 func _load_facility_extensions() -> void:
-	var facility_buildings := _load_json_path("facilities/buildings.json")
+	var facility_buildings: Variant = _load_json_path("facilities/buildings.json")
 	if facility_buildings != null:
 		cache["buildings"] = _merge_by_id(_as_array(cache.get("buildings", [])), _as_array(facility_buildings))
 		last_load_report["loaded"].append("facility_buildings")
-	var facility_assets := _load_json_path("facilities/assets.json")
+	var facility_assets: Variant = _load_json_path("facilities/assets.json")
 	if facility_assets != null:
 		cache["assets"] = _merge_by_id(_as_array(cache.get("assets", [])), _as_array(facility_assets))
 		last_load_report["loaded"].append("facility_assets")

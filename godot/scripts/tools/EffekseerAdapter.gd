@@ -14,10 +14,12 @@ func notes() -> String:
 
 func mount(root: Node) -> void:
 	if is_available() and ClassDB.class_exists("EffekseerEmitter3D"):
-		var emitter := ClassDB.instantiate("EffekseerEmitter3D")
-		emitter.name = "EffekseerImpactEmitter"
-		root.add_child(emitter)
-		return
+		var emitter_object: Object = ClassDB.instantiate("EffekseerEmitter3D")
+		if emitter_object is Node:
+			var emitter_node: Node = emitter_object as Node
+			emitter_node.name = "EffekseerImpactEmitter"
+			root.add_child(emitter_node)
+			return
 	var particles := GPUParticles3D.new()
 	particles.name = "FallbackImpactParticles"
 	particles.amount = 64

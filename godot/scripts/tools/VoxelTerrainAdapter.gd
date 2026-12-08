@@ -15,10 +15,12 @@ func notes() -> String:
 func mount(root: Node) -> void:
 	if is_available():
 		var terrain_class := "VoxelLodTerrain" if ClassDB.class_exists("VoxelLodTerrain") else "VoxelTerrain"
-		var voxel := ClassDB.instantiate(terrain_class)
-		voxel.name = "VoxelOperationalLayer"
-		root.add_child(voxel)
-	else:
-		var marker := Node3D.new()
-		marker.name = "FallbackVoxelOperationalLayer"
-		root.add_child(marker)
+		var voxel_object: Object = ClassDB.instantiate(terrain_class)
+		if voxel_object is Node:
+			var voxel_node: Node = voxel_object as Node
+			voxel_node.name = "VoxelOperationalLayer"
+			root.add_child(voxel_node)
+			return
+	var marker := Node3D.new()
+	marker.name = "FallbackVoxelOperationalLayer"
+	root.add_child(marker)

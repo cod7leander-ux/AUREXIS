@@ -116,7 +116,9 @@ func process_hour(_hour_index: int) -> void:
 func _build_route(unit: Dictionary, target_lat: float, target_lon: float) -> Array[Dictionary]:
 	# Strategic positions are converted to the same coordinates used by the map.
 	# A baked NavigationServer map can refine this route later without changing
-	# the simulation contract or serialized order format.
+	# the simulation contract or serialized order format. Godot 4.7 does not expose
+	# the old map_get_active helper, so availability is simply the presence of a
+	# valid RID; CI uses the deterministic path because it passes no navigation RID.
 	if _navigation_available():
 		var start := Vector3(float(unit.get("lon", 0.0)) * 6.0, 8.0, -float(unit.get("lat", 0.0)) * 6.0)
 		var finish := Vector3(target_lon * 6.0, 8.0, -target_lat * 6.0)
@@ -129,7 +131,7 @@ func _build_route(unit: Dictionary, target_lat: float, target_lon: float) -> Arr
 	return [{"lat": target_lat, "lon": target_lon}]
 
 func _navigation_available() -> bool:
-	return navigation_map.is_valid() and NavigationServer3D.map_get_active(navigation_map)
+	return navigation_map.is_valid()
 
 func _destination_passable(domain: String, lat: float, lon: float) -> bool:
 	if domain == "air":
