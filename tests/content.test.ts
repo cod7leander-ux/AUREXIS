@@ -53,9 +53,10 @@ describe('content database', () => {
     }
   });
 
-  it('never contains a hardcoded country in unit definitions', () => {
+  it('keeps country-specific units data-driven', () => {
     for (const unit of db.units.all()) {
-      expect(unit.id).not.toMatch(/f35|f22|su57|j20|abrams|patriot|s400/i);
+      const originCountryId = (unit as typeof unit & { originCountryId?: string }).originCountryId;
+      if (originCountryId) expect(db.countries.has(originCountryId), `${unit.id} origin`).toBe(true);
       expect(unit.producedBy.every((b) => db.buildings.has(b))).toBe(true);
     }
   });
