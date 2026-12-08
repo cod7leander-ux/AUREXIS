@@ -9,6 +9,10 @@ signal production_queued(entry: Dictionary)
 signal production_progress(entry: Dictionary)
 signal production_completed(entry: Dictionary, result: Dictionary)
 signal production_halted(entry: Dictionary, reason: String)
+signal unit_spawned(unit: Dictionary)
+
+const MAP_COLS_FALLBACK := 240
+const MAP_ROWS_FALLBACK := 120
 
 var economy: Node = null
 var city_states: Dictionary = {}
@@ -16,6 +20,7 @@ var queue: Array[Dictionary] = []
 var spawned_units: Array[Dictionary] = []
 var next_order_id: int = 1
 var next_unit_id: int = 1
+var starting_forces_spawned: bool = false
 
 func bootstrap(economy_service: Node) -> void:
 	economy = economy_service
@@ -24,6 +29,7 @@ func bootstrap(economy_service: Node) -> void:
 	spawned_units.clear()
 	next_order_id = 1
 	next_unit_id = 1
+	starting_forces_spawned = false
 	for city in _as_array(AurexisDataBridge.get_table("cities")):
 		if not city is Dictionary:
 			continue
@@ -40,6 +46,142 @@ func bootstrap(economy_service: Node) -> void:
 			"buildings": buildings,
 			"queueIds": [],
 		}
+
+# Spawn every country's starting forces exactly as the shipped campaign does:
+# units at the capital (or a named city) receive a small deterministic jitter,
+# region-level forces are spread around the region anchor, land units snap to
+# the nearest passable land cell and ships to the nearest water cell.
+func bootstrap_starting_forces() -> Dictionary:
+	if starting_forces_spawned:
+		return {"units": 0, "skipped": 0, "alreadySpawned": true}
+	var spawned := 0
+	var skipped := 0
+	for country in _as_array(AurexisDataBridge.get_table("countries")):
+		if not country is Dictionary:
+			continue
+		var country_id := String(country.get("id", ""))
+		var capital_id := String(country.get("capitalCityId", ""))
+		for force in _as_array(country.get("startingForces", [])):
+			if not force is Dictionary:
+				continue
+			var def_id := String(force.get("defId", ""))
+			var count := int(force.get("count", 0))
+			var at := String(force.get("at", "capital"))
+			if def_id.is_empty() or count <= 0 or AurexisDataBridge.get_by_id("units", def_id).is_empty():
+				skipped += count
+				continue
+			var city_id := capital_id
+			var region := {}
+			if at != "capital":
+				if not AurexisDataBridge.get_by_id("cities", at).is_empty():
+					city_id = at
+				else:
+					region = AurexisDataBridge.get_by_id("regions", at)
+			if not region.is_empty():
+				var anchor: Dictionary = region.get("anchor", {})
+				for i in range(count):
+					var angle := float(i) * 2.399963
+					var radius := 0.6 + 0.35 * float(i % 4)
+					var lat := float(anchor.get("lat", 0.0)) + sin(angle) * radius
+					var lon := float(anchor.get("lon", 0.0)) + cos(angle) * radius
+					if _spawn_unit(country_id, def_id, lat, lon, "", String(region.get("id", ""))):
+						spawned += 1
+					else:
+						skipped += 1
+				continue
+			var city := AurexisDataBridge.get_by_id("cities", city_id)
+			if city.is_empty():
+				skipped += count
+				continue
+			for i in range(count):
+				var jitter := _jitter(country_id + def_id, i)
+				var lat := float(city.get("lat", 0.0)) + jitter.y
+				var lon := float(city.get("lon", 0.0)) + jitter.x
+				if _spawn_unit(country_id, def_id, lat, lon, city_id, ""):
+					spawned += 1
+				else:
+					skipped += 1
+	starting_forces_spawned = true
+	return {"units": spawned, "skipped": skipped, "alreadySpawned": false}
+
+func _jitter(seed_text: String, index: int) -> Vector2:
+	var hash: int = 2166136261
+	for byte in ("%s#%d" % [seed_text, index]).to_utf8_buffer():
+		hash = ((hash ^ int(byte)) * 16777619) & 0x7fffffff
+	var fx := float(hash % 1000) / 1000.0 - 0.5
+	var fy := float((hash / 1000) % 1000) / 1000.0 - 0.5
+	return Vector2(fx * 1.5, fy * 1.5)
+
+func _spawn_unit(owner_id: String, def_id: String, lat: float, lon: float, base_city_id: String, region_id: String) -> bool:
+	var definition := AurexisDataBridge.get_by_id("units", def_id)
+	if definition.is_empty():
+		return false
+	var domain := String(definition.get("domain", "land"))
+	var position := Vector2(lon, lat)
+	if domain == "sea":
+		position = _nearest_cell(lat, lon, "passableSea", 8)
+	elif domain == "land":
+		position = _nearest_cell(lat, lon, "passableLand", 6)
+	if position == Vector2.INF:
+		return false
+	var unit: Dictionary = {
+		"id": next_unit_id,
+		"defId": def_id,
+		"ownerId": owner_id,
+		"cityId": base_city_id,
+		"regionId": region_id,
+		"lat": position.y,
+		"lon": position.x,
+		"hp": float(definition.get("hp", 1.0)),
+		"maxHp": float(definition.get("hp", 1.0)),
+		"fuel": float(definition.get("fuelCapacity", 0.0)),
+		"ammunition": float(definition.get("ammoCapacity", 0.0)),
+		"status": "idle",
+	}
+	next_unit_id += 1
+	spawned_units.append(unit)
+	emit_signal("unit_spawned", unit.duplicate(true))
+	return true
+
+func _nearest_cell(lat: float, lon: float, flag: String, max_radius: int) -> Vector2:
+	var world: Variant = AurexisDataBridge.get_table("world")
+	if not world is Dictionary:
+		return Vector2(lon, lat)
+	var cols := int(world.get("cols", MAP_COLS_FALLBACK))
+	var rows := int(world.get("rows", MAP_ROWS_FALLBACK))
+	var terrain_rows: Variant = world.get("terrain", [])
+	var legend: Dictionary = world.get("legend", {})
+	if cols <= 0 or rows <= 0 or not terrain_rows is Array or terrain_rows.is_empty():
+		return Vector2(lon, lat)
+	var wrapped := fposmod(lon + 180.0, 360.0) - 180.0
+	var col0 := clampi(int(floor((wrapped + 180.0) / 360.0 * cols)), 0, cols - 1)
+	var row0 := clampi(int(floor((90.0 - clampf(lat, -90.0, 90.0)) / 180.0 * rows)), 0, rows - 1)
+	if _cell_has_flag(terrain_rows, legend, cols, rows, col0, row0, flag):
+		return Vector2(lon, lat)
+	for radius in range(1, max_radius + 1):
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				if absi(dx) != radius and absi(dy) != radius:
+					continue
+				var col := posmod(col0 + dx, cols)
+				var row := row0 + dy
+				if row < 0 or row >= rows:
+					continue
+				if _cell_has_flag(terrain_rows, legend, cols, rows, col, row, flag):
+					var cell_lon := -180.0 + (float(col) + 0.5) / float(cols) * 360.0
+					var cell_lat := 90.0 - (float(row) + 0.5) / float(rows) * 180.0
+					return Vector2(cell_lon, cell_lat)
+	return Vector2.INF
+
+func _cell_has_flag(terrain_rows: Array, legend: Dictionary, cols: int, rows: int, col: int, row: int, flag: String) -> bool:
+	if row < 0 or row >= rows or row >= terrain_rows.size():
+		return false
+	var row_text := String(terrain_rows[row])
+	if col < 0 or col >= cols or col >= row_text.length():
+		return false
+	var terrain_id := String(legend.get(row_text.substr(col, 1), "ocean"))
+	var terrain := AurexisDataBridge.get_by_id("terrain", terrain_id)
+	return bool(terrain.get(flag, false))
 
 func _as_array(value: Variant) -> Array:
 	if value is Array:
@@ -65,6 +207,9 @@ func can_enqueue(country_id: String, city_id: String, kind: String, def_id: Stri
 	if not _has_required_techs(country_state.definition, definition):
 		return {"ok": false, "reason": "missing_technology"}
 	if kind == "unit":
+		var origin := String(definition.get("originCountryId", ""))
+		if not origin.is_empty() and origin != country_id:
+			return {"ok": false, "reason": "origin_only"}
 		var producers: Array = definition.get("producedBy", [])
 		if producers.is_empty() or not _city_has_any(city, producers):
 			return {"ok": false, "reason": "missing_producer"}
@@ -171,9 +316,11 @@ func _complete(entry: Dictionary) -> void:
 			"maxHp": float(definition.get("hp", 1.0)),
 			"fuel": float(definition.get("fuelCapacity", 0.0)),
 			"ammunition": float(definition.get("ammoCapacity", 0.0)),
+			"status": "idle",
 		}
 		next_unit_id += 1
 		spawned_units.append(unit)
+		emit_signal("unit_spawned", unit.duplicate(true))
 		result = unit
 	else:
 		var buildings: Array = city.get("buildings", [])
@@ -249,6 +396,13 @@ func transfer_city(city_id: String, new_owner_id: String) -> bool:
 	city_states[city_id] = city
 	return true
 
+func units_of(owner_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for unit in spawned_units:
+		if unit is Dictionary and String(unit.get("ownerId", "")) == owner_id:
+			result.append(unit)
+	return result
+
 func snapshot() -> Dictionary:
 	return {
 		"cities": city_states.duplicate(true),
@@ -256,6 +410,7 @@ func snapshot() -> Dictionary:
 		"units": spawned_units.duplicate(true),
 		"nextOrderId": next_order_id,
 		"nextUnitId": next_unit_id,
+		"startingForcesSpawned": starting_forces_spawned,
 	}
 
 func restore_snapshot(data: Dictionary) -> void:
@@ -271,3 +426,4 @@ func restore_snapshot(data: Dictionary) -> void:
 			spawned_units.append(unit.duplicate(true))
 	next_order_id = maxi(1, int(data.get("nextOrderId", next_order_id)))
 	next_unit_id = maxi(1, int(data.get("nextUnitId", next_unit_id)))
+	starting_forces_spawned = bool(data.get("startingForcesSpawned", not spawned_units.is_empty()))
