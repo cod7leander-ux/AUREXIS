@@ -13,6 +13,20 @@ func _initialize() -> void:
 	root.add_child(production)
 	production.bootstrap(economy)
 
+	# Coverage is measured against the countries whose data actually declares
+	# startingForces. A hard-coded threshold would test an assumption about the
+	# dataset instead of the migration itself.
+	var declared: int = 0
+	for country in bridge._as_array(bridge.get_table("countries")):
+		if not country is Dictionary:
+			continue
+		var forces: Variant = country.get("startingForces", null)
+		if (forces is Array and not forces.is_empty()) or (forces is Dictionary and not forces.is_empty()):
+			declared += 1
+	if declared <= 0:
+		_fail("No country declares startingForces in the dataset")
+		return
+
 	# Starting forces come from countries.json, not from hard-coded spawns.
 	var spawned: Dictionary = production.bootstrap_starting_forces()
 	if int(spawned.get("units", 0)) <= 0:
@@ -25,8 +39,8 @@ func _initialize() -> void:
 		if definition.is_empty():
 			_fail("Spawned unit references unknown definition %s" % unit)
 			return
-	if owners.size() < 20:
-		_fail("Starting forces cover too few countries: %d" % owners.size())
+	if owners.size() != declared:
+		_fail("Starting forces reached %d of %d declaring countries" % [owners.size(), declared])
 		return
 	var second: Dictionary = production.bootstrap_starting_forces()
 	if not bool(second.get("alreadySpawned", false)):
@@ -80,7 +94,7 @@ func _initialize() -> void:
 		_fail("Diplomacy snapshot restore failed")
 		return
 
-	print("AUREXIS_DIPLOMACY_FORCES_SMOKE=", JSON.stringify({"relations": diplomacy.relations.size(), "units": production.spawned_units.size(), "owners": owners.size(), "skipped": int(spawned.get("skipped", 0))}))
+	print("AUREXIS_DIPLOMACY_FORCES_SMOKE=", JSON.stringify({"relations": diplomacy.relations.size(), "units": production.spawned_units.size(), "owners": owners.size(), "declaringCountries": declared, "skipped": int(spawned.get("skipped", 0))}))
 	print("AUREXIS_DIPLOMACY_FORCES_SMOKE_OK")
 	quit(0)
 
