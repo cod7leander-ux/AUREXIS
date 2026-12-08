@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
       - name: Validate and stage gameplay data
         timeout-minutes: 2
         run: |
@@ -45,26 +45,42 @@ jobs:
           set -o pipefail
           timeout --signal=TERM --kill-after=10s 150s godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee godot-import.log
       - name: Validate Godot data bridge
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-data-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-data-smoke.log
+          grep -q "AUREXIS_DATA_BRIDGE_OK" godot-data-smoke.log
       - name: Validate Godot economy pipeline
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/EconomySmoke.gd 2>&1 | tee godot-economy-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/EconomySmoke.gd 2>&1 | tee godot-economy-smoke.log
+          grep -q "AUREXIS_ECONOMY_SMOKE_OK" godot-economy-smoke.log
       - name: Validate Godot production pipeline
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/ProductionSmoke.gd 2>&1 | tee godot-production-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/ProductionSmoke.gd 2>&1 | tee godot-production-smoke.log
+          grep -q "AUREXIS_PRODUCTION_SMOKE_OK" godot-production-smoke.log
       - name: Validate origin-locked fighter catalogue
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/FighterCatalogSmoke.gd 2>&1 | tee godot-fighters-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/FighterCatalogSmoke.gd 2>&1 | tee godot-fighters-smoke.log
+          grep -q "AUREXIS_FIGHTER_CATALOG_SMOKE_OK" godot-fighters-smoke.log
       - name: Validate portrait city production UI
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-ui-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-ui-smoke.log
+          grep -q "AUREXIS_CITY_PRODUCTION_UI_OK" godot-city-ui-smoke.log
       - name: Validate Godot campaign save and load
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-save-load-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-save-load-smoke.log
+          grep -q "AUREXIS_SAVE_LOAD_SMOKE_OK" godot-save-load-smoke.log
       - name: Validate deterministic strategic movement
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/MovementSmoke.gd 2>&1 | tee godot-movement-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/MovementSmoke.gd 2>&1 | tee godot-movement-smoke.log
+          grep -q "AUREXIS_MOVEMENT_SMOKE_OK" godot-movement-smoke.log
       - name: Validate deterministic combat resolution
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CombatSmoke.gd 2>&1 | tee godot-combat-smoke.log
           grep -q "AUREXIS_COMBAT_SMOKE_OK" godot-combat-smoke.log
       - name: Validate diplomacy and starting forces
         timeout-minutes: 3
-        run: godot-bin/godot --headless --path godot --quit-after 600 --script res://tests/DiplomacyForcesSmoke.gd 2>&1 | tee godot-diplomacy-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 600 --script res://tests/DiplomacyForcesSmoke.gd 2>&1 | tee godot-diplomacy-smoke.log
+          grep -q "AUREXIS_DIPLOMACY_FORCES_SMOKE_OK" godot-diplomacy-smoke.log
       - name: Validate cinematic atmosphere and quality tiers
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/AtmosphereSmoke.gd 2>&1 | tee godot-atmosphere-smoke.log
