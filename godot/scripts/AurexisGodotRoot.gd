@@ -11,18 +11,24 @@ const MaterialMakerAdapter = preload("res://scripts/tools/MaterialMakerAdapter.g
 const TerraForgeAdapter = preload("res://scripts/tools/TerraForgeAdapter.gd")
 const StrategicMapPrototype = preload("res://scripts/world/StrategicMapPrototype.gd")
 const StrategicCameraController = preload("res://scripts/world/StrategicCameraController.gd")
+const StrategicImpactVfx = preload("res://scripts/world/StrategicImpactVfx.gd")
 const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
 const CountrySelectScreen = preload("res://scripts/ui/CountrySelectScreen.gd")
 const CityProductionScreen = preload("res://scripts/ui/CityProductionScreen.gd")
 const SimulationClock = preload("res://scripts/sim/AurexisSimulationClock.gd")
 const Economy = preload("res://scripts/sim/AurexisEconomy.gd")
 const Production = preload("res://scripts/sim/AurexisProduction.gd")
+const Movement = preload("res://scripts/sim/AurexisMovement.gd")
+const Combat = preload("res://scripts/sim/AurexisCombat.gd")
 const SaveGame = preload("res://scripts/sim/AurexisSaveGame.gd")
 
 var camera: Camera3D = null
 var clock: Node = null
 var economy: Node = null
 var production: Node = null
+var movement: Node = null
+var combat: Node = null
+var impact_vfx: Node3D = null
 var save_game: Node = null
 var hud: CanvasLayer = null
 var production_screen: CanvasLayer = null
@@ -62,11 +68,27 @@ func _setup_simulation() -> void:
 	production.name = "Production"
 	add_child(production)
 	production.bootstrap(economy)
+	movement = Movement.new()
+	movement.name = "Movement"
+	add_child(movement)
+	movement.bootstrap(production)
+	combat = Combat.new()
+	combat.name = "Combat"
+	add_child(combat)
+	combat.bootstrap(production)
+	impact_vfx = StrategicImpactVfx.new()
+	impact_vfx.name = "StrategicImpactVfx"
+	add_child(impact_vfx)
+	impact_vfx.attach(combat)
 	save_game = SaveGame.new()
 	save_game.name = "SaveGame"
 	add_child(save_game)
 	save_game.setup(clock, economy, production)
+	# Hourly order: production completes first so freshly built units can move,
+	# then movement advances, then combat resolves at the new positions.
 	clock.hour_elapsed.connect(production.process_hour)
+	clock.hour_elapsed.connect(movement.process_hour)
+	clock.hour_elapsed.connect(combat.resolve_hour)
 	clock.day_elapsed.connect(economy.process_day)
 	clock.set_paused(true)
 
