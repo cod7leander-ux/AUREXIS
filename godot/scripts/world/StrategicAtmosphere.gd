@@ -134,11 +134,13 @@ static func quality_profile(tier: String) -> Dictionary:
 
 # `in environment` is not valid object introspection in GDScript. Query the
 # published property list instead so optional renderer fields remain portable.
+# Keep the loop untyped: Godot imports project scripts before running smoke
+# tests, and typed loop variables are not accepted by every 4.x parser path.
 func _has_environment_property(property_name: StringName) -> bool:
 	if environment == null:
 		return false
-	for property: Dictionary in environment.get_property_list():
-		if StringName(property.get("name", "")) == property_name:
+	for property in environment.get_property_list():
+		if typeof(property) == TYPE_DICTIONARY and StringName(property.get("name", "")) == property_name:
 			return true
 	return false
 
