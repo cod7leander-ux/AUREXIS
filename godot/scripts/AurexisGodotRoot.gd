@@ -20,6 +20,7 @@ const Economy = preload("res://scripts/sim/AurexisEconomy.gd")
 const Production = preload("res://scripts/sim/AurexisProduction.gd")
 const Movement = preload("res://scripts/sim/AurexisMovement.gd")
 const Combat = preload("res://scripts/sim/AurexisCombat.gd")
+const Diplomacy = preload("res://scripts/sim/AurexisDiplomacy.gd")
 const SaveGame = preload("res://scripts/sim/AurexisSaveGame.gd")
 
 var camera: Camera3D = null
@@ -28,6 +29,7 @@ var economy: Node = null
 var production: Node = null
 var movement: Node = null
 var combat: Node = null
+var diplomacy: Node = null
 var impact_vfx: Node3D = null
 var save_game: Node = null
 var hud: CanvasLayer = null
@@ -68,6 +70,10 @@ func _setup_simulation() -> void:
 	production.name = "Production"
 	add_child(production)
 	production.bootstrap(economy)
+	diplomacy = Diplomacy.new()
+	diplomacy.name = "Diplomacy"
+	add_child(diplomacy)
+	diplomacy.bootstrap(economy)
 	movement = Movement.new()
 	movement.name = "Movement"
 	add_child(movement)
@@ -75,7 +81,8 @@ func _setup_simulation() -> void:
 	combat = Combat.new()
 	combat.name = "Combat"
 	add_child(combat)
-	combat.bootstrap(production)
+	# Combat only engages countries that are actually at war.
+	combat.bootstrap(production, Callable(diplomacy, "is_hostile"))
 	impact_vfx = StrategicImpactVfx.new()
 	impact_vfx.name = "StrategicImpactVfx"
 	add_child(impact_vfx)
@@ -83,13 +90,14 @@ func _setup_simulation() -> void:
 	save_game = SaveGame.new()
 	save_game.name = "SaveGame"
 	add_child(save_game)
-	save_game.setup(clock, economy, production)
+	save_game.setup(clock, economy, production, movement, diplomacy)
 	# Hourly order: production completes first so freshly built units can move,
 	# then movement advances, then combat resolves at the new positions.
 	clock.hour_elapsed.connect(production.process_hour)
 	clock.hour_elapsed.connect(movement.process_hour)
 	clock.hour_elapsed.connect(combat.resolve_hour)
 	clock.day_elapsed.connect(economy.process_day)
+	clock.day_elapsed.connect(diplomacy.process_day)
 	clock.set_paused(true)
 
 func _setup_production_screen() -> void:
@@ -113,13 +121,15 @@ func _default_country_id() -> String:
 
 func _on_country_chosen(country_id: String) -> void:
 	player_country_id = country_id
+	# A new campaign deploys every country's real starting army once.
+	var forces: Dictionary = production.bootstrap_starting_forces()
 	_focus_country(country_id)
 	if clock != null:
 		clock.set_paused(false)
 	if hud != null:
 		hud.set_campaign_active(true)
-		hud.set_status("CAMPAIGN ACTIVE   -   SAVE ENABLED", Color(0.35, 0.87, 0.59))
-	print("AUREXIS campaign started as ", country_id)
+		hud.set_status("CAMPAIGN ACTIVE   -   %d UNITS DEPLOYED" % production.spawned_units.size(), Color(0.35, 0.87, 0.59))
+	print("AUREXIS campaign started as ", country_id, " forces=", forces)
 
 func _open_capital_production() -> void:
 	if player_country_id.is_empty() or production_screen == null:

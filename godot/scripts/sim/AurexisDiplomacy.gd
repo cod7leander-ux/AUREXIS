@@ -1,5 +1,9 @@
 extends Node
 # Deterministic bilateral diplomacy for every playable country.
+#
+# Mirrors src/sim/diplomacy.ts: relations are symmetric, keyed by sorted ids,
+# and every action has the same preconditions and opinion deltas as the shipped
+# TypeScript campaign. Combat asks is_hostile(); only "war" is hostile.
 
 signal relation_changed(a: String, b: String, relation: Dictionary)
 signal war_declared(a: String, b: String)
@@ -29,13 +33,12 @@ func bootstrap(economy_service: Node = null) -> void:
 			}
 
 func _initial_opinion(a: String, b: String) -> int:
-	# Stable FNV-1a style hash, mapped to the same -12..12 opening range as the
+	# Stable FNV-1a style hash mapped to the -12..12 opening range used by the
 	# original deterministic campaign state.
-	var hash: int = 2166136261
+	var h: int = 2166136261
 	for byte in (a + "|" + b).to_utf8_buffer():
-		hash = (hash ^ int(byte)) * 16777619
-		hash = hash & 0x7fffffff
-	return int(hash % 25) - 12
+		h = ((h ^ int(byte)) * 16777619) & 0x7fffffff
+	return int(h % 25) - 12
 
 func _key(a: String, b: String) -> String:
 	return "%s|%s" % [a, b] if a < b else "%s|%s" % [b, a]
@@ -47,6 +50,20 @@ func get_relation(a: String, b: String) -> Dictionary:
 
 func is_hostile(a: String, b: String) -> bool:
 	return a != b and String(get_relation(a, b).get("status", "neutral")) == "war"
+
+func wars_of(country_id: String) -> Array[String]:
+	var result: Array[String] = []
+	for key in relations:
+		if String(relations[key].get("status", "")) != "war":
+			continue
+		var parts: PackedStringArray = String(key).split("|")
+		if parts.size() != 2:
+			continue
+		if parts[0] == country_id:
+			result.append(parts[1])
+		elif parts[1] == country_id:
+			result.append(parts[0])
+	return result
 
 func perform(actor_id: String, target_id: String, action: String, amount: float = 2500.0) -> Dictionary:
 	if actor_id == target_id:
@@ -93,7 +110,6 @@ func perform(actor_id: String, target_id: String, action: String, amount: float 
 			var actor: Variant = economy.get_state(actor_id)
 			var target: Variant = economy.get_state(target_id)
 			if actor == null or target == null: return {"ok": false, "reason": "unknown_country"}
-			if actor.amount("money") < amount: return {"ok": false, "reason": "insufficient_money"}
 			if not actor.spend({"money": amount}): return {"ok": false, "reason": "insufficient_money"}
 			target.add_resource("money", amount)
 			relation["opinion"] = clampf(float(relation.get("opinion", 0)) + minf(30.0, amount / 250.0), -100.0, 100.0)
