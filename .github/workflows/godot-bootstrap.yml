@@ -47,7 +47,7 @@ jobs:
       - name: Validate Godot data bridge
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-data-smoke.log
-          grep -q "AUREXIS_DATA_BRIDGE_OK" godot-data-smoke.log
+          grep -q "AUREXIS_DATA_SMOKE_OK" godot-data-smoke.log
       - name: Validate Godot economy pipeline
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/EconomySmoke.gd 2>&1 | tee godot-economy-smoke.log
@@ -63,7 +63,7 @@ jobs:
       - name: Validate portrait city production UI
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-ui-smoke.log
-          grep -q "AUREXIS_CITY_PRODUCTION_UI_OK" godot-city-ui-smoke.log
+          grep -q "AUREXIS_CITY_PRODUCTION_UI_SMOKE_OK" godot-city-ui-smoke.log
       - name: Validate Godot campaign save and load
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-save-load-smoke.log
