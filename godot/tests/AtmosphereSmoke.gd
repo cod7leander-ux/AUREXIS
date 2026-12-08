@@ -46,12 +46,21 @@ func _initialize() -> void:
 		_fail("Atmosphere did not build its environment and sun on ready")
 		return
 	atmosphere.apply_quality("low")
-	if atmosphere.environment.ssao_enabled or atmosphere.environment.volumetric_fog_enabled or atmosphere.sun.shadow_enabled:
+	if atmosphere.feature_enabled(&"ssao_enabled") or atmosphere.feature_enabled(&"volumetric_fog_enabled") or atmosphere.sun.shadow_enabled:
 		_fail("Applying low did not strip the heavy passes")
 		return
 	atmosphere.apply_quality("ultra")
-	if not atmosphere.environment.ssao_enabled or not atmosphere.environment.volumetric_fog_enabled or not atmosphere.sun.shadow_enabled:
-		_fail("Applying ultra did not enable the heavy passes")
+	if not atmosphere.sun.shadow_enabled:
+		_fail("Applying ultra did not enable strategic sun shadows")
+		return
+	# SSAO and volumetric fog are renderer-dependent Environment features. They
+	# must be enabled when the runtime exposes the properties, but the smoke test
+	# stays portable on headless/mobile builds where those fields are absent.
+	if atmosphere._has_environment_property(&"ssao_enabled") and not atmosphere.feature_enabled(&"ssao_enabled"):
+		_fail("Applying ultra did not enable SSAO on a renderer that exposes it")
+		return
+	if atmosphere._has_environment_property(&"volumetric_fog_enabled") and not atmosphere.feature_enabled(&"volumetric_fog_enabled"):
+		_fail("Applying ultra did not enable volumetric fog on a renderer that exposes it")
 		return
 	atmosphere.apply_quality("not-a-tier")
 	if atmosphere.quality != "high":
