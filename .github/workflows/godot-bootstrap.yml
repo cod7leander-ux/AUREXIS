@@ -84,6 +84,14 @@ jobs:
             godot-bin/godot --headless --path godot --quit-after 120 \
             --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-save-load-smoke.log
 
+      - name: Validate deterministic strategic movement
+        timeout-minutes: 2
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 90s \
+            godot-bin/godot --headless --path godot --quit-after 120 \
+            --script res://tests/MovementSmoke.gd 2>&1 | tee godot-movement-smoke.log
+
       - name: Boot portrait strategic scene
         timeout-minutes: 2
         run: |

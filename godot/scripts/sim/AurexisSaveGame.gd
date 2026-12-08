@@ -47,7 +47,7 @@ func load_game(path: String = DEFAULT_PATH) -> Dictionary:
 	if not parsed is Dictionary:
 		emit_signal("load_failed", path, "invalid_json")
 		return {"ok": false, "reason": "invalid_json"}
-	var payload := _migrate(parsed)
+	var payload: Dictionary = _migrate(parsed)
 	if payload.is_empty():
 		emit_signal("load_failed", path, "unsupported_version")
 		return {"ok": false, "reason": "unsupported_version"}
@@ -88,18 +88,26 @@ func _migrate(raw_payload: Dictionary) -> Dictionary:
 	return {}
 
 func _write_atomic(path: String, text: String) -> Dictionary:
-	var temp_path := "%s.tmp" % path
+	# DirAccess absolute operations do not accept res:// or user:// URIs. Resolve
+	# them first so saves work identically on Android, desktop and headless CI.
+	var absolute_path := ProjectSettings.globalize_path(path)
+	var directory_path := absolute_path.get_base_dir()
+	var mkdir_code := DirAccess.make_dir_recursive_absolute(directory_path)
+	if mkdir_code != OK:
+		return {"ok": false, "reason": "directory_create_failed_%d" % mkdir_code}
+	var temp_path := "%s.tmp" % absolute_path
 	var temp := FileAccess.open(temp_path, FileAccess.WRITE)
 	if temp == null:
 		return {"ok": false, "reason": "temp_open_failed_%d" % FileAccess.get_open_error()}
 	temp.store_string(text)
+	temp.flush()
 	temp.close()
-	if FileAccess.file_exists(path):
-		var remove_code := DirAccess.remove_absolute(path)
+	if FileAccess.file_exists(absolute_path):
+		var remove_code := DirAccess.remove_absolute(absolute_path)
 		if remove_code != OK:
 			DirAccess.remove_absolute(temp_path)
 			return {"ok": false, "reason": "replace_remove_failed_%d" % remove_code}
-	var rename_code := DirAccess.rename_absolute(temp_path, path)
+	var rename_code := DirAccess.rename_absolute(temp_path, absolute_path)
 	if rename_code != OK:
 		DirAccess.remove_absolute(temp_path)
 		return {"ok": false, "reason": "rename_failed_%d" % rename_code}

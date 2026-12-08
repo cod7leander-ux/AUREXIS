@@ -4,8 +4,9 @@ extends SceneTree
 const SAVE_PATH := "user://aurexis_save_load_smoke.json"
 
 func _initialize() -> void:
-	DirAccess.remove_absolute(SAVE_PATH)
-	DirAccess.remove_absolute("%s.tmp" % SAVE_PATH)
+	var absolute_save_path := ProjectSettings.globalize_path(SAVE_PATH)
+	DirAccess.remove_absolute(absolute_save_path)
+	DirAccess.remove_absolute("%s.tmp" % absolute_save_path)
 	var bridge: Node = load("res://scripts/data/AurexisDataBridge.gd").new()
 	bridge.name = "AurexisDataBridge"
 	root.add_child(bridge)
@@ -31,7 +32,7 @@ func _initialize() -> void:
 		return
 	clock.force_advance_hours(3)
 	production.process_hour(1)
-	var money_saved := economy.get_state("country.usa").amount("money")
+	var money_saved: float = economy.get_state("country.usa").amount("money")
 	var remaining_saved := float(production.queue[0].get("remainingHours", 0.0))
 	var save_result: Dictionary = save_game.save_game(SAVE_PATH, "country.usa")
 	if not bool(save_result.get("ok", false)) or not FileAccess.file_exists(SAVE_PATH):
@@ -60,6 +61,7 @@ func _initialize() -> void:
 	if absf(float(production.queue[0].get("remainingHours", 0.0)) - remaining_saved) > 0.001:
 		_fail("Production progress was not restored")
 		return
+	DirAccess.remove_absolute(absolute_save_path)
 	print("AUREXIS_SAVE_LOAD_SMOKE=", JSON.stringify({
 		"country": load_result.get("playerCountryId", ""),
 		"hours": clock.total_hours,

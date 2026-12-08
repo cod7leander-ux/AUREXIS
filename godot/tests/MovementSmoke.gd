@@ -56,7 +56,7 @@ func _initialize() -> void:
 	if bool(ocean.get("ok", false)) or String(ocean.get("reason", "")) != "impassable_destination":
 		_fail("Ground unit accepted ocean destination: %s" % ocean)
 		return
-	var saved := movement.snapshot()
+	var saved: Dictionary = movement.snapshot()
 	movement.restore(saved)
 	if int(saved.get("nextOrderId", 0)) < 2:
 		_fail("Movement snapshot lost deterministic order counter")
