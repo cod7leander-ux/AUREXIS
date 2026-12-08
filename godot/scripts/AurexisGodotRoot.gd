@@ -13,28 +13,36 @@ const StrategicCameraController = preload("res://scripts/world/StrategicCameraCo
 const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
 
 func _ready() -> void:
-	var camera := _setup_camera()
+	var camera: StrategicCameraController = _setup_camera()
 	_setup_lighting()
 	AurexisToolRegistry.reset()
 	_register_stack()
 	var map := StrategicMapPrototype.new()
 	map.name = "StrategicMapPrototype"
 	add_child(map)
-	var report := map.bootstrap_from_existing_data()
+	var report: Dictionary = map.bootstrap_from_existing_data()
 	var hud := PortraitStrategicHud.new()
 	hud.name = "PortraitStrategicHud"
 	add_child(hud)
 	hud.apply_world_report(report)
-	var config: Dictionary = AurexisDataBridge.get_table("config")
-	var default_country := String(config.get("playerCountryDefault", "country.usa"))
-	var country: Dictionary = AurexisDataBridge.get_by_id("countries", default_country)
-	var capital: Dictionary = AurexisDataBridge.get_by_id("cities", String(country.get("capitalCityId", "")))
-	if not capital.is_empty():
-		camera.focus_lat_lon(float(capital.get("lat", 0.0)), float(capital.get("lon", 0.0)), 760.0)
+	_focus_default_country(camera)
 	print("AUREXIS Godot strategic world ready: ", report)
 	print("AUREXIS tool stack: ", AurexisToolRegistry.summary())
 
-func _setup_camera() -> Camera3D:
+func _focus_default_country(camera: StrategicCameraController) -> void:
+	var config: Variant = AurexisDataBridge.get_table("config")
+	var default_country := "country.usa"
+	if config is Dictionary:
+		default_country = String(config.get("playerCountryDefault", default_country))
+	var country := AurexisDataBridge.get_by_id("countries", default_country)
+	if country.is_empty():
+		return
+	var capital := AurexisDataBridge.get_by_id("cities", String(country.get("capitalCityId", "")))
+	if capital.is_empty():
+		return
+	camera.focus_lat_lon(float(capital.get("lat", 0.0)), float(capital.get("lon", 0.0)), 760.0)
+
+func _setup_camera() -> StrategicCameraController:
 	var camera := StrategicCameraController.new()
 	camera.name = "StrategicCamera"
 	add_child(camera)
@@ -56,7 +64,6 @@ func _setup_lighting() -> void:
 	environment.ambient_light_color = Color(0.20, 0.27, 0.31)
 	environment.ambient_light_energy = 0.82
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.glow_enabled = true
 	environment_node.environment = environment
 	add_child(environment_node)
 

@@ -38,7 +38,7 @@ jobs:
         run: godot-bin/godot --headless --path godot --script res://tests/DataBridgeSmoke.gd
 
       - name: Boot portrait strategic scene
-        run: godot-bin/godot --headless --path godot --path godot --quit-after 3
+        run: godot-bin/godot --headless --path godot --quit-after 20
 
       - name: Print stack manifest
         run: node tools/fetch-godot-stack.mjs

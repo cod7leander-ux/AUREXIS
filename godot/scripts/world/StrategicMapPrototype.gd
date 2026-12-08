@@ -3,15 +3,15 @@ extends Node3D
 const MAP_WIDTH := 2160.0
 const MAP_HEIGHT := 1080.0
 const TERRAIN_COLORS := {
-	"ocean": Color("#071d32"),
-	"coast": Color("#126078"),
-	"plains": Color("#65764a"),
-	"forest": Color("#254d36"),
-	"desert": Color("#aa8a50"),
-	"mountain": Color("#5f5b57"),
-	"tundra": Color("#93a5a6"),
-	"swamp": Color("#354f45"),
-	"urban": Color("#817867"),
+	"ocean": Color(0.027, 0.113, 0.196),
+	"coast": Color(0.070, 0.376, 0.470),
+	"plains": Color(0.396, 0.462, 0.290),
+	"forest": Color(0.145, 0.301, 0.211),
+	"desert": Color(0.666, 0.541, 0.313),
+	"mountain": Color(0.372, 0.356, 0.341),
+	"tundra": Color(0.576, 0.647, 0.650),
+	"swamp": Color(0.207, 0.309, 0.270),
+	"urban": Color(0.505, 0.470, 0.403),
 }
 const TERRAIN_HEIGHTS := {
 	"ocean": 0.25,
@@ -78,10 +78,12 @@ func _build_world_terrain(world: Variant) -> void:
 				Vector3(x0, elevation, z0), Vector3(x1, elevation, z0),
 				Vector3(x1, elevation, z1), Vector3(x0, elevation, z1),
 			]))
-			for unused in range(4):
+			for unused_corner in range(4):
 				normals.append(Vector3.UP)
 				colors.append(color)
 			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+	if vertices.is_empty():
+		return
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -117,15 +119,20 @@ func _build_city_lights(cities: Array) -> void:
 	marker_mesh.material = material
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = marker_mesh
 	multimesh.instance_count = cities.size()
 	for i in range(cities.size()):
 		var city: Dictionary = cities[i]
-		var position := _lat_lon_to_map(float(city.get("lat", 0.0)), float(city.get("lon", 0.0)), 7.0)
+		var marker_position := _lat_lon_to_map(float(city.get("lat", 0.0)), float(city.get("lon", 0.0)), 7.0)
 		var tier := String(city.get("tier", "small"))
-		var size := 2.15 if tier == "capital" else (1.55 if tier == "major" else 1.0)
-		multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * size), position))
+		var marker_scale := 1.0
+		if tier == "capital":
+			marker_scale = 2.15
+		elif tier == "major":
+			marker_scale = 1.55
+		multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * marker_scale), marker_position))
 	var instance := MultiMeshInstance3D.new()
-	instance.name = "CityLights_%d" % cities.size()
+	instance.name = "CityLights"
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
@@ -153,7 +160,7 @@ func _build_country_anchors(countries: Array, cities: Array) -> void:
 		var marker := MeshInstance3D.new()
 		marker.mesh = marker_mesh
 		var material := StandardMaterial3D.new()
-		material.albedo_color = Color.from_string(String(country.get("color", "#d6aa4a")), Color("#d6aa4a"))
+		material.albedo_color = Color.from_string(String(country.get("color", "#d6aa4a")), Color(0.839, 0.666, 0.290))
 		material.metallic = 0.45
 		material.roughness = 0.38
 		marker.material_override = material
