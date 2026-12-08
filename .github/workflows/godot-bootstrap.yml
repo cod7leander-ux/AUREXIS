@@ -52,8 +52,6 @@ jobs:
       - name: Inspect addon native libraries
         run: |
           {
-            echo "--- terrain_3d gdextension"
-            find godot/addons/terrain_3d -name '*.gdextension' -exec cat {} \;
             echo "--- terrain_3d native libs"
             find godot/addons/terrain_3d -type f \( -name '*.so' -o -name '*.dll' -o -name '*.dylib' \) | sort
             echo "--- effekseer gdextension"
@@ -129,18 +127,20 @@ jobs:
           {
             echo "Godot Bootstrap failed on commit ${GITHUB_SHA}."
             echo
-            echo "### GDExtension related lines (import log)"
+            echo "### Last step log produced (most likely the failing step)"
+            last_log="$(ls -1 godot-*.log 2>/dev/null | sort | tail -n 1)"
+            echo "\`${last_log:-none}\`"
+            echo
+            echo "### Error lines across all logs"
             echo '```'
-            grep -n -i -E "gdextension|extension|libterrain|libeffekseer|cannot open|undefined symbol|not found|version|compat|load" godot-03-import.log 2>/dev/null | grep -v "unregister" | head -n 40
+            grep -n -H -i -E "SCRIPT ERROR|Parse Error|ERROR:|FAILED|failure|missing|mismatch|Invalid|not found|Cannot" godot-*.log 2>/dev/null | grep -v -i "unregister" | head -n 80
             echo '```'
-            for f in godot-02b-addon-libs.log godot-03-import.log; do
-              if [ -f "$f" ]; then
-                echo
-                echo "### $f (first 40 lines)"
-                echo '```'
-                head -n 40 "$f"
-                echo '```'
-              fi
+            for f in $(ls -1 godot-*.log 2>/dev/null | sort); do
+              echo
+              echo "### $f (last 25 lines)"
+              echo '```'
+              tail -n 25 "$f" | sed -e 's/\x1b\[[0-9;]*m//g'
+              echo '```'
             done
           } > ci-failure-body.md
           head -c 60000 ci-failure-body.md > ci-failure-body-trimmed.md
