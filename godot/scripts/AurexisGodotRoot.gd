@@ -2,9 +2,8 @@ extends Node3D
 # Single orchestrator for the Godot client.
 #
 # Boot order: tool stack -> camera and lighting -> strategic map from the live
-# catalogue -> HUD -> simulation clock and economy -> country select. The
-# headless CI boot runs the same path, so a regression in any stage fails the
-# workflow instead of shipping.
+# catalogue -> HUD -> simulation clock, economy and production -> country
+# select. Headless CI exercises the same data and simulation services.
 
 const Terrain3DAdapter = preload("res://scripts/tools/Terrain3DAdapter.gd")
 const JoltPhysicsAdapter = preload("res://scripts/tools/JoltPhysicsAdapter.gd")
@@ -20,10 +19,12 @@ const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
 const CountrySelectScreen = preload("res://scripts/ui/CountrySelectScreen.gd")
 const SimulationClock = preload("res://scripts/sim/AurexisSimulationClock.gd")
 const Economy = preload("res://scripts/sim/AurexisEconomy.gd")
+const Production = preload("res://scripts/sim/AurexisProduction.gd")
 
 var camera: Camera3D = null
 var clock: Node = null
 var economy: Node = null
+var production: Node = null
 var hud: CanvasLayer = null
 var player_country_id: String = ""
 
@@ -53,6 +54,11 @@ func _setup_simulation() -> void:
 	economy.name = "Economy"
 	add_child(economy)
 	economy.bootstrap()
+	production = Production.new()
+	production.name = "Production"
+	add_child(production)
+	production.bootstrap(economy)
+	clock.hour_elapsed.connect(production.process_hour)
 	clock.day_elapsed.connect(economy.process_day)
 	clock.set_paused(true)
 
