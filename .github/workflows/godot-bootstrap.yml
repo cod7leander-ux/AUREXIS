@@ -68,6 +68,10 @@ jobs:
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/RuntimeAddonsSmoke.gd 2>&1 | tee godot-04-addons-smoke.log
           grep -q "AUREXIS_RUNTIME_ADDONS_SMOKE_OK" godot-04-addons-smoke.log
+      - name: Validate Terrain3D world generation
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/Terrain3DWorldSmoke.gd 2>&1 | tee godot-04b-terrain-world-smoke.log
+          grep -q "AUREXIS_TERRAIN3D_WORLD_SMOKE_OK" godot-04b-terrain-world-smoke.log
       - name: Validate Godot data bridge
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-05-data-smoke.log
