@@ -8,13 +8,11 @@ on:
       - 'data/**'
       - 'tools/sync-godot-data.mjs'
       - 'tools/fetch-godot-stack.mjs'
+      - 'tools/install-godot-runtime-addons.sh'
       - '.github/workflows/godot-bootstrap.yml'
       - 'docs/GODOT_MIGRATION.md'
   workflow_dispatch:
 
-# Every smoke step pipes Godot into tee. An explicit bash shell makes GitHub run
-# the step with `-eo pipefail`, so a failing Godot exit code is never replaced by
-# tee's success.
 defaults:
   run:
     shell: bash
@@ -39,11 +37,18 @@ jobs:
           mv godot-bin/Godot_v4.7.2-stable_linux.x86_64 godot-bin/godot
           chmod +x godot-bin/godot
           timeout --signal=KILL 20s godot-bin/godot --version
+      - name: Install pinned runtime addons
+        timeout-minutes: 5
+        run: bash tools/install-godot-runtime-addons.sh
       - name: Check Godot project imports
-        timeout-minutes: 3
+        timeout-minutes: 4
         run: |
           set -o pipefail
-          timeout --signal=TERM --kill-after=10s 150s godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee godot-import.log
+          timeout --signal=TERM --kill-after=10s 210s godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee godot-import.log
+      - name: Validate native runtime addons
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/RuntimeAddonsSmoke.gd 2>&1 | tee godot-addons-smoke.log
+          grep -q "AUREXIS_RUNTIME_ADDONS_SMOKE_OK" godot-addons-smoke.log
       - name: Validate Godot data bridge
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-data-smoke.log
