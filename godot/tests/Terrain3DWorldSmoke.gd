@@ -4,6 +4,9 @@ const TerrainAdapterScript = preload("res://scripts/tools/Terrain3DAdapter.gd")
 const DataBridgeScript = preload("res://scripts/data/AurexisDataBridge.gd")
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
 	var bridge: Node = DataBridgeScript.new()
 	var data: Dictionary = bridge.load_all(true)
 	var world: Dictionary = data.get("world", {})
@@ -25,7 +28,6 @@ func _initialize() -> void:
 	var counts: Dictionary = report.get("terrain_counts", {})
 	for terrain_id in ["ocean", "coast", "plains", "forest", "desert", "mountain", "tundra", "swamp", "urban"]:
 		if int(counts.get(terrain_id, 0)) <= 0: return _fail("missing terrain pixels for %s" % terrain_id)
-	# Verify raw control bytes retain the high texture-id bits rather than a lossy float sentinel.
 	var control_bytes := control_map.get_data()
 	if control_bytes.size() != control_map.get_width() * control_map.get_height() * 4: return _fail("invalid control byte count")
 	var nonzero_high_byte := false
@@ -37,6 +39,10 @@ func _initialize() -> void:
 	var host := Node3D.new()
 	root.add_child(host)
 	adapter.mount(host)
+	# Terrain3DData is initialised after the native node enters the SceneTree.
+	# Give the deferred importer two frames before asserting its report.
+	await process_frame
+	await process_frame
 	var native_node := host.get_node_or_null("Terrain3DWorld")
 	var fallback_node := host.get_node_or_null("FallbackStrategicTerrain")
 	if native_node == null and fallback_node == null: return _fail("terrain adapter mounted neither native Terrain3D nor fallback mesh")
