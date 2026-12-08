@@ -58,8 +58,19 @@ func mount(root: Node) -> void:
 		if terrain_object is Node:
 			terrain_node = terrain_object as Node
 			terrain_node.name = "Terrain3DWorld"
+			build_report = _build_map_images(world, REGION_SIZE)
+			terrain_node.set_meta("aurexis_world_report", build_report)
+			terrain_node.set("region_size", REGION_SIZE)
+			terrain_node.set("vertex_spacing", maxf(WORLD_SIZE.x, WORLD_SIZE.y) / float(REGION_SIZE))
+			terrain_node.set("cast_shadows", GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 			root.add_child(terrain_node)
-			_apply_world_to_native_terrain(terrain_node, world)
+			# Terrain3DData only exists once the node has initialised inside the
+			# scene tree. Import immediately when that is already true, otherwise
+			# the moment the node becomes ready.
+			if terrain_node.is_inside_tree() and terrain_node.get("data") != null:
+				_apply_world_to_native_terrain(terrain_node)
+			else:
+				terrain_node.ready.connect(_apply_world_to_native_terrain.bind(terrain_node), CONNECT_ONE_SHOT)
 			return
 	_mount_fallback_mesh(root, world)
 
@@ -73,32 +84,25 @@ func _load_world() -> Dictionary:
 			return world
 	return {}
 
-func _apply_world_to_native_terrain(terrain: Node, world: Dictionary) -> void:
-	build_report = _build_map_images(world, REGION_SIZE)
+func _apply_world_to_native_terrain(terrain: Node) -> void:
+	if build_report.is_empty():
+		return
+	var data_variant: Variant = terrain.get("data")
+	if data_variant == null or not data_variant is Object:
+		build_report["native_import"] = "skipped: Terrain3DData not initialised"
+		terrain.set_meta("aurexis_world_report", build_report)
+		return
+	var data_object: Object = data_variant as Object
+	if not data_object.has_method("import_images"):
+		build_report["native_import"] = "skipped: import_images unavailable"
+		terrain.set_meta("aurexis_world_report", build_report)
+		return
+	# Terrain3D's documented bulk import: [height, control, color]. It creates
+	# the regions itself, so no manual Terrain3DRegion bookkeeping is needed.
+	var images: Array[Image] = [build_report["height_map"], build_report["control_map"], build_report["color_map"]]
+	data_object.call("import_images", images, Vector3(-WORLD_SIZE.x * 0.5, 0.0, -WORLD_SIZE.y * 0.5), 0.0, 1.0)
+	build_report["native_import"] = "import_images"
 	terrain.set_meta("aurexis_world_report", build_report)
-	if not ClassDB.class_exists("Terrain3DData") or not ClassDB.class_exists("Terrain3DRegion"):
-		return
-	var data_object: Object = ClassDB.instantiate("Terrain3DData")
-	var region_object: Object = ClassDB.instantiate("Terrain3DRegion")
-	if data_object == null or region_object == null:
-		return
-	# Terrain3D stores real-value heights in FORMAT_RF, biome tint/wetness in
-	# FORMAT_RGBA8 and texture selection in the uint-packed control map format.
-	# The calls are intentionally dynamic so CI can parse this file even when the
-	# native GDExtension is absent and the fallback mesh is used.
-	region_object.set("location", Vector2i(-1, -1))
-	region_object.set("height_map", build_report["height_map"])
-	region_object.set("color_map", build_report["color_map"])
-	region_object.set("control_map", build_report["control_map"])
-	region_object.call("calc_height_range")
-	data_object.call("add_region", region_object, true)
-	data_object.call("calc_height_range")
-	terrain.set("data", data_object)
-	terrain.set("region_size", REGION_SIZE)
-	terrain.set("vertex_spacing", maxf(WORLD_SIZE.x, WORLD_SIZE.y) / float(REGION_SIZE))
-	terrain.set("ocean_enabled", true)
-	terrain.set("ocean_vertex_spacing", 8.0)
-	terrain.set("cast_shadows", GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 
 func _build_map_images(world: Dictionary, size: int) -> Dictionary:
 	var height_map := Image.create(size, size, false, Image.FORMAT_RF)

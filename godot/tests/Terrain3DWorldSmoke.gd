@@ -41,21 +41,25 @@ func _initialize() -> void:
 		if int(counts.get(terrain_id, 0)) <= 0:
 			_fail("missing terrain pixels for %s" % terrain_id)
 			return
-	# Native class availability is tested separately. Here we verify that the
-	# adapter always produces a visible scene node and attaches the world report
-	# when Terrain3D is present.
+	# The host is placed inside the live tree so a native Terrain3D node really
+	# initialises its Terrain3DData and the world import path is exercised.
 	var host := Node3D.new()
+	root.add_child(host)
 	adapter.mount(host)
 	var native_node := host.get_node_or_null("Terrain3DWorld")
 	var fallback_node := host.get_node_or_null("FallbackStrategicTerrain")
 	if native_node == null and fallback_node == null:
 		_fail("terrain adapter mounted neither native Terrain3D nor fallback mesh")
 		return
-	if native_node != null and not native_node.has_meta("aurexis_world_report"):
-		_fail("native Terrain3D node did not receive the AUREXIS world report")
-		return
-	host.free()
-	print("AUREXIS_TERRAIN3D_WORLD_SMOKE_OK min=%f max=%f native=%s" % [float(report.get("min_height", 0.0)), float(report.get("max_height", 0.0)), str(native_node != null)])
+	var native_import := "fallback"
+	if native_node != null:
+		if not native_node.has_meta("aurexis_world_report"):
+			_fail("native Terrain3D node did not receive the AUREXIS world report")
+			return
+		var native_report: Dictionary = native_node.get_meta("aurexis_world_report")
+		native_import = String(native_report.get("native_import", "pending"))
+	host.queue_free()
+	print("AUREXIS_TERRAIN3D_WORLD_SMOKE_OK min=%f max=%f native=%s import=%s" % [float(report.get("min_height", 0.0)), float(report.get("max_height", 0.0)), str(native_node != null), native_import])
 	quit(0)
 
 func _fail(message: String) -> void:
