@@ -132,10 +132,18 @@ static func quality_profile(tier: String) -> Dictionary:
 		_:
 			return {"ssao": false, "ssil": false, "glow": false, "volumetric_fog": false, "fog": true, "shadows": false, "shadow_distance": 900.0}
 
-# Renderer features differ between Forward+, Mobile and headless. set() keeps the
-# script importable everywhere while still enabling every supported high-end pass.
+# `in environment` is not valid object introspection in GDScript. Query the
+# published property list instead so optional renderer fields remain portable.
+func _has_environment_property(property_name: StringName) -> bool:
+	if environment == null:
+		return false
+	for property: Dictionary in environment.get_property_list():
+		if StringName(property.get("name", "")) == property_name:
+			return true
+	return false
+
 func _set_optional(property_name: StringName, value: Variant) -> void:
-	if environment != null and property_name in environment:
+	if _has_environment_property(property_name):
 		environment.set(property_name, value)
 
 func apply_quality(tier: String) -> void:
@@ -162,7 +170,7 @@ func apply_quality(tier: String) -> void:
 	set_hour(hour_of_day)
 
 func feature_enabled(property_name: StringName) -> bool:
-	if environment == null or not property_name in environment:
+	if not _has_environment_property(property_name):
 		return false
 	return bool(environment.get(property_name))
 
