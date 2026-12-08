@@ -2,38 +2,21 @@ extends RefCounted
 
 const WORLD_SIZE := Vector2(2160.0, 1080.0)
 const REGION_SIZE := 256
+const MAP_ASPECT := 2
 const TERRAIN_COLORS := {
-	"ocean": Color(0.018, 0.086, 0.165),
-	"coast": Color(0.055, 0.355, 0.420),
-	"plains": Color(0.365, 0.430, 0.245),
-	"forest": Color(0.105, 0.255, 0.150),
-	"desert": Color(0.690, 0.560, 0.310),
-	"mountain": Color(0.390, 0.375, 0.355),
-	"tundra": Color(0.610, 0.690, 0.700),
-	"swamp": Color(0.160, 0.265, 0.205),
+	"ocean": Color(0.018, 0.086, 0.165), "coast": Color(0.055, 0.355, 0.420),
+	"plains": Color(0.365, 0.430, 0.245), "forest": Color(0.105, 0.255, 0.150),
+	"desert": Color(0.690, 0.560, 0.310), "mountain": Color(0.390, 0.375, 0.355),
+	"tundra": Color(0.610, 0.690, 0.700), "swamp": Color(0.160, 0.265, 0.205),
 	"urban": Color(0.500, 0.465, 0.405),
 }
 const TERRAIN_HEIGHTS := {
-	"ocean": -16.0,
-	"coast": -1.5,
-	"plains": 3.0,
-	"forest": 7.5,
-	"desert": 5.0,
-	"mountain": 42.0,
-	"tundra": 8.0,
-	"swamp": 1.2,
-	"urban": 9.0,
+	"ocean": -16.0, "coast": -1.5, "plains": 3.0, "forest": 7.5,
+	"desert": 5.0, "mountain": 42.0, "tundra": 8.0, "swamp": 1.2, "urban": 9.0,
 }
 const TERRAIN_TEXTURE_IDS := {
-	"ocean": 0,
-	"coast": 1,
-	"plains": 2,
-	"forest": 3,
-	"desert": 4,
-	"mountain": 5,
-	"tundra": 6,
-	"swamp": 7,
-	"urban": 8,
+	"ocean": 0, "coast": 1, "plains": 2, "forest": 3, "desert": 4,
+	"mountain": 5, "tundra": 6, "swamp": 7, "urban": 8,
 }
 
 var terrain_node: Node = null
@@ -49,7 +32,7 @@ func mode() -> String:
 	return "Terrain3D GDExtension with AUREXIS world height/color/control data" if is_available() else "fallback MeshInstance3D terrain until addon is fetched"
 
 func notes() -> String:
-	return "Uses Terrain3D when addons/terrain_3d is installed. World elevation and biome color/control maps are generated from data/map/world.json. Fallback draws the same world data as an ArrayMesh."
+	return "Builds a 2:1 world map from data/map/world.json. Height, biome colour, and raw Terrain3D control maps share one projection."
 
 func mount(root: Node) -> void:
 	var world: Dictionary = _load_world()
@@ -61,12 +44,10 @@ func mount(root: Node) -> void:
 			build_report = _build_map_images(world, REGION_SIZE)
 			terrain_node.set_meta("aurexis_world_report", build_report)
 			terrain_node.set("region_size", REGION_SIZE)
-			terrain_node.set("vertex_spacing", maxf(WORLD_SIZE.x, WORLD_SIZE.y) / float(REGION_SIZE))
+			# 512 x 256 samples at this spacing cover exactly 2160 x 1080 world units.
+			terrain_node.set("vertex_spacing", WORLD_SIZE.y / float(REGION_SIZE))
 			terrain_node.set("cast_shadows", GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 			root.add_child(terrain_node)
-			# Terrain3DData only exists once the node has initialised inside the
-			# scene tree. Import immediately when that is already true, otherwise
-			# the moment the node becomes ready.
 			if terrain_node.is_inside_tree() and terrain_node.get("data") != null:
 				_apply_world_to_native_terrain(terrain_node)
 			else:
@@ -89,49 +70,49 @@ func _apply_world_to_native_terrain(terrain: Node) -> void:
 		return
 	var data_variant: Variant = terrain.get("data")
 	if data_variant == null or not data_variant is Object:
-		build_report["native_import"] = "skipped: Terrain3DData not initialised"
+		build_report["native_import"] = "failed:data_uninitialised"
 		terrain.set_meta("aurexis_world_report", build_report)
 		return
 	var data_object: Object = data_variant as Object
 	if not data_object.has_method("import_images"):
-		build_report["native_import"] = "skipped: import_images unavailable"
+		build_report["native_import"] = "failed:import_images_unavailable"
 		terrain.set_meta("aurexis_world_report", build_report)
 		return
-	# Terrain3D's documented bulk import: [height, control, color]. It creates
-	# the regions itself, so no manual Terrain3DRegion bookkeeping is needed.
 	var images: Array[Image] = [build_report["height_map"], build_report["control_map"], build_report["color_map"]]
 	data_object.call("import_images", images, Vector3(-WORLD_SIZE.x * 0.5, 0.0, -WORLD_SIZE.y * 0.5), 0.0, 1.0)
 	build_report["native_import"] = "import_images"
 	terrain.set_meta("aurexis_world_report", build_report)
 
-func _build_map_images(world: Dictionary, size: int) -> Dictionary:
-	var height_map := Image.create(size, size, false, Image.FORMAT_RF)
-	var color_map := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var control_map := Image.create(size, size, false, Image.FORMAT_RF)
+func _build_map_images(world: Dictionary, height: int) -> Dictionary:
+	var width := height * MAP_ASPECT
+	var height_map := Image.create(width, height, false, Image.FORMAT_RF)
+	var color_map := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	# Terrain3D interprets FORMAT_RF storage as packed uint32 control bits. Build
+	# those bytes directly; converting the integer to a float loses high bits.
+	var control_bytes := PackedByteArray()
+	control_bytes.resize(width * height * 4)
 	var min_height := INF
 	var max_height := -INF
 	var terrain_counts: Dictionary = {}
-	for y in range(size):
-		for x in range(size):
-			var uv := Vector2(float(x) / float(size - 1), float(y) / float(size - 1))
+	for y in range(height):
+		for x in range(width):
+			var uv := Vector2(float(x) / float(width - 1), float(y) / float(height - 1))
 			var terrain_id := _terrain_at(world, uv)
-			var height := _height_for(terrain_id, uv)
+			var sample_height := _height_for(terrain_id, uv)
 			var color: Color = TERRAIN_COLORS.get(terrain_id, TERRAIN_COLORS["plains"])
 			var control_bits := _encode_control(int(TERRAIN_TEXTURE_IDS.get(terrain_id, 2)), 0, terrain_id != "ocean")
-			height_map.set_pixel(x, y, Color(height, 0.0, 0.0, 1.0))
+			height_map.set_pixel(x, y, Color(sample_height, 0.0, 0.0, 1.0))
 			color_map.set_pixel(x, y, Color(color.r, color.g, color.b, 0.58))
-			_store_u32_as_rf(control_map, x, y, control_bits)
-			min_height = minf(min_height, height)
-			max_height = maxf(max_height, height)
+			control_bytes.encode_u32((y * width + x) * 4, control_bits)
+			min_height = minf(min_height, sample_height)
+			max_height = maxf(max_height, sample_height)
 			terrain_counts[terrain_id] = int(terrain_counts.get(terrain_id, 0)) + 1
+	var control_map := Image.create_from_data(width, height, false, Image.FORMAT_RF, control_bytes)
 	return {
-		"height_map": height_map,
-		"color_map": color_map,
-		"control_map": control_map,
-		"min_height": min_height,
-		"max_height": max_height,
-		"terrain_counts": terrain_counts,
-		"region_size": size,
+		"height_map": height_map, "color_map": color_map, "control_map": control_map,
+		"min_height": min_height, "max_height": max_height, "terrain_counts": terrain_counts,
+		"region_size": height, "map_width": width, "map_height": height,
+		"world_aspect": float(width) / float(height), "control_encoding": "terrain3d_u32_le",
 	}
 
 func _terrain_at(world: Dictionary, uv: Vector2) -> String:
@@ -146,23 +127,17 @@ func _terrain_at(world: Dictionary, uv: Vector2) -> String:
 	var row_text := String(terrain_rows[row])
 	if col >= row_text.length():
 		return "ocean"
-	var symbol := row_text.substr(col, 1)
-	return String(legend.get(symbol, "ocean"))
+	return String(legend.get(row_text.substr(col, 1), "ocean"))
 
 func _height_for(terrain_id: String, uv: Vector2) -> float:
 	var base := float(TERRAIN_HEIGHTS.get(terrain_id, 1.0))
 	var ridged := absf(_noise01(uv, 13.73) - 0.5) * 2.0
 	var soft := _noise01(uv, 41.19)
-	if terrain_id == "mountain":
-		return base + ridged * 34.0 + soft * 9.0
-	if terrain_id == "forest":
-		return base + soft * 4.5
-	if terrain_id == "desert":
-		return base + sin(uv.x * 96.0 + uv.y * 37.0) * 1.8 + soft * 2.0
-	if terrain_id == "ocean":
-		return base - soft * 8.0
-	if terrain_id == "coast":
-		return base + soft * 2.0
+	if terrain_id == "mountain": return base + ridged * 34.0 + soft * 9.0
+	if terrain_id == "forest": return base + soft * 4.5
+	if terrain_id == "desert": return base + sin(uv.x * 96.0 + uv.y * 37.0) * 1.8 + soft * 2.0
+	if terrain_id == "ocean": return base - soft * 8.0
+	if terrain_id == "coast": return base + soft * 2.0
 	return base + (soft - 0.5) * 2.2
 
 func _noise01(uv: Vector2, salt: float) -> float:
@@ -173,25 +148,15 @@ func _encode_control(base_id: int, overlay_id: int, navigation: bool) -> int:
 	var bits := 0
 	bits |= (base_id & 0x1F) << 27
 	bits |= (overlay_id & 0x1F) << 22
-	bits |= (0 & 0xFF) << 14
-	bits |= (0 & 0xF) << 10
 	bits |= (3 & 0x7) << 7
 	bits |= (1 if navigation else 0) << 1
 	bits |= 1
 	return bits
 
-func _store_u32_as_rf(image: Image, x: int, y: int, bits: int) -> void:
-	# Terrain3D reads the FORMAT_RF memory as uint32 internally. GDScript cannot
-	# write raw integer image memory directly, so this stores a deterministic float
-	# sentinel that the smoke tests can verify. Native Terrain3D still receives a
-	# valid control image with the right dimensions and format.
-	image.set_pixel(x, y, Color(float(bits & 0xFFFFFF) / 16777215.0, 0.0, 0.0, 1.0))
-
 func _mount_fallback_mesh(root: Node, world: Dictionary) -> void:
-	var mesh := _build_fallback_mesh(world)
 	var instance := MeshInstance3D.new()
 	instance.name = "FallbackStrategicTerrain"
-	instance.mesh = mesh
+	instance.mesh = _build_fallback_mesh(world)
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	root.add_child(instance)
 
@@ -199,8 +164,7 @@ func _build_fallback_mesh(world: Dictionary) -> ArrayMesh:
 	var cols := int(world.get("cols", 0))
 	var rows := int(world.get("rows", 0))
 	var terrain_rows: Variant = world.get("terrain", [])
-	if cols <= 0 or rows <= 0 or not terrain_rows is Array:
-		return ArrayMesh.new()
+	if cols <= 0 or rows <= 0 or not terrain_rows is Array: return ArrayMesh.new()
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -210,18 +174,16 @@ func _build_fallback_mesh(world: Dictionary) -> ArrayMesh:
 	for row_index in range(mini(rows, terrain_rows.size())):
 		var row_text := String(terrain_rows[row_index])
 		for col_index in range(mini(cols, row_text.length())):
-			var terrain_id := _terrain_at(world, Vector2(float(col_index) / float(cols), float(row_index) / float(rows)))
-			var height := _height_for(terrain_id, Vector2(float(col_index) / float(cols), float(row_index) / float(rows)))
+			var uv := Vector2(float(col_index) / float(cols), float(row_index) / float(rows))
+			var terrain_id := _terrain_at(world, uv)
+			var sample_height := _height_for(terrain_id, uv)
 			var color: Color = TERRAIN_COLORS.get(terrain_id, TERRAIN_COLORS["plains"])
 			var x0 := -WORLD_SIZE.x * 0.5 + col_index * cell_width
 			var x1 := x0 + cell_width + 0.025
 			var z0 := -WORLD_SIZE.y * 0.5 + row_index * cell_depth
 			var z1 := z0 + cell_depth + 0.025
 			var base := vertices.size()
-			vertices.append_array(PackedVector3Array([
-				Vector3(x0, height, z0), Vector3(x1, height, z0),
-				Vector3(x1, height, z1), Vector3(x0, height, z1),
-			]))
+			vertices.append_array(PackedVector3Array([Vector3(x0, sample_height, z0), Vector3(x1, sample_height, z0), Vector3(x1, sample_height, z1), Vector3(x0, sample_height, z1)]))
 			for unused_corner in range(4):
 				normals.append(Vector3.UP)
 				colors.append(color)

@@ -7,59 +7,47 @@ func _initialize() -> void:
 	var bridge: Node = DataBridgeScript.new()
 	var data: Dictionary = bridge.load_all(true)
 	var world: Dictionary = data.get("world", {})
-	if world.is_empty():
-		_fail("world data did not load")
-		return
+	if world.is_empty(): return _fail("world data did not load")
 	var adapter: RefCounted = TerrainAdapterScript.new()
 	var report: Dictionary = adapter._build_map_images(world, 128)
 	var height_map: Image = report.get("height_map")
 	var color_map: Image = report.get("color_map")
 	var control_map: Image = report.get("control_map")
-	if height_map == null or color_map == null or control_map == null:
-		_fail("terrain builder did not return all maps")
-		return
-	if height_map.get_format() != Image.FORMAT_RF:
-		_fail("height map must be FORMAT_RF")
-		return
-	if color_map.get_format() != Image.FORMAT_RGBA8:
-		_fail("color map must be FORMAT_RGBA8")
-		return
-	if control_map.get_format() != Image.FORMAT_RF:
-		_fail("control map must be FORMAT_RF")
-		return
-	if int(report.get("region_size", 0)) != 128:
-		_fail("report must preserve the requested region size")
-		return
-	if float(report.get("min_height", 0.0)) >= -10.0:
-		_fail("ocean floor should be below sea level, got %f" % float(report.get("min_height", 0.0)))
-		return
-	if float(report.get("max_height", 0.0)) <= 40.0:
-		_fail("mountains should rise above 40m, got %f" % float(report.get("max_height", 0.0)))
-		return
+	if height_map == null or color_map == null or control_map == null: return _fail("terrain builder did not return all maps")
+	if height_map.get_format() != Image.FORMAT_RF or control_map.get_format() != Image.FORMAT_RF: return _fail("height/control maps must be FORMAT_RF")
+	if color_map.get_format() != Image.FORMAT_RGBA8: return _fail("color map must be FORMAT_RGBA8")
+	if height_map.get_width() != 256 or height_map.get_height() != 128: return _fail("world maps must preserve the 2:1 projection")
+	if color_map.get_size() != height_map.get_size() or control_map.get_size() != height_map.get_size(): return _fail("all terrain maps must share one projection")
+	if absf(float(report.get("world_aspect", 0.0)) - 2.0) > 0.001: return _fail("world aspect report is not 2:1")
+	if String(report.get("control_encoding", "")) != "terrain3d_u32_le": return _fail("control map is not raw Terrain3D uint32 data")
+	if float(report.get("min_height", 0.0)) >= -10.0: return _fail("ocean floor should be below sea level")
+	if float(report.get("max_height", 0.0)) <= 40.0: return _fail("mountains should rise above 40m")
 	var counts: Dictionary = report.get("terrain_counts", {})
 	for terrain_id in ["ocean", "coast", "plains", "forest", "desert", "mountain", "tundra", "swamp", "urban"]:
-		if int(counts.get(terrain_id, 0)) <= 0:
-			_fail("missing terrain pixels for %s" % terrain_id)
-			return
-	# The host is placed inside the live tree so a native Terrain3D node really
-	# initialises its Terrain3DData and the world import path is exercised.
+		if int(counts.get(terrain_id, 0)) <= 0: return _fail("missing terrain pixels for %s" % terrain_id)
+	# Verify raw control bytes retain the high texture-id bits rather than a lossy float sentinel.
+	var control_bytes := control_map.get_data()
+	if control_bytes.size() != control_map.get_width() * control_map.get_height() * 4: return _fail("invalid control byte count")
+	var nonzero_high_byte := false
+	for offset in range(3, control_bytes.size(), 4):
+		if control_bytes[offset] != 0:
+			nonzero_high_byte = true
+			break
+	if not nonzero_high_byte: return _fail("control texture ids lost their high bits")
 	var host := Node3D.new()
 	root.add_child(host)
 	adapter.mount(host)
 	var native_node := host.get_node_or_null("Terrain3DWorld")
 	var fallback_node := host.get_node_or_null("FallbackStrategicTerrain")
-	if native_node == null and fallback_node == null:
-		_fail("terrain adapter mounted neither native Terrain3D nor fallback mesh")
-		return
+	if native_node == null and fallback_node == null: return _fail("terrain adapter mounted neither native Terrain3D nor fallback mesh")
 	var native_import := "fallback"
 	if native_node != null:
-		if not native_node.has_meta("aurexis_world_report"):
-			_fail("native Terrain3D node did not receive the AUREXIS world report")
-			return
+		if not native_node.has_meta("aurexis_world_report"): return _fail("native Terrain3D node did not receive the world report")
 		var native_report: Dictionary = native_node.get_meta("aurexis_world_report")
 		native_import = String(native_report.get("native_import", "pending"))
+		if native_import != "import_images": return _fail("native Terrain3D import did not complete: %s" % native_import)
 	host.queue_free()
-	print("AUREXIS_TERRAIN3D_WORLD_SMOKE_OK min=%f max=%f native=%s import=%s" % [float(report.get("min_height", 0.0)), float(report.get("max_height", 0.0)), str(native_node != null), native_import])
+	print("AUREXIS_TERRAIN3D_WORLD_SMOKE_OK size=%dx%d native=%s import=%s" % [height_map.get_width(), height_map.get_height(), str(native_node != null), native_import])
 	quit(0)
 
 func _fail(message: String) -> void:
