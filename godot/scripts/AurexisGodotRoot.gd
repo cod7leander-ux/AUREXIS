@@ -63,6 +63,7 @@ func _ready() -> void:
 	_setup_country_select()
 	print("AUREXIS Godot strategic world ready: ", report)
 	print("AUREXIS atmosphere: ", atmosphere.describe())
+	print("AUREXIS vfx: ", impact_vfx.describe())
 	print("AUREXIS tool stack: ", AurexisToolRegistry.summary())
 
 func _setup_simulation() -> void:
@@ -93,7 +94,10 @@ func _setup_simulation() -> void:
 	impact_vfx = StrategicImpactVfx.new()
 	impact_vfx.name = "StrategicImpactVfx"
 	add_child(impact_vfx)
-	impact_vfx.attach(combat)
+	# The VFX layer reads positions straight from production and matches the
+	# renderer tier so effects never cost more than the chosen quality allows.
+	impact_vfx.apply_quality(graphics_quality())
+	impact_vfx.attach(combat, production)
 	save_game = SaveGame.new()
 	save_game.name = "SaveGame"
 	add_child(save_game)
@@ -184,6 +188,8 @@ func _manual_load() -> void:
 func set_graphics_quality(tier: String) -> void:
 	if atmosphere != null:
 		atmosphere.apply_quality(tier)
+	if impact_vfx != null:
+		impact_vfx.apply_quality(tier)
 
 func graphics_quality() -> String:
 	return atmosphere.quality if atmosphere != null else DEFAULT_GRAPHICS_QUALITY
