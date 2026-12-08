@@ -22,6 +22,7 @@ const Production = preload("res://scripts/sim/AurexisProduction.gd")
 const Movement = preload("res://scripts/sim/AurexisMovement.gd")
 const Combat = preload("res://scripts/sim/AurexisCombat.gd")
 const Diplomacy = preload("res://scripts/sim/AurexisDiplomacy.gd")
+const ArmsMarket = preload("res://scripts/sim/AurexisArmsMarket.gd")
 const SaveGame = preload("res://scripts/sim/AurexisSaveGame.gd")
 
 ## Default renderer tier. Mid-range Android phones run "high" at a stable
@@ -36,6 +37,7 @@ var production: Node = null
 var movement: Node = null
 var combat: Node = null
 var diplomacy: Node = null
+var arms_market: Node = null
 var impact_vfx: Node3D = null
 var save_game: Node = null
 var hud: CanvasLayer = null
@@ -82,6 +84,12 @@ func _setup_simulation() -> void:
 	diplomacy.name = "Diplomacy"
 	add_child(diplomacy)
 	diplomacy.bootstrap(economy)
+	arms_market = ArmsMarket.new()
+	arms_market.name = "ArmsMarket"
+	add_child(arms_market)
+	# Origin-locked fighters: only the origin country builds them, everyone else
+	# buys them from that country through this market.
+	arms_market.setup(economy, production, diplomacy)
 	movement = Movement.new()
 	movement.name = "Movement"
 	add_child(movement)
@@ -101,11 +109,13 @@ func _setup_simulation() -> void:
 	save_game = SaveGame.new()
 	save_game.name = "SaveGame"
 	add_child(save_game)
-	save_game.setup(clock, economy, production, movement, diplomacy)
+	save_game.setup(clock, economy, production, movement, diplomacy, arms_market)
 	# Hourly order: production completes first so freshly built units can move,
-	# then movement advances, then combat resolves at the new positions. The
-	# atmosphere follows last so lighting always reflects the finished hour.
+	# export deliveries land next, then movement advances, then combat resolves at
+	# the new positions. The atmosphere follows last so lighting always reflects
+	# the finished hour.
 	clock.hour_elapsed.connect(production.process_hour)
+	clock.hour_elapsed.connect(arms_market.process_hour)
 	clock.hour_elapsed.connect(movement.process_hour)
 	clock.hour_elapsed.connect(combat.resolve_hour)
 	clock.hour_elapsed.connect(atmosphere.sync_with_clock_hour)
@@ -144,6 +154,18 @@ func _on_country_chosen(country_id: String) -> void:
 		hud.set_campaign_active(true)
 		hud.set_status("CAMPAIGN ACTIVE   -   %d UNITS DEPLOYED" % production.spawned_units.size(), Color(0.35, 0.87, 0.59))
 	print("AUREXIS campaign started as ", country_id, " forces=", forces)
+
+## Player-facing entry point: buy an origin-locked fighter from its maker.
+func buy_fighter(unit_id: String) -> Dictionary:
+	if arms_market == null or player_country_id.is_empty():
+		return {"ok": false, "reason": "no_campaign"}
+	var result: Dictionary = arms_market.request_purchase(player_country_id, unit_id)
+	if hud != null:
+		if bool(result.get("ok", false)):
+			hud.set_status("EXPORT CONTRACT SIGNED", Color(0.35, 0.87, 0.59))
+		else:
+			hud.set_status("PURCHASE REFUSED: %s" % String(result.get("reason", "unknown")).to_upper(), Color(1.0, 0.35, 0.28))
+	return result
 
 func _open_capital_production() -> void:
 	if player_country_id.is_empty() or production_screen == null:

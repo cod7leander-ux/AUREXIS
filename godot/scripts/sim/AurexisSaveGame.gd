@@ -10,7 +10,7 @@ signal loaded(path: String, payload: Dictionary)
 signal save_failed(path: String, reason: String)
 signal load_failed(path: String, reason: String)
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const DEFAULT_PATH := "user://aurexis_autosave.json"
 
 var clock: Node = null
@@ -18,13 +18,15 @@ var economy: Node = null
 var production: Node = null
 var movement: Node = null
 var diplomacy: Node = null
+var arms_market: Node = null
 
-func setup(clock_service: Node, economy_service: Node, production_service: Node, movement_service: Node = null, diplomacy_service: Node = null) -> void:
+func setup(clock_service: Node, economy_service: Node, production_service: Node, movement_service: Node = null, diplomacy_service: Node = null, arms_market_service: Node = null) -> void:
 	clock = clock_service
 	economy = economy_service
 	production = production_service
 	movement = movement_service
 	diplomacy = diplomacy_service
+	arms_market = arms_market_service
 
 func save_game(path: String = DEFAULT_PATH, player_country_id: String = "") -> Dictionary:
 	var payload := snapshot(player_country_id)
@@ -69,6 +71,7 @@ func snapshot(player_country_id: String = "") -> Dictionary:
 		"production": production.snapshot() if production != null and production.has_method("snapshot") else {},
 		"movement": movement.snapshot() if movement != null and movement.has_method("snapshot") else {},
 		"diplomacy": diplomacy.snapshot() if diplomacy != null and diplomacy.has_method("snapshot") else {},
+		"armsMarket": arms_market.snapshot() if arms_market != null and arms_market.has_method("snapshot") else {},
 	}
 
 func apply_snapshot(payload: Dictionary) -> void:
@@ -90,11 +93,20 @@ func apply_snapshot(payload: Dictionary) -> void:
 		# matrix instead of wiping it with an empty table.
 		if diplomacy_data is Dictionary and not diplomacy_data.is_empty():
 			diplomacy.restore(diplomacy_data)
+	if arms_market != null and arms_market.has_method("restore"):
+		var market_data: Variant = payload.get("armsMarket", {})
+		arms_market.restore(market_data if market_data is Dictionary else {})
 
 func _migrate(raw_payload: Dictionary) -> Dictionary:
 	var version := int(raw_payload.get("version", 0))
 	if version == SAVE_VERSION:
 		return raw_payload.duplicate(true)
+	if version == 2:
+		var upgraded_v2 := raw_payload.duplicate(true)
+		upgraded_v2["version"] = SAVE_VERSION
+		if not upgraded_v2.has("armsMarket"):
+			upgraded_v2["armsMarket"] = {}
+		return upgraded_v2
 	if version == 1:
 		var upgraded := raw_payload.duplicate(true)
 		upgraded["version"] = SAVE_VERSION
@@ -102,6 +114,7 @@ func _migrate(raw_payload: Dictionary) -> Dictionary:
 			upgraded["movement"] = {}
 		if not upgraded.has("diplomacy"):
 			upgraded["diplomacy"] = {}
+		upgraded["armsMarket"] = {}
 		return upgraded
 	# Pre-release Godot saves had no version but used the same top-level keys.
 	if version == 0 and raw_payload.has("clock") and raw_payload.has("economy") and raw_payload.has("production"):
@@ -109,6 +122,7 @@ func _migrate(raw_payload: Dictionary) -> Dictionary:
 		migrated["version"] = SAVE_VERSION
 		migrated["movement"] = {}
 		migrated["diplomacy"] = {}
+		migrated["armsMarket"] = {}
 		return migrated
 	return {}
 
