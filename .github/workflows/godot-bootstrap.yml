@@ -74,7 +74,7 @@ jobs:
           set -o pipefail
           timeout --signal=TERM --kill-after=10s 90s \
             godot-bin/godot --headless --path godot --quit-after 120 \
-            --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-production-ui-smoke.log
+            --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-ui-smoke.log
 
       - name: Boot portrait strategic scene
         timeout-minutes: 2

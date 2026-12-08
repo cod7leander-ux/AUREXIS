@@ -23,9 +23,8 @@ var clock: Node = null
 var economy: Node = null
 var production: Node = null
 var hud: CanvasLayer = null
-var city_screen: CanvasLayer = null
+var production_screen: CanvasLayer = null
 var player_country_id: String = ""
-var selected_city_id: String = ""
 
 func _ready() -> void:
 	camera = _setup_camera()
@@ -40,8 +39,9 @@ func _ready() -> void:
 	hud.name = "PortraitStrategicHud"
 	add_child(hud)
 	hud.apply_world_report(report)
-	hud.city_requested.connect(_open_city_production)
+	hud.city_pressed.connect(_open_capital_production)
 	_setup_simulation()
+	_setup_production_screen()
 	_setup_country_select()
 	print("AUREXIS Godot strategic world ready: ", report)
 	print("AUREXIS tool stack: ", AurexisToolRegistry.summary())
@@ -62,6 +62,12 @@ func _setup_simulation() -> void:
 	clock.day_elapsed.connect(economy.process_day)
 	clock.set_paused(true)
 
+func _setup_production_screen() -> void:
+	production_screen = CityProductionScreen.new()
+	production_screen.name = "CityProductionScreen"
+	add_child(production_screen)
+	production_screen.setup(production, economy)
+
 func _setup_country_select() -> void:
 	var select := CountrySelectScreen.new()
 	select.name = "CountrySelectScreen"
@@ -77,26 +83,19 @@ func _default_country_id() -> String:
 
 func _on_country_chosen(country_id: String) -> void:
 	player_country_id = country_id
-	var country := AurexisDataBridge.get_by_id("countries", country_id)
-	selected_city_id = String(country.get("capitalCityId", ""))
 	_focus_country(country_id)
 	if clock != null:
 		clock.set_paused(false)
 	if hud != null:
 		hud.set_campaign_active(true)
-	_open_city_production()
 	print("AUREXIS campaign started as ", country_id)
 
-func _open_city_production() -> void:
-	if player_country_id.is_empty() or selected_city_id.is_empty() or production == null or economy == null:
+func _open_capital_production() -> void:
+	if player_country_id.is_empty() or production_screen == null:
 		return
-	if city_screen == null or not is_instance_valid(city_screen):
-		city_screen = CityProductionScreen.new()
-		city_screen.name = "CityProductionScreen"
-		add_child(city_screen)
-		city_screen.setup(production, economy, player_country_id, selected_city_id)
-	else:
-		city_screen.show_city(selected_city_id)
+	var country := AurexisDataBridge.get_by_id("countries", player_country_id)
+	var capital_id := String(country.get("capitalCityId", ""))
+	production_screen.open_city(player_country_id, capital_id)
 
 func _focus_country(country_id: String) -> void:
 	if camera == null:
