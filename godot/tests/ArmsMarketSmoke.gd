@@ -29,9 +29,20 @@ func _initialize() -> void:
 	var buyer_money_before: float = buyer.amount("money")
 	var seller_money_before: float = seller.amount("money")
 
+	# Direct foreign production stays locked: the USA cannot build a Su-57.
 	var direct: Dictionary = production.can_enqueue("country.usa", "city.washington", "unit", "unit.fighter.su57")
 	if String(direct.get("reason", "")) != "origin_only":
 		_fail("Foreign direct production was not blocked: %s" % direct)
+		return
+	# A seller other than the origin country is refused.
+	var wrong_seller: Dictionary = market.can_buy("country.usa", "unit.fighter.su57", "country.china")
+	if String(wrong_seller.get("reason", "")) != "seller_not_origin":
+		_fail("Non-origin seller was accepted: %s" % wrong_seller)
+		return
+	# Buying your own fighter through the export market is refused.
+	var domestic: Dictionary = market.can_buy("country.russia", "unit.fighter.su57")
+	if String(domestic.get("reason", "")) != "domestic_production":
+		_fail("Origin country was allowed to import its own fighter: %s" % domestic)
 		return
 	var offer: Dictionary = market.can_buy("country.usa", "unit.fighter.su57")
 	if not bool(offer.get("ok", false)):
@@ -65,7 +76,8 @@ func _initialize() -> void:
 	var saved: Dictionary = market.snapshot()
 	market.contracts.clear()
 	market.restore(saved)
-	if market.contracts.size() != int(saved.get("contracts", []).size()):
+	var saved_contracts: Array = saved.get("contracts", [])
+	if market.contracts.size() != saved_contracts.size():
 		_fail("Market contracts did not survive restore")
 		return
 	diplomacy.perform("country.usa", "country.russia", "declareWar")
@@ -89,20 +101,16 @@ func _prepare_export_capacity(bridge: Node, economy: Node, production: Node, sel
 	if city.is_empty():
 		return
 	var buildings: Array = city.get("buildings", [])
-	for building_id in ["building.aircraft_factory", "building.air_base"]:
+	# Real ids from data/buildings.json: the factory produces, the airbase hosts.
+	for building_id in ["building.aircraft_factory", "building.airbase"]:
 		if not buildings.has(building_id):
 			buildings.append(building_id)
 	city["buildings"] = buildings
 	production.city_states[city_id] = city
 	var seller: Variant = economy.get_state(seller_id)
 	if seller != null:
-		seller.resources["money"] = maxf(seller.amount("money"), 1000000.0)
-		seller.resources["materials"] = maxf(seller.amount("materials"), 1000000.0)
-		seller.resources["rareEarth"] = maxf(seller.amount("rareEarth"), 1000000.0)
-		seller.resources["fuel"] = maxf(seller.amount("fuel"), 1000000.0)
-		seller.resources["ammunition"] = maxf(seller.amount("ammunition"), 1000000.0)
-		seller.resources["industry"] = maxf(seller.amount("industry"), 1000000.0)
-		seller.resources["manpower"] = maxf(seller.amount("manpower"), 1000000.0)
+		for key in ["money", "materials", "rareEarth", "fuel", "ammunition", "industry", "manpower"]:
+			seller.resources[key] = maxf(seller.amount(key), 1000000.0)
 
 func _fail(message: String) -> void:
 	push_error(message)
