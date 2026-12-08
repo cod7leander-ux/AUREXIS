@@ -92,6 +92,14 @@ jobs:
             godot-bin/godot --headless --path godot --quit-after 120 \
             --script res://tests/MovementSmoke.gd 2>&1 | tee godot-movement-smoke.log
 
+      - name: Validate deterministic combat resolution
+        timeout-minutes: 2
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 90s \
+            godot-bin/godot --headless --path godot --quit-after 120 \
+            --script res://tests/CombatSmoke.gd 2>&1 | tee godot-combat-smoke.log
+
       - name: Boot portrait strategic scene
         timeout-minutes: 2
         run: |
