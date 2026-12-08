@@ -39,19 +39,42 @@ jobs:
 
       - name: Check Godot project imports
         timeout-minutes: 3
-        run: timeout --signal=KILL 150s godot-bin/godot --headless --path godot --editor --import --quit-after 2
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 150s \
+            godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee godot-import.log
 
       - name: Validate Godot data bridge
         timeout-minutes: 2
-        run: timeout --signal=KILL 90s godot-bin/godot --headless --path godot --script res://tests/DataBridgeSmoke.gd
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 90s \
+            godot-bin/godot --headless --path godot --quit-after 120 \
+            --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-data-smoke.log
 
       - name: Validate Godot economy pipeline
         timeout-minutes: 2
-        run: timeout --signal=KILL 90s godot-bin/godot --headless --path godot --script res://tests/EconomySmoke.gd
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 90s \
+            godot-bin/godot --headless --path godot --quit-after 120 \
+            --script res://tests/EconomySmoke.gd 2>&1 | tee godot-economy-smoke.log
 
       - name: Boot portrait strategic scene
         timeout-minutes: 2
-        run: timeout --signal=KILL 90s godot-bin/godot --headless --path godot --quit-after 20
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 90s \
+            godot-bin/godot --headless --path godot --quit-after 20 2>&1 | tee godot-boot.log
+
+      - name: Upload Godot diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-bootstrap-logs
+          path: godot-*.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Print stack manifest
         timeout-minutes: 1
