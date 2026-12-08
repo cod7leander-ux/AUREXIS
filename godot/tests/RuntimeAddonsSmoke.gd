@@ -16,9 +16,11 @@ func _initialize() -> void:
 		push_error("Terrain3D could not be instantiated")
 		quit(1)
 		return
+	if terrain is Node:
+		(terrain as Node).free()
 	print("AUREXIS_RUNTIME_ADDONS_SMOKE_OK terrain=Terrain3D effekseer=true")
 	quit(0)
 
-func _require_class(class_name: String, failures: Array[String]) -> void:
-	if not ClassDB.class_exists(class_name):
-		failures.append("Required runtime class missing: %s" % class_name)
+func _require_class(required_class: String, failures: Array[String]) -> void:
+	if not ClassDB.class_exists(required_class):
+		failures.append("Required runtime class missing: %s" % required_class)

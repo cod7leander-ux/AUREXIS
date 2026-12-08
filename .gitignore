@@ -4,6 +4,8 @@ artifacts/
 godot/.godot/
 godot/data/generated/
 godot/_downloads/
+godot/addons/terrain_3d/
+godot/addons/effekseer/
 *.log
 .DS_Store
 .env
