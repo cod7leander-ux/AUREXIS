@@ -48,7 +48,8 @@ func _initialize() -> void:
 	if not bool(domestic_check.get("ok", false)):
 		_fail("Origin country cannot produce its own fighter: %s" % domestic_check)
 		return
-	print("FighterCatalogSmoke OK: 40 fighters, origins valid, direct production locked")
+	print("AUREXIS_FIGHTER_CATALOG_SMOKE=", JSON.stringify({"fighters": fighters.size(), "origins": countries.size()}))
+	print("AUREXIS_FIGHTER_CATALOG_SMOKE_OK")
 	quit(0)
 
 func _fail(message: String) -> void:
