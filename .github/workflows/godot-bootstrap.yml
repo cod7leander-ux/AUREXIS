@@ -13,6 +13,10 @@ on:
       - 'docs/GODOT_MIGRATION.md'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 defaults:
   run:
     shell: bash
@@ -27,71 +31,76 @@ jobs:
       - name: Validate and stage gameplay data
         timeout-minutes: 2
         run: |
-          node tools/sync-godot-data.mjs --check
-          node tools/sync-godot-data.mjs
+          set -o pipefail
+          { node tools/sync-godot-data.mjs --check && node tools/sync-godot-data.mjs; } 2>&1 | tee godot-00-data.log
       - name: Download Godot 4.7.2 Linux editor
         timeout-minutes: 3
         run: |
-          curl --fail --location --retry 3 --connect-timeout 20 --max-time 150 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          unzip -q godot.zip -d godot-bin
-          mv godot-bin/Godot_v4.7.2-stable_linux.x86_64 godot-bin/godot
-          chmod +x godot-bin/godot
-          timeout --signal=KILL 20s godot-bin/godot --version
+          set -o pipefail
+          {
+            curl --fail --location --retry 3 --connect-timeout 20 --max-time 150 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+            unzip -q godot.zip -d godot-bin
+            mv godot-bin/Godot_v4.7.2-stable_linux.x86_64 godot-bin/godot
+            chmod +x godot-bin/godot
+            timeout --signal=KILL 20s godot-bin/godot --version
+          } 2>&1 | tee godot-01-download.log
       - name: Install pinned runtime addons
         timeout-minutes: 5
-        run: bash tools/install-godot-runtime-addons.sh
+        run: |
+          set -o pipefail
+          bash tools/install-godot-runtime-addons.sh 2>&1 | tee godot-02-addons-install.log
       - name: Check Godot project imports
         timeout-minutes: 4
         run: |
           set -o pipefail
-          timeout --signal=TERM --kill-after=10s 210s godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee godot-import.log
+          timeout --signal=TERM --kill-after=10s 210s godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee godot-03-import.log
       - name: Validate native runtime addons
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/RuntimeAddonsSmoke.gd 2>&1 | tee godot-addons-smoke.log
-          grep -q "AUREXIS_RUNTIME_ADDONS_SMOKE_OK" godot-addons-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/RuntimeAddonsSmoke.gd 2>&1 | tee godot-04-addons-smoke.log
+          grep -q "AUREXIS_RUNTIME_ADDONS_SMOKE_OK" godot-04-addons-smoke.log
       - name: Validate Godot data bridge
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-data-smoke.log
-          grep -q "AUREXIS_DATA_SMOKE_OK" godot-data-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-05-data-smoke.log
+          grep -q "AUREXIS_DATA_SMOKE_OK" godot-05-data-smoke.log
       - name: Validate Godot economy pipeline
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/EconomySmoke.gd 2>&1 | tee godot-economy-smoke.log
-          grep -q "AUREXIS_ECONOMY_SMOKE_OK" godot-economy-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/EconomySmoke.gd 2>&1 | tee godot-06-economy-smoke.log
+          grep -q "AUREXIS_ECONOMY_SMOKE_OK" godot-06-economy-smoke.log
       - name: Validate Godot production pipeline
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/ProductionSmoke.gd 2>&1 | tee godot-production-smoke.log
-          grep -q "AUREXIS_PRODUCTION_SMOKE_OK" godot-production-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/ProductionSmoke.gd 2>&1 | tee godot-07-production-smoke.log
+          grep -q "AUREXIS_PRODUCTION_SMOKE_OK" godot-07-production-smoke.log
       - name: Validate origin-locked fighter catalogue
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/FighterCatalogSmoke.gd 2>&1 | tee godot-fighters-smoke.log
-          grep -q "AUREXIS_FIGHTER_CATALOG_SMOKE_OK" godot-fighters-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/FighterCatalogSmoke.gd 2>&1 | tee godot-08-fighters-smoke.log
+          grep -q "AUREXIS_FIGHTER_CATALOG_SMOKE_OK" godot-08-fighters-smoke.log
       - name: Validate portrait city production UI
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-ui-smoke.log
-          grep -q "AUREXIS_CITY_PRODUCTION_UI_SMOKE_OK" godot-city-ui-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-09-city-ui-smoke.log
+          grep -q "AUREXIS_CITY_PRODUCTION_UI_SMOKE_OK" godot-09-city-ui-smoke.log
       - name: Validate Godot campaign save and load
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-save-load-smoke.log
-          grep -q "AUREXIS_SAVE_LOAD_SMOKE_OK" godot-save-load-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-10-save-load-smoke.log
+          grep -q "AUREXIS_SAVE_LOAD_SMOKE_OK" godot-10-save-load-smoke.log
       - name: Validate deterministic strategic movement
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/MovementSmoke.gd 2>&1 | tee godot-movement-smoke.log
-          grep -q "AUREXIS_MOVEMENT_SMOKE_OK" godot-movement-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/MovementSmoke.gd 2>&1 | tee godot-11-movement-smoke.log
+          grep -q "AUREXIS_MOVEMENT_SMOKE_OK" godot-11-movement-smoke.log
       - name: Validate deterministic combat resolution
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CombatSmoke.gd 2>&1 | tee godot-combat-smoke.log
-          grep -q "AUREXIS_COMBAT_SMOKE_OK" godot-combat-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CombatSmoke.gd 2>&1 | tee godot-12-combat-smoke.log
+          grep -q "AUREXIS_COMBAT_SMOKE_OK" godot-12-combat-smoke.log
       - name: Validate diplomacy and starting forces
         timeout-minutes: 3
         run: |
-          godot-bin/godot --headless --path godot --quit-after 600 --script res://tests/DiplomacyForcesSmoke.gd 2>&1 | tee godot-diplomacy-smoke.log
-          grep -q "AUREXIS_DIPLOMACY_FORCES_SMOKE_OK" godot-diplomacy-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 600 --script res://tests/DiplomacyForcesSmoke.gd 2>&1 | tee godot-13-diplomacy-smoke.log
+          grep -q "AUREXIS_DIPLOMACY_FORCES_SMOKE_OK" godot-13-diplomacy-smoke.log
       - name: Validate cinematic atmosphere and quality tiers
         run: |
-          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/AtmosphereSmoke.gd 2>&1 | tee godot-atmosphere-smoke.log
-          grep -q "AUREXIS_ATMOSPHERE_SMOKE_OK" godot-atmosphere-smoke.log
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/AtmosphereSmoke.gd 2>&1 | tee godot-14-atmosphere-smoke.log
+          grep -q "AUREXIS_ATMOSPHERE_SMOKE_OK" godot-14-atmosphere-smoke.log
       - name: Boot portrait strategic scene
-        run: timeout --signal=TERM --kill-after=10s 90s godot-bin/godot --headless --path godot --quit-after 20 2>&1 | tee godot-boot.log
+        run: timeout --signal=TERM --kill-after=10s 90s godot-bin/godot --headless --path godot --quit-after 20 2>&1 | tee godot-15-boot.log
       - name: Upload Godot diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -100,5 +109,24 @@ jobs:
           path: godot-*.log
           if-no-files-found: ignore
           retention-days: 7
+      - name: Publish failing log tails as an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Godot Bootstrap failed on commit ${GITHUB_SHA}."
+            echo
+            echo "Last log written is the step that failed."
+            for f in $(ls -1 godot-*.log 2>/dev/null | sort); do
+              echo
+              echo "### $f"
+              echo '```'
+              tail -n 40 "$f"
+              echo '```'
+            done
+          } > ci-failure-body.md
+          head -c 60000 ci-failure-body.md > ci-failure-body-trimmed.md
+          gh issue create --repo "${GITHUB_REPOSITORY}" --title "CI log: Godot Bootstrap ${GITHUB_SHA:0:7}" --body-file ci-failure-body-trimmed.md || true
       - name: Print stack manifest
         run: node tools/fetch-godot-stack.mjs
