@@ -1,7 +1,10 @@
 extends CanvasLayer
 
+signal city_requested
+
 var status_label: Label
 var counts_label: Label
+var city_button: Button
 
 func _ready() -> void:
 	var root := Control.new()
@@ -52,8 +55,8 @@ func _ready() -> void:
 	column.add_child(status_label)
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_top = -118.0
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.offset_top = -132.0
+	bottom.mouse_filter = Control.MOUSE_FILTER_PASS
 	var bottom_style := StyleBoxFlat.new()
 	bottom_style.bg_color = Color(0.015, 0.035, 0.065, 0.92)
 	bottom_style.border_color = Color(0.32, 0.58, 0.67, 0.65)
@@ -62,14 +65,28 @@ func _ready() -> void:
 	bottom_style.corner_radius_top_right = 22
 	bottom.add_theme_stylebox_override("panel", bottom_style)
 	root.add_child(bottom)
+	var bar := HBoxContainer.new()
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 24)
+	bottom.add_child(bar)
 	var hint := Label.new()
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.text = "DRAG TO PAN    -    PINCH / WHEEL TO ZOOM"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.text = "DRAG TO PAN  /  PINCH TO ZOOM"
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 18)
+	hint.add_theme_font_size_override("font_size", 17)
 	hint.add_theme_color_override("font_color", Color(0.78, 0.85, 0.82))
-	bottom.add_child(hint)
+	bar.add_child(hint)
+	city_button = Button.new()
+	city_button.text = "CITY"
+	city_button.disabled = true
+	city_button.custom_minimum_size = Vector2(190, 78)
+	city_button.add_theme_font_size_override("font_size", 22)
+	city_button.pressed.connect(func(): emit_signal("city_requested"))
+	bar.add_child(city_button)
+
+func set_campaign_active(active: bool) -> void:
+	if city_button != null:
+		city_button.disabled = not active
 
 func apply_world_report(report: Dictionary) -> void:
 	var counts: Dictionary = report.get("counts", {})
