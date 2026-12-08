@@ -12,6 +12,13 @@ on:
       - 'docs/GODOT_MIGRATION.md'
   workflow_dispatch:
 
+# Every smoke step pipes Godot into tee. An explicit bash shell makes GitHub run
+# the step with `-eo pipefail`, so a failing Godot exit code is never replaced by
+# tee's success.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   import:
     runs-on: ubuntu-latest
@@ -52,12 +59,16 @@ jobs:
       - name: Validate deterministic strategic movement
         run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/MovementSmoke.gd 2>&1 | tee godot-movement-smoke.log
       - name: Validate deterministic combat resolution
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CombatSmoke.gd 2>&1 | tee godot-combat-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CombatSmoke.gd 2>&1 | tee godot-combat-smoke.log
+          grep -q "AUREXIS_COMBAT_SMOKE_OK" godot-combat-smoke.log
       - name: Validate diplomacy and starting forces
         timeout-minutes: 3
         run: godot-bin/godot --headless --path godot --quit-after 600 --script res://tests/DiplomacyForcesSmoke.gd 2>&1 | tee godot-diplomacy-smoke.log
       - name: Validate cinematic atmosphere and quality tiers
-        run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/AtmosphereSmoke.gd 2>&1 | tee godot-atmosphere-smoke.log
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/AtmosphereSmoke.gd 2>&1 | tee godot-atmosphere-smoke.log
+          grep -q "AUREXIS_ATMOSPHERE_SMOKE_OK" godot-atmosphere-smoke.log
       - name: Boot portrait strategic scene
         run: timeout --signal=TERM --kill-after=10s 90s godot-bin/godot --headless --path godot --quit-after 20 2>&1 | tee godot-boot.log
       - name: Upload Godot diagnostic logs
