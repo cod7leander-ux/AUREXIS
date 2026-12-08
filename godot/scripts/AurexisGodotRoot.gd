@@ -1,4 +1,10 @@
 extends Node3D
+# Single orchestrator for the Godot client.
+#
+# Boot order: tool stack -> camera and lighting -> strategic map from the live
+# catalogue -> HUD -> simulation clock and economy -> country select. The
+# headless CI boot runs the same path, so a regression in any stage fails the
+# workflow instead of shipping.
 
 const Terrain3DAdapter = preload("res://scripts/tools/Terrain3DAdapter.gd")
 const JoltPhysicsAdapter = preload("res://scripts/tools/JoltPhysicsAdapter.gd")
@@ -11,9 +17,18 @@ const TerraForgeAdapter = preload("res://scripts/tools/TerraForgeAdapter.gd")
 const StrategicMapPrototype = preload("res://scripts/world/StrategicMapPrototype.gd")
 const StrategicCameraController = preload("res://scripts/world/StrategicCameraController.gd")
 const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
+const CountrySelectScreen = preload("res://scripts/ui/CountrySelectScreen.gd")
+const SimulationClock = preload("res://scripts/sim/AurexisSimulationClock.gd")
+const Economy = preload("res://scripts/sim/AurexisEconomy.gd")
+
+var camera: Camera3D = null
+var clock: Node = null
+var economy: Node = null
+var hud: CanvasLayer = null
+var player_country_id: String = ""
 
 func _ready() -> void:
-	var camera: StrategicCameraController = _setup_camera()
+	camera = _setup_camera()
 	_setup_lighting()
 	AurexisToolRegistry.reset()
 	_register_stack()
@@ -21,20 +36,50 @@ func _ready() -> void:
 	map.name = "StrategicMapPrototype"
 	add_child(map)
 	var report: Dictionary = map.bootstrap_from_existing_data()
-	var hud := PortraitStrategicHud.new()
+	hud = PortraitStrategicHud.new()
 	hud.name = "PortraitStrategicHud"
 	add_child(hud)
 	hud.apply_world_report(report)
-	_focus_default_country(camera)
+	_setup_simulation()
+	_setup_country_select()
 	print("AUREXIS Godot strategic world ready: ", report)
 	print("AUREXIS tool stack: ", AurexisToolRegistry.summary())
 
-func _focus_default_country(camera: StrategicCameraController) -> void:
+func _setup_simulation() -> void:
+	clock = SimulationClock.new()
+	clock.name = "SimulationClock"
+	add_child(clock)
+	economy = Economy.new()
+	economy.name = "Economy"
+	add_child(economy)
+	economy.bootstrap()
+	clock.day_elapsed.connect(economy.process_day)
+	clock.set_paused(true)
+
+func _setup_country_select() -> void:
+	var select := CountrySelectScreen.new()
+	select.name = "CountrySelectScreen"
+	add_child(select)
+	select.country_chosen.connect(_on_country_chosen)
+	_focus_country(_default_country_id())
+
+func _default_country_id() -> String:
 	var config: Variant = AurexisDataBridge.get_table("config")
-	var default_country := "country.usa"
 	if config is Dictionary:
-		default_country = String(config.get("playerCountryDefault", default_country))
-	var country := AurexisDataBridge.get_by_id("countries", default_country)
+		return String(config.get("playerCountryDefault", "country.usa"))
+	return "country.usa"
+
+func _on_country_chosen(country_id: String) -> void:
+	player_country_id = country_id
+	_focus_country(country_id)
+	if clock != null:
+		clock.set_paused(false)
+	print("AUREXIS campaign started as ", country_id)
+
+func _focus_country(country_id: String) -> void:
+	if camera == null:
+		return
+	var country := AurexisDataBridge.get_by_id("countries", country_id)
 	if country.is_empty():
 		return
 	var capital := AurexisDataBridge.get_by_id("cities", String(country.get("capitalCityId", "")))
@@ -42,11 +87,11 @@ func _focus_default_country(camera: StrategicCameraController) -> void:
 		return
 	camera.focus_lat_lon(float(capital.get("lat", 0.0)), float(capital.get("lon", 0.0)), 760.0)
 
-func _setup_camera() -> StrategicCameraController:
-	var camera := StrategicCameraController.new()
-	camera.name = "StrategicCamera"
-	add_child(camera)
-	return camera
+func _setup_camera() -> Camera3D:
+	var controller := StrategicCameraController.new()
+	controller.name = "StrategicCamera"
+	add_child(controller)
+	return controller
 
 func _setup_lighting() -> void:
 	var sun := DirectionalLight3D.new()

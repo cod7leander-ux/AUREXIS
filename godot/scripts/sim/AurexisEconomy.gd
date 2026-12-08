@@ -1,10 +1,17 @@
 extends Node
-# Daily economy processor for every playable country.
-# Pulls country, city and building data from AurexisDataBridge, computes
-# aggregated income/upkeep and mutates AurexisCountryState snapshots when the
-# simulation clock emits day_elapsed.
+# Daily economy for every country, ported from src/sim/economy.ts so the Godot
+# client produces the same numbers as the shipped TypeScript build.
+#
+# Income formula (identical to the TypeScript pass):
+#   taxBase   = sum over owned cities of (population / 1_000_000) * economy
+#   income    = (taxBase * taxBaseMultiplier + buildingIncome) * country.taxRate
+#               * stabilityFactor
+#   expenses  = sum of building upkeep
+# Building "production" entries are applied per resource, money excluded, just
+# like the original implementation.
 
 const CountryState := preload("res://scripts/sim/AurexisCountryState.gd")
+const DEFAULT_TAX_BASE_MULTIPLIER := 25.0
 
 signal country_updated(country_id: String, snapshot: Dictionary)
 signal day_processed(day_index: int, summary: Dictionary)
@@ -13,17 +20,18 @@ var states: Dictionary = {}
 var aggregated_last_day: Dictionary = {}
 
 func bootstrap() -> void:
-	var bridge := AurexisDataBridge
-	if bridge == null:
+	if AurexisDataBridge == null:
 		return
-	if bridge.cache.is_empty():
-		bridge.load_all()
+	if AurexisDataBridge.cache.is_empty():
+		AurexisDataBridge.load_all()
 	states.clear()
-	for country in _as_array(bridge.get_table("countries")):
-		if country is Dictionary:
-			var id := String(country.get("id", ""))
-			if not id.is_empty():
-				states[id] = CountryState.new(id, country)
+	for country in _as_array(AurexisDataBridge.get_table("countries")):
+		if not country is Dictionary:
+			continue
+		var country_id := String(country.get("id", ""))
+		if country_id.is_empty():
+			continue
+		states[country_id] = CountryState.new(country_id, country)
 
 func _as_array(value: Variant) -> Array:
 	if value is Array:
@@ -32,61 +40,77 @@ func _as_array(value: Variant) -> Array:
 		return value["items"]
 	return []
 
+func _tax_multiplier() -> float:
+	var config: Variant = AurexisDataBridge.get_table("config")
+	if config is Dictionary:
+		var tuning: Variant = config.get("tuning", {})
+		if tuning is Dictionary:
+			var configured := float(tuning.get("taxBaseMultiplier", 0.0))
+			if configured > 0.0:
+				return configured
+	return DEFAULT_TAX_BASE_MULTIPLIER
+
 func process_day(day_index: int) -> void:
 	if states.is_empty():
 		bootstrap()
-	var bridge := AurexisDataBridge
-	var cities := _as_array(bridge.get_table("cities")) if bridge != null else []
-	var buildings_index: Dictionary = bridge.indexes.get("buildings", {}) if bridge != null else {}
-	var per_country_income: Dictionary = {}
-	var per_country_upkeep: Dictionary = {}
-	for city in cities:
+	if states.is_empty():
+		return
+	var tax_multiplier := _tax_multiplier()
+	var buildings_index: Dictionary = AurexisDataBridge.indexes.get("buildings", {})
+	var tax_base: Dictionary = {}
+	var building_income: Dictionary = {}
+	var upkeep: Dictionary = {}
+	var deltas: Dictionary = {}
+	for city in _as_array(AurexisDataBridge.get_table("cities")):
 		if not city is Dictionary:
 			continue
-		var owner := String(city.get("countryId", ""))
-		if owner.is_empty():
+		var owner_id := String(city.get("countryId", ""))
+		if owner_id.is_empty():
 			continue
 		var population := float(city.get("population", 0.0))
-		var tax_rate := float(city.get("taxRate", 0.0015))
-		var city_income: Dictionary = {
-			"money": population * tax_rate,
-		}
-		var structures: Array = city.get("buildings", [])
-		for structure in structures:
-			var def_id := String(structure) if not structure is Dictionary else String(structure.get("id", ""))
-			if def_id.is_empty():
-				continue
+		var economy_weight := float(city.get("economy", 1.0))
+		tax_base[owner_id] = float(tax_base.get(owner_id, 0.0)) + (population / 1000000.0) * economy_weight
+		for entry in city.get("buildings", []):
+			var def_id := String(entry) if not entry is Dictionary else String(entry.get("id", ""))
 			var bdef: Dictionary = buildings_index.get(def_id, {})
 			if bdef.is_empty():
 				continue
+			building_income[owner_id] = float(building_income.get(owner_id, 0.0)) + float(bdef.get("income", 0.0))
+			upkeep[owner_id] = float(upkeep.get(owner_id, 0.0)) + float(bdef.get("upkeep", 0.0))
 			var production: Dictionary = bdef.get("production", {})
+			var bucket: Dictionary = deltas.get(owner_id, {})
 			for key in production.keys():
-				city_income[key] = float(city_income.get(key, 0.0)) + float(production[key])
-			var income: Dictionary = bdef.get("income", {})
-			for key in income.keys():
-				city_income[key] = float(city_income.get(key, 0.0)) + float(income[key])
-			var upkeep: Dictionary = bdef.get("upkeep", {})
-			for key in upkeep.keys():
-				var bucket: Dictionary = per_country_upkeep.get(owner, {})
-				bucket[key] = float(bucket.get(key, 0.0)) + float(upkeep[key])
-				per_country_upkeep[owner] = bucket
-		var bucket_income: Dictionary = per_country_income.get(owner, {})
-		for key in city_income.keys():
-			bucket_income[key] = float(bucket_income.get(key, 0.0)) + float(city_income[key])
-		per_country_income[owner] = bucket_income
+				bucket[key] = float(bucket.get(key, 0.0)) + float(production[key])
+			deltas[owner_id] = bucket
 	var totals: Dictionary = {}
 	for country_id in states.keys():
 		var state: CountryState = states[country_id]
-		state.daily_income = per_country_income.get(country_id, {})
-		state.daily_upkeep = per_country_upkeep.get(country_id, {})
-		for key in state.daily_income.keys():
-			state.add_resource(key, float(state.daily_income[key]))
-		for key in state.daily_upkeep.keys():
-			state.add_resource(key, -float(state.daily_upkeep[key]))
+		var def: Dictionary = state.definition
+		var stability_factor := 0.7 + (state.stability / 100.0) * 0.3
+		var income := (
+			float(tax_base.get(country_id, 0.0)) * tax_multiplier
+			+ float(building_income.get(country_id, 0.0))
+		) * float(def.get("taxRate", 1.0)) * stability_factor
+		var expenses := float(upkeep.get(country_id, 0.0))
+		var delta: Dictionary = deltas.get(country_id, {})
+		for key in delta.keys():
+			if key == "money":
+				continue
+			state.add_resource(key, float(delta[key]))
+		state.resources["money"] = state.amount("money") + income - expenses
+		if state.amount("money") < 0.0:
+			state.bankrupt_days += 1
+			state.stability = clampf(state.stability - 1.5, 0.0, 100.0)
+			state.resources["money"] = 0.0
+		else:
+			state.bankrupt_days = 0
+		state.daily_income = income
+		state.daily_expenses = expenses
+		state.resource_delta = delta
 		state.last_tick_day = day_index
 		emit_signal("country_updated", country_id, state.snapshot())
-		for key in state.stockpile.keys():
-			totals[key] = float(totals.get(key, 0.0)) + float(state.stockpile[key])
+		for key in state.resources.keys():
+			totals[key] = float(totals.get(key, 0.0)) + state.amount(key)
 	aggregated_last_day = {
 		"day": day_index,
 		"countries": states.size(),
