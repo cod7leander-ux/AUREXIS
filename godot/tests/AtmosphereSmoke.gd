@@ -4,6 +4,17 @@ extends SceneTree
 
 const AtmosphereScript = preload("res://scripts/world/StrategicAtmosphere.gd")
 
+# SceneTree._initialize() runs before the root viewport has entered the tree, so
+# a node added here does not receive _ready() yet. The rig is therefore built
+# through its public build() entry point, which is the same code _ready() calls.
+# The real _ready() path is exercised by the "Boot portrait strategic scene" step.
+func _make_rig() -> Node3D:
+	var rig: Node3D = AtmosphereScript.new()
+	root.add_child(rig)
+	if rig.world_environment == null:
+		rig.build()
+	return rig
+
 func _initialize() -> void:
 	# --- Pure sun curve -----------------------------------------------------
 	if absf(AtmosphereScript.sun_elevation_degrees(12.0) - 72.0) > 0.001:
@@ -40,10 +51,12 @@ func _initialize() -> void:
 		return
 
 	# --- Live node applies tiers to a real Environment ---------------------
-	var atmosphere: Node3D = AtmosphereScript.new()
-	root.add_child(atmosphere)
-	if atmosphere.environment == null or atmosphere.sun == null:
-		_fail("Atmosphere did not build its environment and sun on ready")
+	var atmosphere: Node3D = _make_rig()
+	if atmosphere.environment == null or atmosphere.sun == null or atmosphere.moon == null:
+		_fail("Atmosphere build() did not create its environment, sun and moon")
+		return
+	if atmosphere.world_environment == null or atmosphere.world_environment.environment != atmosphere.environment:
+		_fail("Atmosphere did not attach its Environment to a WorldEnvironment node")
 		return
 	atmosphere.apply_quality("low")
 	if atmosphere.feature_enabled(&"ssao_enabled") or atmosphere.feature_enabled(&"volumetric_fog_enabled") or atmosphere.sun.shadow_enabled:
@@ -86,8 +99,7 @@ func _initialize() -> void:
 		return
 
 	# --- Determinism: two rigs at the same hour share the same sun basis ---
-	var twin: Node3D = AtmosphereScript.new()
-	root.add_child(twin)
+	var twin: Node3D = _make_rig()
 	twin.apply_quality("high")
 	twin.set_hour(15.0)
 	atmosphere.apply_quality("high")
