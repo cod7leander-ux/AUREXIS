@@ -10,10 +10,10 @@ func _initialize() -> void:
 	bridge.name = "AurexisDataBridge"
 	root.add_child(bridge)
 	bridge.load_all(true)
-	var missile := AurexisDataBridge.get_by_id("weapons", "weapon.sam.long")
-	var artillery := AurexisDataBridge.get_by_id("weapons", "weapon.artillery.155")
-	var water := AurexisDataBridge.get_by_id("weapons", "weapon.torpedo")
-	var cannon := AurexisDataBridge.get_by_id("weapons", "weapon.cannon.120")
+	var missile: Dictionary = bridge.get_by_id("weapons", "weapon.sam.long")
+	var artillery: Dictionary = bridge.get_by_id("weapons", "weapon.artillery.155")
+	var water: Dictionary = bridge.get_by_id("weapons", "weapon.torpedo")
+	var cannon: Dictionary = bridge.get_by_id("weapons", "weapon.cannon.120")
 	if Library.effect_for_weapon(missile) != Library.EFFECT_MISSILE:
 		_fail("SAM did not select missile VFX")
 		return
