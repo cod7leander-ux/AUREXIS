@@ -12,6 +12,7 @@ const TerraForgeAdapter = preload("res://scripts/tools/TerraForgeAdapter.gd")
 const StrategicMapPrototype = preload("res://scripts/world/StrategicMapPrototype.gd")
 const StrategicCameraController = preload("res://scripts/world/StrategicCameraController.gd")
 const StrategicImpactVfx = preload("res://scripts/world/StrategicImpactVfx.gd")
+const StrategicAtmosphere = preload("res://scripts/world/StrategicAtmosphere.gd")
 const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
 const CountrySelectScreen = preload("res://scripts/ui/CountrySelectScreen.gd")
 const CityProductionScreen = preload("res://scripts/ui/CityProductionScreen.gd")
@@ -23,7 +24,12 @@ const Combat = preload("res://scripts/sim/AurexisCombat.gd")
 const Diplomacy = preload("res://scripts/sim/AurexisDiplomacy.gd")
 const SaveGame = preload("res://scripts/sim/AurexisSaveGame.gd")
 
+## Default renderer tier. Mid-range Android phones run "high" at a stable
+## frame rate because every heavy pass is gated per tier in StrategicAtmosphere.
+const DEFAULT_GRAPHICS_QUALITY := "high"
+
 var camera: Camera3D = null
+var atmosphere: Node3D = null
 var clock: Node = null
 var economy: Node = null
 var production: Node = null
@@ -38,7 +44,7 @@ var player_country_id: String = ""
 
 func _ready() -> void:
 	camera = _setup_camera()
-	_setup_lighting()
+	_setup_atmosphere()
 	AurexisToolRegistry.reset()
 	_register_stack()
 	var map := StrategicMapPrototype.new()
@@ -56,6 +62,7 @@ func _ready() -> void:
 	_setup_production_screen()
 	_setup_country_select()
 	print("AUREXIS Godot strategic world ready: ", report)
+	print("AUREXIS atmosphere: ", atmosphere.describe())
 	print("AUREXIS tool stack: ", AurexisToolRegistry.summary())
 
 func _setup_simulation() -> void:
@@ -92,13 +99,16 @@ func _setup_simulation() -> void:
 	add_child(save_game)
 	save_game.setup(clock, economy, production, movement, diplomacy)
 	# Hourly order: production completes first so freshly built units can move,
-	# then movement advances, then combat resolves at the new positions.
+	# then movement advances, then combat resolves at the new positions. The
+	# atmosphere follows last so lighting always reflects the finished hour.
 	clock.hour_elapsed.connect(production.process_hour)
 	clock.hour_elapsed.connect(movement.process_hour)
 	clock.hour_elapsed.connect(combat.resolve_hour)
+	clock.hour_elapsed.connect(atmosphere.sync_with_clock_hour)
 	clock.day_elapsed.connect(economy.process_day)
 	clock.day_elapsed.connect(diplomacy.process_day)
 	clock.set_paused(true)
+	_sync_atmosphere_to_clock()
 
 func _setup_production_screen() -> void:
 	production_screen = CityProductionScreen.new()
@@ -160,6 +170,8 @@ func _manual_load() -> void:
 	if player_country_id.is_empty():
 		player_country_id = _default_country_id()
 	_focus_country(player_country_id)
+	# A restored save must show the same time of day it was saved at.
+	_sync_atmosphere_to_clock()
 	if clock != null:
 		clock.set_paused(false)
 	if hud != null:
@@ -167,6 +179,19 @@ func _manual_load() -> void:
 		hud.set_status("CAMPAIGN LOADED", Color(0.35, 0.87, 0.59))
 	if production_screen != null and not player_country_id.is_empty():
 		production_screen.hide_screen()
+
+## Settings entry point: switch renderer cost tier at runtime.
+func set_graphics_quality(tier: String) -> void:
+	if atmosphere != null:
+		atmosphere.apply_quality(tier)
+
+func graphics_quality() -> String:
+	return atmosphere.quality if atmosphere != null else DEFAULT_GRAPHICS_QUALITY
+
+func _sync_atmosphere_to_clock() -> void:
+	if atmosphere == null or clock == null:
+		return
+	atmosphere.sync_with_clock_hour(clock.total_hours)
 
 func _focus_country(country_id: String) -> void:
 	if camera == null:
@@ -185,24 +210,11 @@ func _setup_camera() -> Camera3D:
 	add_child(controller)
 	return controller
 
-func _setup_lighting() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.name = "TacticalSun"
-	sun.rotation_degrees = Vector3(-52, -28, 0)
-	sun.light_energy = 2.2
-	sun.shadow_enabled = true
-	add_child(sun)
-	var environment_node := WorldEnvironment.new()
-	environment_node.name = "WorldEnvironment"
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.008, 0.018, 0.032)
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.20, 0.27, 0.31)
-	environment.ambient_light_energy = 0.82
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment_node.environment = environment
-	add_child(environment_node)
+func _setup_atmosphere() -> void:
+	atmosphere = StrategicAtmosphere.new()
+	atmosphere.name = "StrategicAtmosphere"
+	atmosphere.quality = DEFAULT_GRAPHICS_QUALITY
+	add_child(atmosphere)
 
 func _register_stack() -> void:
 	AurexisToolRegistry.register_adapter(JoltPhysicsAdapter.new())
