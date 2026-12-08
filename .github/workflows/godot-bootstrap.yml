@@ -104,6 +104,10 @@ jobs:
         run: |
           godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CombatSmoke.gd 2>&1 | tee godot-12-combat-smoke.log
           grep -q "AUREXIS_COMBAT_SMOKE_OK" godot-12-combat-smoke.log
+      - name: Validate weapon-driven combat VFX
+        run: |
+          godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/VfxSmoke.gd 2>&1 | tee godot-12b-vfx-smoke.log
+          grep -q "AUREXIS_VFX_SMOKE_OK" godot-12b-vfx-smoke.log
       - name: Validate diplomacy and starting forces
         timeout-minutes: 3
         run: |
