@@ -1,0 +1,73 @@
+{
+  "godot": {
+    "version": "4.7.2-stable",
+    "release": "https://github.com/godotengine/godot/releases/tag/4.7.2-stable",
+    "android_export_templates": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz"
+  },
+  "runtime_tools": [
+    {
+      "id": "JoltPhysics",
+      "repo": "jrouwe/JoltPhysics",
+      "version": "v5.7.0",
+      "license": "MIT",
+      "integration": "Godot 4 built-in physics backend via physics/3d/physics_engine=Jolt Physics"
+    },
+    {
+      "id": "Terrain3D",
+      "repo": "TokisanGames/Terrain3D",
+      "version": "v1.1.0-stable",
+      "license": "MIT",
+      "download": "https://github.com/TokisanGames/Terrain3D/releases/download/v1.1.0-stable/Terrain3D_v1.1.0-stable.zip",
+      "integration": "addons/terrain_3d for world terrain, heightmaps and biome textures"
+    },
+    {
+      "id": "Effekseer",
+      "repo": "effekseer/EffekseerForGodot4",
+      "version": "1.80.5.1",
+      "license": "MIT",
+      "download": "https://github.com/effekseer/EffekseerForGodot4/releases/download/1.80.5.1/EffekseerForGodot4-180_5_1.zip",
+      "integration": "addons/effekseer for missile, explosion, smoke and fire effects"
+    },
+    {
+      "id": "godot_voxel",
+      "repo": "Zylann/godot_voxel",
+      "version": "v1.7",
+      "license": "MIT",
+      "download_page": "https://github.com/Zylann/godot_voxel/releases/tag/v1.7",
+      "integration": "voxel operational layer for craters, fortifications and destructible tactical terrain"
+    },
+    {
+      "id": "RecastNavigation",
+      "repo": "recastnavigation/recastnavigation",
+      "version": "v1.6.0",
+      "license": "Zlib",
+      "integration": "Godot NavigationServer3D/NavigationRegion3D navmesh baking for formations and logistics"
+    },
+    {
+      "id": "meshoptimizer",
+      "repo": "zeux/meshoptimizer",
+      "version": "v1.3",
+      "license": "MIT",
+      "download": "https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip",
+      "integration": "Godot mesh import LOD plus gltfpack optimization pipeline for GLB assets"
+    }
+  ],
+  "offline_art_tools": [
+    {
+      "id": "MaterialMaker",
+      "repo": "RodZill4/material-maker",
+      "version": "1.8",
+      "license": "MIT",
+      "download": "https://github.com/RodZill4/material-maker/releases/download/1.8/material_maker_1_8_linux.tar.gz",
+      "exports_to": "godot/art/material_maker"
+    },
+    {
+      "id": "TerraForge3D",
+      "repo": "Jaysmito101/TerraForge3D",
+      "version": "v2.3",
+      "license": "MIT",
+      "download": "https://github.com/Jaysmito101/TerraForge3D/releases/download/v2.3/TerraForge3D.Linux.tar.gz",
+      "exports_to": "godot/art/terraforge"
+    }
+  ]
+}

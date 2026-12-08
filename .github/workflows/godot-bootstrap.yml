@@ -1,0 +1,31 @@
+name: Godot Bootstrap
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'godot/**'
+      - 'tools/fetch-godot-stack.mjs'
+      - '.github/workflows/godot-bootstrap.yml'
+      - 'docs/GODOT_MIGRATION.md'
+  workflow_dispatch:
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.7.2 Linux editor
+        run: |
+          curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q godot.zip -d godot-bin
+          mv godot-bin/Godot_v4.7.2-stable_linux.x86_64 godot-bin/godot
+          chmod +x godot-bin/godot
+
+      - name: Check Godot project imports
+        run: godot-bin/godot --headless --path godot --import --quit
+
+      - name: Print stack manifest
+        run: node tools/fetch-godot-stack.mjs
