@@ -257,3 +257,17 @@ func snapshot() -> Dictionary:
 		"nextOrderId": next_order_id,
 		"nextUnitId": next_unit_id,
 	}
+
+func restore_snapshot(data: Dictionary) -> void:
+	var restored_cities: Variant = data.get("cities", {})
+	city_states = restored_cities.duplicate(true) if restored_cities is Dictionary else {}
+	queue.clear()
+	for entry in _as_array(data.get("queue", [])):
+		if entry is Dictionary:
+			queue.append(entry.duplicate(true))
+	spawned_units.clear()
+	for unit in _as_array(data.get("units", [])):
+		if unit is Dictionary:
+			spawned_units.append(unit.duplicate(true))
+	next_order_id = maxi(1, int(data.get("nextOrderId", next_order_id)))
+	next_unit_id = maxi(1, int(data.get("nextUnitId", next_unit_id)))

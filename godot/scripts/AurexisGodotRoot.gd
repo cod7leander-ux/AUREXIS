@@ -17,11 +17,13 @@ const CityProductionScreen = preload("res://scripts/ui/CityProductionScreen.gd")
 const SimulationClock = preload("res://scripts/sim/AurexisSimulationClock.gd")
 const Economy = preload("res://scripts/sim/AurexisEconomy.gd")
 const Production = preload("res://scripts/sim/AurexisProduction.gd")
+const SaveGame = preload("res://scripts/sim/AurexisSaveGame.gd")
 
 var camera: Camera3D = null
 var clock: Node = null
 var economy: Node = null
 var production: Node = null
+var save_game: Node = null
 var hud: CanvasLayer = null
 var production_screen: CanvasLayer = null
 var player_country_id: String = ""
@@ -40,6 +42,8 @@ func _ready() -> void:
 	add_child(hud)
 	hud.apply_world_report(report)
 	hud.city_pressed.connect(_open_capital_production)
+	hud.save_pressed.connect(_manual_save)
+	hud.load_pressed.connect(_manual_load)
 	_setup_simulation()
 	_setup_production_screen()
 	_setup_country_select()
@@ -58,6 +62,10 @@ func _setup_simulation() -> void:
 	production.name = "Production"
 	add_child(production)
 	production.bootstrap(economy)
+	save_game = SaveGame.new()
+	save_game.name = "SaveGame"
+	add_child(save_game)
+	save_game.setup(clock, economy, production)
 	clock.hour_elapsed.connect(production.process_hour)
 	clock.day_elapsed.connect(economy.process_day)
 	clock.set_paused(true)
@@ -88,6 +96,7 @@ func _on_country_chosen(country_id: String) -> void:
 		clock.set_paused(false)
 	if hud != null:
 		hud.set_campaign_active(true)
+		hud.set_status("CAMPAIGN ACTIVE   -   SAVE ENABLED", Color(0.35, 0.87, 0.59))
 	print("AUREXIS campaign started as ", country_id)
 
 func _open_capital_production() -> void:
@@ -96,6 +105,36 @@ func _open_capital_production() -> void:
 	var country := AurexisDataBridge.get_by_id("countries", player_country_id)
 	var capital_id := String(country.get("capitalCityId", ""))
 	production_screen.open_city(player_country_id, capital_id)
+
+func _manual_save() -> void:
+	if save_game == null or player_country_id.is_empty():
+		return
+	var result: Dictionary = save_game.save_game(SaveGame.DEFAULT_PATH, player_country_id)
+	if hud != null:
+		if bool(result.get("ok", false)):
+			hud.set_status("CAMPAIGN SAVED", Color(0.35, 0.87, 0.59))
+		else:
+			hud.set_status("SAVE FAILED: %s" % String(result.get("reason", "unknown")).to_upper(), Color(1.0, 0.35, 0.28))
+
+func _manual_load() -> void:
+	if save_game == null:
+		return
+	var result: Dictionary = save_game.load_game(SaveGame.DEFAULT_PATH)
+	if not bool(result.get("ok", false)):
+		if hud != null:
+			hud.set_status("LOAD FAILED: %s" % String(result.get("reason", "unknown")).to_upper(), Color(1.0, 0.35, 0.28))
+		return
+	player_country_id = String(result.get("playerCountryId", ""))
+	if player_country_id.is_empty():
+		player_country_id = _default_country_id()
+	_focus_country(player_country_id)
+	if clock != null:
+		clock.set_paused(false)
+	if hud != null:
+		hud.set_campaign_active(true)
+		hud.set_status("CAMPAIGN LOADED", Color(0.35, 0.87, 0.59))
+	if production_screen != null and not player_country_id.is_empty():
+		production_screen.hide_screen()
 
 func _focus_country(country_id: String) -> void:
 	if camera == null:

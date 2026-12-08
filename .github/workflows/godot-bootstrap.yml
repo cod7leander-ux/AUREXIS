@@ -76,6 +76,14 @@ jobs:
             godot-bin/godot --headless --path godot --quit-after 120 \
             --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-city-ui-smoke.log
 
+      - name: Validate Godot campaign save and load
+        timeout-minutes: 2
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 90s \
+            godot-bin/godot --headless --path godot --quit-after 120 \
+            --script res://tests/SaveLoadSmoke.gd 2>&1 | tee godot-save-load-smoke.log
+
       - name: Boot portrait strategic scene
         timeout-minutes: 2
         run: |

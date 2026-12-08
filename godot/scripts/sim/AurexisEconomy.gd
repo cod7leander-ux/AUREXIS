@@ -126,3 +126,13 @@ func snapshot_all() -> Dictionary:
 	for key in states.keys():
 		result[key] = states[key].snapshot()
 	return result
+
+func restore_all(data: Dictionary) -> void:
+	if states.is_empty():
+		bootstrap()
+	for country_id in data.keys():
+		if not states.has(country_id):
+			continue
+		var snapshot: Variant = data[country_id]
+		if snapshot is Dictionary:
+			states[country_id].restore_snapshot(snapshot)

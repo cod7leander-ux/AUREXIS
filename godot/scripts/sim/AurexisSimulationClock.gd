@@ -46,3 +46,19 @@ func force_advance_hours(count: int) -> void:
 		emit_signal("hour_elapsed", total_hours)
 		if total_hours % HOURS_PER_DAY == 0:
 			emit_signal("day_elapsed", total_hours / HOURS_PER_DAY)
+
+func snapshot() -> Dictionary:
+	return {
+		"totalHours": total_hours,
+		"paused": paused,
+		"speedMultiplier": speed_multiplier,
+		"secondsPerGameHour": seconds_per_game_hour,
+		"accumulator": _accumulator,
+	}
+
+func restore_snapshot(data: Dictionary) -> void:
+	total_hours = maxi(0, int(data.get("totalHours", 0)))
+	paused = bool(data.get("paused", paused))
+	speed_multiplier = clampf(float(data.get("speedMultiplier", speed_multiplier)), 0.0, 16.0)
+	seconds_per_game_hour = maxf(0.05, float(data.get("secondsPerGameHour", seconds_per_game_hour)))
+	_accumulator = clampf(float(data.get("accumulator", 0.0)), 0.0, seconds_per_game_hour)

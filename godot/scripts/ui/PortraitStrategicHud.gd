@@ -1,10 +1,14 @@
 extends CanvasLayer
 
 signal city_pressed
+signal save_pressed
+signal load_pressed
 
 var status_label: Label
 var counts_label: Label
 var city_button: Button
+var save_button: Button
+var load_button: Button
 
 func _ready() -> void:
 	var root := Control.new()
@@ -55,7 +59,7 @@ func _ready() -> void:
 	column.add_child(status_label)
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_top = -136.0
+	bottom.offset_top = -146.0
 	bottom.mouse_filter = Control.MOUSE_FILTER_STOP
 	var bottom_style := StyleBoxFlat.new()
 	bottom_style.bg_color = Color(0.015, 0.035, 0.065, 0.92)
@@ -67,26 +71,45 @@ func _ready() -> void:
 	root.add_child(bottom)
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", 18)
+	actions.add_theme_constant_override("separation", 12)
 	bottom.add_child(actions)
 	var hint := Label.new()
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.text = "DRAG TO PAN  /  PINCH TO ZOOM"
+	hint.text = "DRAG / PINCH"
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 17)
+	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color(0.78, 0.85, 0.82))
 	actions.add_child(hint)
-	city_button = Button.new()
-	city_button.text = "CITY / BUILD"
+	city_button = _action_button("CITY / BUILD", 210)
 	city_button.disabled = true
-	city_button.custom_minimum_size = Vector2(230, 78)
-	city_button.add_theme_font_size_override("font_size", 19)
 	city_button.pressed.connect(func(): emit_signal("city_pressed"))
 	actions.add_child(city_button)
+	save_button = _action_button("SAVE", 150)
+	save_button.disabled = true
+	save_button.pressed.connect(func(): emit_signal("save_pressed"))
+	actions.add_child(save_button)
+	load_button = _action_button("LOAD", 150)
+	load_button.pressed.connect(func(): emit_signal("load_pressed"))
+	actions.add_child(load_button)
+
+func _action_button(text: String, width: float) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(width, 78)
+	button.add_theme_font_size_override("font_size", 18)
+	return button
 
 func set_campaign_active(active: bool) -> void:
 	if city_button != null:
 		city_button.disabled = not active
+	if save_button != null:
+		save_button.disabled = not active
+
+func set_status(text: String, color: Color = Color(0.45, 0.66, 0.73)) -> void:
+	if status_label == null:
+		return
+	status_label.text = text
+	status_label.add_theme_color_override("font_color", color)
 
 func apply_world_report(report: Dictionary) -> void:
 	var counts: Dictionary = report.get("counts", {})
@@ -95,8 +118,6 @@ func apply_world_report(report: Dictionary) -> void:
 		int(counts.get("units", 0)), int(counts.get("buildings", 0)),
 	]
 	if bool(report.get("ok", false)):
-		status_label.text = "DATABASE VERIFIED   -   ALL PLAYABLE COUNTRIES LOADED"
-		status_label.add_theme_color_override("font_color", Color(0.35, 0.87, 0.59))
+		set_status("DATABASE VERIFIED   -   ALL PLAYABLE COUNTRIES LOADED", Color(0.35, 0.87, 0.59))
 	else:
-		status_label.text = "DATA ERROR: %s" % str(report.get("errors", []))
-		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.28))
+		set_status("DATA ERROR: %s" % str(report.get("errors", [])), Color(1.0, 0.35, 0.28))

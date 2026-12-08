@@ -64,3 +64,20 @@ func snapshot() -> Dictionary:
 		"bankruptDays": bankrupt_days,
 		"lastTickDay": last_tick_day,
 	}
+
+func restore_snapshot(data: Dictionary) -> void:
+	var restored_resources: Dictionary = data.get("resources", {})
+	if restored_resources is Dictionary:
+		resources.clear()
+		for key in RESOURCE_KEYS:
+			resources[key] = float(restored_resources.get(key, 0.0))
+		for key in restored_resources.keys():
+			if not resources.has(key):
+				resources[key] = float(restored_resources[key])
+	daily_income = float(data.get("dailyIncome", daily_income))
+	daily_expenses = float(data.get("dailyExpenses", daily_expenses))
+	var restored_delta: Variant = data.get("resourceDelta", resource_delta)
+	resource_delta = restored_delta.duplicate(true) if restored_delta is Dictionary else {}
+	stability = clampf(float(data.get("stability", stability)), 0.0, 100.0)
+	bankrupt_days = maxi(0, int(data.get("bankruptDays", bankrupt_days)))
+	last_tick_day = int(data.get("lastTickDay", last_tick_day))

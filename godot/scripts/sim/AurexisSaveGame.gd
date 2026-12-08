@@ -1,0 +1,106 @@
+extends Node
+# Versioned, atomic save/load service for the Godot migration.
+#
+# The service serializes only mutable campaign state. Static catalogues remain in
+# data/*.json and are reloaded through AurexisDataBridge on boot, so future data
+# updates do not duplicate large tables inside save files.
+
+signal saved(path: String, payload: Dictionary)
+signal loaded(path: String, payload: Dictionary)
+signal save_failed(path: String, reason: String)
+signal load_failed(path: String, reason: String)
+
+const SAVE_VERSION := 1
+const DEFAULT_PATH := "user://aurexis_autosave.json"
+
+var clock: Node = null
+var economy: Node = null
+var production: Node = null
+
+func setup(clock_service: Node, economy_service: Node, production_service: Node) -> void:
+	clock = clock_service
+	economy = economy_service
+	production = production_service
+
+func save_game(path: String = DEFAULT_PATH, player_country_id: String = "") -> Dictionary:
+	var payload := snapshot(player_country_id)
+	var result := _write_atomic(path, JSON.stringify(payload, "  "))
+	if not bool(result.get("ok", false)):
+		emit_signal("save_failed", path, String(result.get("reason", "write_failed")))
+		return result
+	emit_signal("saved", path, payload.duplicate(true))
+	return {"ok": true, "path": path, "payload": payload}
+
+func load_game(path: String = DEFAULT_PATH) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		var missing := {"ok": false, "reason": "missing_save"}
+		emit_signal("load_failed", path, "missing_save")
+		return missing
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		var open_reason := "open_failed_%d" % FileAccess.get_open_error()
+		emit_signal("load_failed", path, open_reason)
+		return {"ok": false, "reason": open_reason}
+	var text := file.get_as_text()
+	file.close()
+	var parsed: Variant = JSON.parse_string(text)
+	if not parsed is Dictionary:
+		emit_signal("load_failed", path, "invalid_json")
+		return {"ok": false, "reason": "invalid_json"}
+	var payload := _migrate(parsed)
+	if payload.is_empty():
+		emit_signal("load_failed", path, "unsupported_version")
+		return {"ok": false, "reason": "unsupported_version"}
+	apply_snapshot(payload)
+	emit_signal("loaded", path, payload.duplicate(true))
+	return {"ok": true, "path": path, "payload": payload, "playerCountryId": String(payload.get("playerCountryId", ""))}
+
+func snapshot(player_country_id: String = "") -> Dictionary:
+	return {
+		"version": SAVE_VERSION,
+		"savedAtUnix": Time.get_unix_time_from_system(),
+		"playerCountryId": player_country_id,
+		"clock": clock.snapshot() if clock != null and clock.has_method("snapshot") else {},
+		"economy": economy.snapshot_all() if economy != null and economy.has_method("snapshot_all") else {},
+		"production": production.snapshot() if production != null and production.has_method("snapshot") else {},
+	}
+
+func apply_snapshot(payload: Dictionary) -> void:
+	if clock != null and clock.has_method("restore_snapshot"):
+		var clock_data: Variant = payload.get("clock", {})
+		clock.restore_snapshot(clock_data if clock_data is Dictionary else {})
+	if economy != null and economy.has_method("restore_all"):
+		var economy_data: Variant = payload.get("economy", {})
+		economy.restore_all(economy_data if economy_data is Dictionary else {})
+	if production != null and production.has_method("restore_snapshot"):
+		var production_data: Variant = payload.get("production", {})
+		production.restore_snapshot(production_data if production_data is Dictionary else {})
+
+func _migrate(raw_payload: Dictionary) -> Dictionary:
+	var version := int(raw_payload.get("version", 0))
+	if version == SAVE_VERSION:
+		return raw_payload.duplicate(true)
+	# Pre-release Godot saves had no version but used the same top-level keys.
+	if version == 0 and raw_payload.has("clock") and raw_payload.has("economy") and raw_payload.has("production"):
+		var migrated := raw_payload.duplicate(true)
+		migrated["version"] = SAVE_VERSION
+		return migrated
+	return {}
+
+func _write_atomic(path: String, text: String) -> Dictionary:
+	var temp_path := "%s.tmp" % path
+	var temp := FileAccess.open(temp_path, FileAccess.WRITE)
+	if temp == null:
+		return {"ok": false, "reason": "temp_open_failed_%d" % FileAccess.get_open_error()}
+	temp.store_string(text)
+	temp.close()
+	if FileAccess.file_exists(path):
+		var remove_code := DirAccess.remove_absolute(path)
+		if remove_code != OK:
+			DirAccess.remove_absolute(temp_path)
+			return {"ok": false, "reason": "replace_remove_failed_%d" % remove_code}
+	var rename_code := DirAccess.rename_absolute(temp_path, path)
+	if rename_code != OK:
+		DirAccess.remove_absolute(temp_path)
+		return {"ok": false, "reason": "rename_failed_%d" % rename_code}
+	return {"ok": true}
