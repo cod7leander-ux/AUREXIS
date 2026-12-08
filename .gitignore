@@ -1,6 +1,9 @@
 node_modules/
 dist/
 artifacts/
+godot/.godot/
+godot/data/generated/
+godot/_downloads/
 *.log
 .DS_Store
 .env

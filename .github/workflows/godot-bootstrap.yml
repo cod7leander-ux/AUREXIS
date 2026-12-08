@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'godot/**'
+      - 'data/**'
+      - 'tools/sync-godot-data.mjs'
       - 'tools/fetch-godot-stack.mjs'
       - '.github/workflows/godot-bootstrap.yml'
       - 'docs/GODOT_MIGRATION.md'
@@ -17,6 +19,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate and stage gameplay data
+        run: |
+          node tools/sync-godot-data.mjs --check
+          node tools/sync-godot-data.mjs
+
       - name: Download Godot 4.7.2 Linux editor
         run: |
           curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
@@ -26,6 +33,12 @@ jobs:
 
       - name: Check Godot project imports
         run: godot-bin/godot --headless --path godot --import --quit
+
+      - name: Validate Godot data bridge
+        run: godot-bin/godot --headless --path godot --script res://tests/DataBridgeSmoke.gd
+
+      - name: Boot portrait strategic scene
+        run: godot-bin/godot --headless --path godot --path godot --quit-after 3
 
       - name: Print stack manifest
         run: node tools/fetch-godot-stack.mjs

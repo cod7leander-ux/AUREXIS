@@ -17,7 +17,9 @@
     "validate": "vite-node tools/validate.ts",
     "sample-assets": "vite-node tools/make-sample-assets.ts",
     "worldgen": "vite-node tools/worldgen.ts",
-    "gen:content": "vite-node tools/gen-content.ts"
+    "gen:content": "vite-node tools/gen-content.ts",
+    "godot:sync-data": "node tools/sync-godot-data.mjs",
+    "godot:check-data": "node tools/sync-godot-data.mjs --check"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

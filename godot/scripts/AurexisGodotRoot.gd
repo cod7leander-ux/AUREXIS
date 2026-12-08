@@ -9,26 +9,36 @@ const MeshoptimizerPipelineAdapter = preload("res://scripts/tools/MeshoptimizerP
 const MaterialMakerAdapter = preload("res://scripts/tools/MaterialMakerAdapter.gd")
 const TerraForgeAdapter = preload("res://scripts/tools/TerraForgeAdapter.gd")
 const StrategicMapPrototype = preload("res://scripts/world/StrategicMapPrototype.gd")
+const StrategicCameraController = preload("res://scripts/world/StrategicCameraController.gd")
+const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
 
 func _ready() -> void:
-	_setup_camera()
+	var camera := _setup_camera()
 	_setup_lighting()
 	AurexisToolRegistry.reset()
 	_register_stack()
 	var map := StrategicMapPrototype.new()
 	map.name = "StrategicMapPrototype"
 	add_child(map)
-	map.bootstrap_from_existing_data()
-	print("AUREXIS Godot bootstrap ready: ", AurexisToolRegistry.summary())
+	var report := map.bootstrap_from_existing_data()
+	var hud := PortraitStrategicHud.new()
+	hud.name = "PortraitStrategicHud"
+	add_child(hud)
+	hud.apply_world_report(report)
+	var config: Dictionary = AurexisDataBridge.get_table("config")
+	var default_country := String(config.get("playerCountryDefault", "country.usa"))
+	var country: Dictionary = AurexisDataBridge.get_by_id("countries", default_country)
+	var capital: Dictionary = AurexisDataBridge.get_by_id("cities", String(country.get("capitalCityId", "")))
+	if not capital.is_empty():
+		camera.focus_lat_lon(float(capital.get("lat", 0.0)), float(capital.get("lon", 0.0)), 760.0)
+	print("AUREXIS Godot strategic world ready: ", report)
+	print("AUREXIS tool stack: ", AurexisToolRegistry.summary())
 
-func _setup_camera() -> void:
-	var camera := Camera3D.new()
+func _setup_camera() -> Camera3D:
+	var camera := StrategicCameraController.new()
 	camera.name = "StrategicCamera"
-	camera.current = true
-	camera.position = Vector3(0, 1250, 880)
-	camera.rotation_degrees = Vector3(-58, 0, 0)
-	camera.fov = 42
 	add_child(camera)
+	return camera
 
 func _setup_lighting() -> void:
 	var sun := DirectionalLight3D.new()
@@ -37,16 +47,18 @@ func _setup_lighting() -> void:
 	sun.light_energy = 2.2
 	sun.shadow_enabled = true
 	add_child(sun)
-	var env := WorldEnvironment.new()
-	env.name = "WorldEnvironment"
+	var environment_node := WorldEnvironment.new()
+	environment_node.name = "WorldEnvironment"
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.015, 0.027, 0.045)
+	environment.background_color = Color(0.008, 0.018, 0.032)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.18, 0.23, 0.28)
-	environment.ambient_light_energy = 0.75
-	env.environment = environment
-	add_child(env)
+	environment.ambient_light_color = Color(0.20, 0.27, 0.31)
+	environment.ambient_light_energy = 0.82
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_enabled = true
+	environment_node.environment = environment
+	add_child(environment_node)
 
 func _register_stack() -> void:
 	AurexisToolRegistry.register_adapter(JoltPhysicsAdapter.new())
