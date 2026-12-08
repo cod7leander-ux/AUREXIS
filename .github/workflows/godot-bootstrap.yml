@@ -38,7 +38,7 @@ jobs:
         run: |
           set -o pipefail
           {
-            curl --fail --location --retry 3 --connect-timeout 20 --max-time 150 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+            curl --fail --silent --show-error --location --retry 3 --connect-timeout 20 --max-time 150 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
             unzip -q godot.zip -d godot-bin
             mv godot-bin/Godot_v4.7.2-stable_linux.x86_64 godot-bin/godot
             chmod +x godot-bin/godot
@@ -49,6 +49,18 @@ jobs:
         run: |
           set -o pipefail
           bash tools/install-godot-runtime-addons.sh 2>&1 | tee godot-02-addons-install.log
+      - name: Inspect addon native libraries
+        run: |
+          {
+            echo "--- terrain_3d gdextension"
+            find godot/addons/terrain_3d -name '*.gdextension' -exec cat {} \;
+            echo "--- terrain_3d native libs"
+            find godot/addons/terrain_3d -type f \( -name '*.so' -o -name '*.dll' -o -name '*.dylib' \) | sort
+            echo "--- effekseer gdextension"
+            find godot/addons/effekseer -name '*.gdextension' -exec cat {} \;
+            echo "--- effekseer native libs"
+            find godot/addons/effekseer -type f \( -name '*.so' -o -name '*.dll' -o -name '*.dylib' \) | sort
+          } 2>&1 | tee godot-02b-addon-libs.log
       - name: Check Godot project imports
         timeout-minutes: 4
         run: |
@@ -109,7 +121,7 @@ jobs:
           path: godot-*.log
           if-no-files-found: ignore
           retention-days: 7
-      - name: Publish failing log tails as an issue
+      - name: Publish failing log report as an issue
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,13 +129,18 @@ jobs:
           {
             echo "Godot Bootstrap failed on commit ${GITHUB_SHA}."
             echo
-            echo "Last log written is the step that failed."
-            for f in $(ls -1 godot-*.log 2>/dev/null | sort); do
-              echo
-              echo "### $f"
-              echo '```'
-              tail -n 40 "$f"
-              echo '```'
+            echo "### GDExtension related lines (import log)"
+            echo '```'
+            grep -n -i -E "gdextension|extension|libterrain|libeffekseer|cannot open|undefined symbol|not found|version|compat|load" godot-03-import.log 2>/dev/null | grep -v "unregister" | head -n 40
+            echo '```'
+            for f in godot-02b-addon-libs.log godot-03-import.log; do
+              if [ -f "$f" ]; then
+                echo
+                echo "### $f (first 40 lines)"
+                echo '```'
+                head -n 40 "$f"
+                echo '```'
+              fi
             done
           } > ci-failure-body.md
           head -c 60000 ci-failure-body.md > ci-failure-body-trimmed.md
