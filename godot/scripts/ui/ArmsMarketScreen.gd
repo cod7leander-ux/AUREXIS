@@ -39,6 +39,8 @@ func open_for(country_id: String) -> bool:
 	if market == null or economy == null or data_bridge == null or country_id.is_empty() or economy.get_state(country_id) == null:
 		return false
 	buyer_id = country_id
+	if _root == null:
+		_build_ui()
 	_root.visible = true
 	_refresh()
 	return true
@@ -54,27 +56,27 @@ func offer_entries() -> Array[Dictionary]:
 		return entries
 	var definitions: Array = _as_array(data_bridge.get_table("units"))
 	for definition_value in definitions:
-		if not definition_value is Dictionary:
+		if not (definition_value is Dictionary):
 			continue
 		var definition: Dictionary = definition_value
-		var unit_id: String = String(definition.get("id", ""))
+		var unit_id: String = str(definition.get("id", ""))
 		if not unit_id.begins_with("unit.fighter."):
 			continue
-		var origin: String = String(definition.get("originCountryId", ""))
+		var origin: String = str(definition.get("originCountryId", ""))
 		if origin.is_empty() or origin == buyer_id:
 			continue
 		var check: Dictionary = market.can_buy(buyer_id, unit_id)
 		var entry: Dictionary = {
 			"id": unit_id,
-			"label": String(definition.get("displayName", _humanise(definition))),
+			"label": str(definition.get("displayName", _humanise(definition))),
 			"origin": origin,
 			"originLabel": _country_label(origin),
-			"role": String(definition.get("role", definition.get("category", "fighter"))).replace("_", " ").capitalize(),
-			"generation": String(definition.get("generation", "")),
+			"role": str(definition.get("role", definition.get("category", "fighter"))).replace("_", " ").capitalize(),
+			"generation": str(definition.get("generation", "")),
 			"price": float(check.get("price", 0.0)),
 			"hours": float(check.get("deliveryHours", 0.0)),
 			"available": bool(check.get("ok", false)),
-			"reason": String(check.get("reason", "")),
+			"reason": str(check.get("reason", "")),
 		}
 		entries.append(entry)
 	entries.sort_custom(Callable(self, "_offer_before"))
@@ -85,11 +87,11 @@ func _offer_before(a: Dictionary, b: Dictionary) -> bool:
 	var b_available: bool = bool(b.get("available", false))
 	if a_available != b_available:
 		return a_available
-	var a_origin: String = String(a.get("originLabel", ""))
-	var b_origin: String = String(b.get("originLabel", ""))
+	var a_origin: String = str(a.get("originLabel", ""))
+	var b_origin: String = str(b.get("originLabel", ""))
 	if a_origin != b_origin:
 		return a_origin < b_origin
-	return String(a.get("label", "")) < String(b.get("label", ""))
+	return str(a.get("label", "")) < str(b.get("label", ""))
 
 func purchase(unit_id: String) -> Dictionary:
 	if market == null or buyer_id.is_empty():
@@ -100,7 +102,7 @@ func purchase(unit_id: String) -> Dictionary:
 		_status.text = "EXPORT CONTRACT SIGNED"
 		_status.add_theme_color_override("font_color", Color(0.35, 0.87, 0.59))
 	else:
-		_status.text = "PURCHASE REFUSED: %s" % String(result.get("reason", "unknown")).replace("_", " ").to_upper()
+		_status.text = "PURCHASE REFUSED: %s" % str(result.get("reason", "unknown")).replace("_", " ").to_upper()
 		_status.add_theme_color_override("font_color", Color(1.0, 0.35, 0.28))
 	_refresh()
 	return result
@@ -118,6 +120,8 @@ func contract_entries() -> Array[Dictionary]:
 	return result
 
 func _build_ui() -> void:
+	if _root != null:
+		return
 	_root = Control.new()
 	_root.name = "ArmsMarketRoot"
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -218,16 +222,16 @@ func _buyer_missing() -> bool:
 func _offer_row(entry: Dictionary) -> Control:
 	var button: Button = Button.new()
 	var generation: String = ""
-	if not String(entry.get("generation", "")).is_empty():
-		generation = "  GEN %s" % String(entry.get("generation", ""))
-	button.text = "%s%s\n%s  /  %s\nPRICE %.0f   DELIVERY %.0fH" % [String(entry.get("label", "")), generation, String(entry.get("originLabel", "")), String(entry.get("role", "")), float(entry.get("price", 0.0)), float(entry.get("hours", 0.0))]
+	if not str(entry.get("generation", "")).is_empty():
+		generation = "  GEN %s" % str(entry.get("generation", ""))
+	button.text = "%s%s\n%s  /  %s\nPRICE %.0f   DELIVERY %.0fH" % [str(entry.get("label", "")), generation, str(entry.get("originLabel", "")), str(entry.get("role", "")), float(entry.get("price", 0.0)), float(entry.get("hours", 0.0))]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size = Vector2(0, 108)
 	button.add_theme_font_size_override("font_size", 17)
 	button.disabled = not bool(entry.get("available", false))
 	if button.disabled:
-		button.tooltip_text = String(entry.get("reason", "unavailable")).replace("_", " ").capitalize()
-	button.pressed.connect(purchase.bind(String(entry.get("id", ""))))
+		button.tooltip_text = str(entry.get("reason", "unavailable")).replace("_", " ").capitalize()
+	button.pressed.connect(purchase.bind(str(entry.get("id", ""))))
 	return button
 
 func _contract_row(contract: Dictionary) -> Control:
@@ -235,7 +239,7 @@ func _contract_row(contract: Dictionary) -> Control:
 	var box: VBoxContainer = VBoxContainer.new()
 	panel.add_child(box)
 	var title: Label = Label.new()
-	title.text = "%s  /  %s" % [String(contract.get("unitId", "")).trim_prefix("unit.fighter.").to_upper(), String(contract.get("status", "")).to_upper()]
+	title.text = "%s  /  %s" % [str(contract.get("unitId", "")).trim_prefix("unit.fighter.").to_upper(), str(contract.get("status", "")).to_upper()]
 	box.add_child(title)
 	var progress: ProgressBar = ProgressBar.new()
 	var total: float = maxf(1.0, float(contract.get("totalHours", 1.0)))
@@ -243,7 +247,7 @@ func _contract_row(contract: Dictionary) -> Control:
 	progress.show_percentage = true
 	box.add_child(progress)
 	var route: Label = Label.new()
-	route.text = "%s  >  %s   /   %.0f" % [_country_label(String(contract.get("sellerId", ""))), _country_label(String(contract.get("buyerId", ""))), float(contract.get("price", 0.0))]
+	route.text = "%s  >  %s   /   %.0f" % [_country_label(str(contract.get("sellerId", ""))), _country_label(str(contract.get("buyerId", ""))), float(contract.get("price", 0.0))]
 	route.add_theme_color_override("font_color", Color(0.55, 0.78, 0.84))
 	box.add_child(route)
 	return panel
@@ -263,7 +267,7 @@ func _country_label(country_id: String) -> String:
 	return _humanise(country) if not country.is_empty() else country_id.trim_prefix("country.").replace("_", " ").capitalize()
 
 func _humanise(definition: Dictionary) -> String:
-	var key: String = String(definition.get("nameKey", definition.get("id", "unknown")))
+	var key: String = str(definition.get("nameKey", definition.get("id", "unknown")))
 	var tail: String = key.get_slice(".", key.get_slice_count(".") - 1)
 	return tail.replace("_", " ").capitalize()
 
