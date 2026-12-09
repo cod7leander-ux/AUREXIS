@@ -13,6 +13,7 @@ const StrategicMapPrototype = preload("res://scripts/world/StrategicMapPrototype
 const StrategicCameraController = preload("res://scripts/world/StrategicCameraController.gd")
 const StrategicImpactVfx = preload("res://scripts/world/StrategicImpactVfx.gd")
 const StrategicAtmosphere = preload("res://scripts/world/StrategicAtmosphere.gd")
+const StrategicUnitLayer = preload("res://scripts/world/StrategicUnitLayer.gd")
 const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
 const CountrySelectScreen = preload("res://scripts/ui/CountrySelectScreen.gd")
 const CityProductionScreen = preload("res://scripts/ui/CityProductionScreen.gd")
@@ -38,6 +39,7 @@ var combat: Node = null
 var diplomacy: Node = null
 var arms_market: Node = null
 var impact_vfx: Node3D = null
+var unit_layer: Node3D = null
 var save_game: Node = null
 var hud: CanvasLayer = null
 var production_screen: CanvasLayer = null
@@ -68,6 +70,7 @@ func _ready() -> void:
 	print("AUREXIS Godot strategic world ready: ", report)
 	print("AUREXIS atmosphere: ", atmosphere.describe())
 	print("AUREXIS vfx: ", impact_vfx.describe())
+	print("AUREXIS units: ", unit_layer.last_report)
 	print("AUREXIS tool stack: ", AurexisToolRegistry.summary())
 
 func _setup_simulation() -> void:
@@ -93,7 +96,7 @@ func _setup_simulation() -> void:
 	movement = Movement.new()
 	movement.name = "Movement"
 	add_child(movement)
-	movement.bootstrap(production)
+	movement.bootstrap(production, _navigation_map())
 	combat = Combat.new()
 	combat.name = "Combat"
 	add_child(combat)
@@ -103,6 +106,10 @@ func _setup_simulation() -> void:
 	add_child(impact_vfx)
 	impact_vfx.apply_quality(graphics_quality())
 	impact_vfx.attach(combat, production)
+	unit_layer = StrategicUnitLayer.new()
+	unit_layer.name = "StrategicUnitLayer"
+	add_child(unit_layer)
+	unit_layer.setup(production, graphics_quality())
 	save_game = SaveGame.new()
 	save_game.name = "SaveGame"
 	add_child(save_game)
@@ -110,12 +117,19 @@ func _setup_simulation() -> void:
 	clock.hour_elapsed.connect(production.process_hour)
 	clock.hour_elapsed.connect(arms_market.process_hour)
 	clock.hour_elapsed.connect(movement.process_hour)
+	clock.hour_elapsed.connect(unit_layer.sync_positions)
 	clock.hour_elapsed.connect(combat.resolve_hour)
 	clock.hour_elapsed.connect(atmosphere.sync_with_clock_hour)
 	clock.day_elapsed.connect(economy.process_day)
 	clock.day_elapsed.connect(diplomacy.process_day)
 	clock.set_paused(true)
 	_sync_atmosphere_to_clock()
+
+func _navigation_map() -> RID:
+	var region := get_node_or_null("StrategicRecastNavigationRegion") as NavigationRegion3D
+	if region == null:
+		return RID()
+	return region.get_navigation_map()
 
 func _setup_production_screen() -> void:
 	production_screen = CityProductionScreen.new()
@@ -146,6 +160,8 @@ func _default_country_id() -> String:
 func _on_country_chosen(country_id: String) -> void:
 	player_country_id = country_id
 	var forces: Dictionary = production.bootstrap_starting_forces()
+	if unit_layer != null:
+		unit_layer.refresh()
 	_focus_country(country_id)
 	if clock != null:
 		clock.set_paused(false)
@@ -207,6 +223,8 @@ func _manual_load() -> void:
 	player_country_id = String(result.get("playerCountryId", ""))
 	if player_country_id.is_empty():
 		player_country_id = _default_country_id()
+	if unit_layer != null:
+		unit_layer.refresh()
 	_focus_country(player_country_id)
 	_sync_atmosphere_to_clock()
 	if clock != null:
@@ -224,6 +242,8 @@ func set_graphics_quality(tier: String) -> void:
 		atmosphere.apply_quality(tier)
 	if impact_vfx != null:
 		impact_vfx.apply_quality(tier)
+	if unit_layer != null:
+		unit_layer.apply_quality(tier)
 
 func graphics_quality() -> String:
 	return atmosphere.quality if atmosphere != null else DEFAULT_GRAPHICS_QUALITY
