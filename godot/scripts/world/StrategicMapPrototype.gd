@@ -1,6 +1,7 @@
 extends Node3D
 
 const BiomeDetailLayer = preload("res://scripts/world/BiomeDetailLayer.gd")
+const StrategicFacilityLayer = preload("res://scripts/world/StrategicFacilityLayer.gd")
 const MAP_WIDTH := 2160.0
 const MAP_HEIGHT := 1080.0
 const TERRAIN_COLORS := {
@@ -29,6 +30,11 @@ func bootstrap_from_existing_data() -> Dictionary:
 	validation["biome_detail"] = biome_details.build(world, "high")
 	var cities := _as_array(data.get("cities", []))
 	var countries := _as_array(data.get("countries", []))
+	var buildings := _as_array(data.get("buildings", []))
+	var facility_details := StrategicFacilityLayer.new()
+	facility_details.name = "StrategicFacilityLayer"
+	add_child(facility_details)
+	validation["facility_detail"] = facility_details.build(cities, buildings, "high")
 	_build_city_lights(cities)
 	_build_country_anchors(countries, cities)
 	validation["rendered_countries"] = countries.size()
