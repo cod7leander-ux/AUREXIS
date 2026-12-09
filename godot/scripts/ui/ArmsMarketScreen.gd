@@ -48,9 +48,11 @@ func offer_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	if market == null or buyer_id.is_empty():
 		return entries
-	for definition in _as_array(AurexisDataBridge.get_table("units")):
-		if not definition is Dictionary:
+	var definitions: Array = _as_array(AurexisDataBridge.get_table("units"))
+	for definition_value: Variant in definitions:
+		if not definition_value is Dictionary:
 			continue
+		var definition: Dictionary = definition_value
 		var unit_id: String = String(definition.get("id", ""))
 		if not unit_id.begins_with("unit.fighter."):
 			continue
@@ -58,7 +60,7 @@ func offer_entries() -> Array[Dictionary]:
 		if origin.is_empty() or origin == buyer_id:
 			continue
 		var check: Dictionary = market.can_buy(buyer_id, unit_id)
-		entries.append({
+		var entry: Dictionary = {
 			"id": unit_id,
 			"label": String(definition.get("displayName", _humanise(definition))),
 			"origin": origin,
@@ -69,15 +71,21 @@ func offer_entries() -> Array[Dictionary]:
 			"hours": float(check.get("deliveryHours", 0.0)),
 			"available": bool(check.get("ok", false)),
 			"reason": String(check.get("reason", "")),
-		})
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if bool(a["available"]) != bool(b["available"]):
-			return bool(a["available"])
-		if String(a["originLabel"]) != String(b["originLabel"]):
-			return String(a["originLabel"]) < String(b["originLabel"])
-		return String(a["label"]) < String(b["label"])
-	)
+		}
+		entries.append(entry)
+	entries.sort_custom(_offer_before)
 	return entries
+
+func _offer_before(a: Dictionary, b: Dictionary) -> bool:
+	var a_available: bool = bool(a.get("available", false))
+	var b_available: bool = bool(b.get("available", false))
+	if a_available != b_available:
+		return a_available
+	var a_origin: String = String(a.get("originLabel", ""))
+	var b_origin: String = String(b.get("originLabel", ""))
+	if a_origin != b_origin:
+		return a_origin < b_origin
+	return String(a.get("label", "")) < String(b.get("label", ""))
 
 func purchase(unit_id: String) -> Dictionary:
 	if market == null or buyer_id.is_empty():
@@ -99,8 +107,9 @@ func contract_entries() -> Array[Dictionary]:
 		return result
 	var raw: Variant = market.active_contracts_for(buyer_id)
 	if raw is Array:
-		for contract in raw:
-			if contract is Dictionary:
+		for contract_value: Variant in raw:
+			if contract_value is Dictionary:
+				var contract: Dictionary = contract_value
 				result.append(contract.duplicate(true))
 	return result
 
@@ -110,17 +119,17 @@ func _build_ui() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
-	var shade := ColorRect.new()
+	var shade: ColorRect = ColorRect.new()
 	shade.color = Color(0.004, 0.012, 0.025, 0.985)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(shade)
-	var frame := PanelContainer.new()
+	var frame: PanelContainer = PanelContainer.new()
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.offset_left = 18.0
 	frame.offset_right = -18.0
 	frame.offset_top = 32.0
 	frame.offset_bottom = -22.0
-	var style := StyleBoxFlat.new()
+	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = Color(0.018, 0.045, 0.075, 0.97)
 	style.border_color = Color(0.76, 0.56, 0.22, 0.9)
 	style.set_border_width_all(2)
@@ -130,16 +139,16 @@ func _build_ui() -> void:
 	style.corner_radius_bottom_right = 20
 	frame.add_theme_stylebox_override("panel", style)
 	_root.add_child(frame)
-	var margin := MarginContainer.new()
+	var margin: MarginContainer = MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 20)
 	margin.add_theme_constant_override("margin_right", 20)
 	margin.add_theme_constant_override("margin_top", 18)
 	margin.add_theme_constant_override("margin_bottom", 18)
 	frame.add_child(margin)
-	var column := VBoxContainer.new()
+	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
-	var header := HBoxContainer.new()
+	var header: HBoxContainer = HBoxContainer.new()
 	column.add_child(header)
 	_title = Label.new()
 	_title.text = "GLOBAL FIGHTER MARKET"
@@ -147,7 +156,7 @@ func _build_ui() -> void:
 	_title.add_theme_font_size_override("font_size", 28)
 	_title.add_theme_color_override("font_color", Color(0.98, 0.78, 0.34))
 	header.add_child(_title)
-	var close := Button.new()
+	var close: Button = Button.new()
 	close.text = "CLOSE"
 	close.custom_minimum_size = Vector2(120, 54)
 	close.pressed.connect(hide_screen)
@@ -160,17 +169,17 @@ func _build_ui() -> void:
 	_status.text = "BUY ORIGIN-LOCKED AIRCRAFT FROM THEIR MANUFACTURER"
 	_status.add_theme_color_override("font_color", Color(0.64, 0.73, 0.78))
 	column.add_child(_status)
-	var tabs := TabContainer.new()
+	var tabs: TabContainer = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(tabs)
-	var offers_scroll := ScrollContainer.new()
+	var offers_scroll: ScrollContainer = ScrollContainer.new()
 	offers_scroll.name = "OFFERS"
 	tabs.add_child(offers_scroll)
 	_offers = VBoxContainer.new()
 	_offers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_offers.add_theme_constant_override("separation", 9)
 	offers_scroll.add_child(_offers)
-	var contracts_scroll := ScrollContainer.new()
+	var contracts_scroll: ScrollContainer = ScrollContainer.new()
 	contracts_scroll.name = "CONTRACTS"
 	tabs.add_child(contracts_scroll)
 	_contracts = VBoxContainer.new()
@@ -184,22 +193,23 @@ func _refresh() -> void:
 	var state: Variant = economy.get_state(buyer_id) if economy != null else null
 	_balance.text = "AVAILABLE FUNDS   %.0f" % (state.amount("money") if state != null else 0.0)
 	_clear(_offers)
-	for entry in offer_entries():
+	var offers: Array[Dictionary] = offer_entries()
+	for entry: Dictionary in offers:
 		_offers.add_child(_offer_row(entry))
 	_clear(_contracts)
 	var active: Array[Dictionary] = contract_entries()
 	if active.is_empty():
-		var empty := Label.new()
+		var empty: Label = Label.new()
 		empty.text = "NO ACTIVE EXPORT CONTRACTS"
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.add_theme_color_override("font_color", Color(0.46, 0.58, 0.63))
 		_contracts.add_child(empty)
 	else:
-		for contract in active:
+		for contract: Dictionary in active:
 			_contracts.add_child(_contract_row(contract))
 
 func _offer_row(entry: Dictionary) -> Control:
-	var button := Button.new()
+	var button: Button = Button.new()
 	var generation: String = ""
 	if not String(entry.get("generation", "")).is_empty():
 		generation = "  GEN %s" % String(entry.get("generation", ""))
@@ -214,18 +224,18 @@ func _offer_row(entry: Dictionary) -> Control:
 	return button
 
 func _contract_row(contract: Dictionary) -> Control:
-	var panel := PanelContainer.new()
-	var box := VBoxContainer.new()
+	var panel: PanelContainer = PanelContainer.new()
+	var box: VBoxContainer = VBoxContainer.new()
 	panel.add_child(box)
-	var title := Label.new()
+	var title: Label = Label.new()
 	title.text = "%s  /  %s" % [String(contract.get("unitId", "")).trim_prefix("unit.fighter.").to_upper(), String(contract.get("status", "")).to_upper()]
 	box.add_child(title)
-	var progress := ProgressBar.new()
+	var progress: ProgressBar = ProgressBar.new()
 	var total: float = maxf(1.0, float(contract.get("totalHours", 1.0)))
 	progress.value = (1.0 - float(contract.get("remainingHours", 0.0)) / total) * 100.0
 	progress.show_percentage = true
 	box.add_child(progress)
-	var route := Label.new()
+	var route: Label = Label.new()
 	route.text = "%s  >  %s   /   %.0f" % [_country_label(String(contract.get("sellerId", ""))), _country_label(String(contract.get("buyerId", ""))), float(contract.get("price", 0.0))]
 	route.add_theme_color_override("font_color", Color(0.55, 0.78, 0.84))
 	box.add_child(route)
@@ -244,8 +254,8 @@ func _country_label(country_id: String) -> String:
 	return _humanise(country) if not country.is_empty() else country_id.trim_prefix("country.").replace("_", " ").capitalize()
 
 func _humanise(definition: Dictionary) -> String:
-	var key := String(definition.get("nameKey", definition.get("id", "unknown")))
-	var tail := key.get_slice(".", key.get_slice_count(".") - 1)
+	var key: String = String(definition.get("nameKey", definition.get("id", "unknown")))
+	var tail: String = key.get_slice(".", key.get_slice_count(".") - 1)
 	return tail.replace("_", " ").capitalize()
 
 func _as_array(value: Variant) -> Array:
@@ -258,5 +268,5 @@ func _as_array(value: Variant) -> Array:
 func _clear(container: Node) -> void:
 	if container == null:
 		return
-	for child in container.get_children():
+	for child: Node in container.get_children():
 		child.queue_free()
