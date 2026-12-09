@@ -20,6 +20,9 @@ func _initialize() -> void:
 	market.setup(economy, production, diplomacy)
 	_prepare_export_capacity(bridge, economy, production, "country.russia")
 	var buyer: Variant = economy.get_state("country.usa")
+	if buyer == null:
+		_fail("Missing USA economy state")
+		return
 	buyer.resources["money"] = 10000000.0
 	var screen: CanvasLayer = load("res://scripts/ui/ArmsMarketScreen.gd").new()
 	root.add_child(screen)
@@ -27,12 +30,15 @@ func _initialize() -> void:
 	if not screen.open_for("country.usa"):
 		_fail("Arms market screen could not open for the player country")
 		return
-	var entries: Array[Dictionary] = screen.offer_entries()
+	var entries: Array = screen.offer_entries()
 	if entries.size() < 20:
 		_fail("Portrait market did not expose the international fighter catalogue: %d" % entries.size())
 		return
 	var su57_found: bool = false
-	for entry: Dictionary in entries:
+	for entry_value in entries:
+		if not entry_value is Dictionary:
+			continue
+		var entry: Dictionary = entry_value
 		if String(entry.get("id", "")) == "unit.fighter.su57":
 			su57_found = true
 			if not bool(entry.get("available", false)):
@@ -64,13 +70,17 @@ func _prepare_export_capacity(bridge: Node, economy: Node, production: Node, sel
 	var city_id: String = String(country.get("capitalCityId", ""))
 	var city: Dictionary = production.city_states.get(city_id, {})
 	var buildings: Array = city.get("buildings", [])
-	for building_id: String in ["building.aircraft_factory", "building.airbase"]:
+	for building_id_value in ["building.aircraft_factory", "building.airbase"]:
+		var building_id: String = String(building_id_value)
 		if not buildings.has(building_id):
 			buildings.append(building_id)
 	city["buildings"] = buildings
 	production.city_states[city_id] = city
 	var seller: Variant = economy.get_state(seller_id)
-	for key: String in ["money", "materials", "rareEarth", "fuel", "ammunition", "industry", "manpower"]:
+	if seller == null:
+		return
+	for key_value in ["money", "materials", "rareEarth", "fuel", "ammunition", "industry", "manpower"]:
+		var key: String = String(key_value)
 		seller.resources[key] = 1000000.0
 
 func _fail(message: String) -> void:
