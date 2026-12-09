@@ -26,6 +26,7 @@ func _initialize() -> void:
 	buyer.resources["money"] = 10000000.0
 	var screen: CanvasLayer = load("res://scripts/ui/ArmsMarketScreen.gd").new()
 	root.add_child(screen)
+	await process_frame
 	screen.setup(market, economy, bridge)
 	if not screen.open_for("country.usa"):
 		_fail("Arms market screen could not open for the player country")
