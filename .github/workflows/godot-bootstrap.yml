@@ -63,5 +63,27 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with: {name: godot-bootstrap-logs, path: 'godot-*.log', if-no-files-found: ignore, retention-days: 7}
+      - name: Publish failure diagnostics
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Godot Bootstrap failed on commit $GITHUB_SHA."
+            echo
+            echo "### Error lines"
+            echo '```'
+            grep -HnE 'SCRIPT ERROR|Parse Error|ERROR:|FAILED|Unknown|Invalid call|not found' godot-*.log 2>/dev/null | tail -n 120 || true
+            echo '```'
+            for log in godot-*.log; do
+              [ -f "$log" ] || continue
+              echo
+              echo "### $log (last 35 lines)"
+              echo '```'
+              tail -n 35 "$log"
+              echo '```'
+            done
+          } > godot-ci-failure.md
+          gh issue create --title "CI log: Godot Bootstrap ${GITHUB_SHA:0:7}" --body-file godot-ci-failure.md || true
       - name: Print stack manifest
         run: node tools/fetch-godot-stack.mjs
