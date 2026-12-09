@@ -1,0 +1,228 @@
+extends Node3D
+# Data-driven 3D presentation for live strategic units.
+#
+# Units remain deterministic dictionaries owned by AurexisProduction. This layer
+# groups them into five MultiMesh LOD batches and maintains a bounded set of
+# AnimatableBody3D collision proxies. The project-wide Jolt backend therefore
+# handles map picking/collision without turning thousands of strategic units into
+# expensive rigid bodies.
+
+const MAP_SCALE := 6.0
+const QUALITY_LIMITS := {"low": 280, "medium": 700, "high": 1500, "ultra": 3000}
+const COLLISION_LIMITS := {"low": 32, "medium": 64, "high": 96, "ultra": 144}
+const ARCHETYPES := ["infantry", "armor", "air", "naval", "support"]
+
+var production: Node = null
+var quality: String = "high"
+var batches: Dictionary = {}
+var collision_root: Node3D = null
+var visual_count: int = 0
+var collision_count: int = 0
+var last_report: Dictionary = {}
+
+func setup(production_service: Node, tier: String = "high") -> void:
+	production = production_service
+	quality = _normalise_quality(tier)
+	if collision_root == null:
+		collision_root = Node3D.new()
+		collision_root.name = "JoltUnitCollisionProxies"
+		add_child(collision_root)
+	if production != null and production.has_signal("unit_spawned"):
+		if not production.unit_spawned.is_connected(_on_unit_spawned):
+			production.unit_spawned.connect(_on_unit_spawned)
+	refresh()
+
+func apply_quality(tier: String) -> void:
+	var next_quality := _normalise_quality(tier)
+	if next_quality == quality:
+		return
+	quality = next_quality
+	refresh()
+
+func refresh() -> Dictionary:
+	_clear_batches()
+	_clear_collisions()
+	visual_count = 0
+	collision_count = 0
+	if production == null:
+		last_report = _report()
+		return last_report
+	var grouped: Dictionary = {}
+	for archetype in ARCHETYPES:
+		grouped[archetype] = []
+	var visual_limit := int(QUALITY_LIMITS.get(quality, QUALITY_LIMITS["high"]))
+	for unit_value in production.spawned_units:
+		if not (unit_value is Dictionary):
+			continue
+		var unit: Dictionary = unit_value
+		if float(unit.get("hp", 0.0)) <= 0.0 or visual_count >= visual_limit:
+			continue
+		var definition: Dictionary = AurexisDataBridge.get_by_id("units", str(unit.get("defId", "")))
+		var archetype := _archetype(definition)
+		grouped[archetype].append(unit)
+		visual_count += 1
+	for archetype in ARCHETYPES:
+		_build_batch(archetype, grouped[archetype])
+	_build_collision_proxies()
+	last_report = _report()
+	return last_report
+
+func sync_positions() -> void:
+	# Rebuilding transforms is bounded by the selected quality tier and preserves
+	# deterministic ordering. Mesh resources remain tiny and are reused per batch.
+	refresh()
+
+func world_position(unit: Dictionary, definition: Dictionary = {}) -> Vector3:
+	var domain := str(definition.get("domain", "land"))
+	var height := 5.5
+	if domain == "air":
+		height = 30.0
+	elif domain == "sea":
+		height = 1.8
+	return Vector3(float(unit.get("lon", 0.0)) * MAP_SCALE, height, -float(unit.get("lat", 0.0)) * MAP_SCALE)
+
+func _build_batch(archetype: String, units: Array) -> void:
+	if units.is_empty():
+		return
+	var mesh := _mesh_for(archetype)
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = units.size()
+	for index in range(units.size()):
+		var unit: Dictionary = units[index]
+		var definition: Dictionary = AurexisDataBridge.get_by_id("units", str(unit.get("defId", "")))
+		var scale := _scale_for(archetype, definition)
+		var transform := Transform3D(Basis().scaled(scale), world_position(unit, definition))
+		multimesh.set_instance_transform(index, transform)
+		multimesh.set_instance_color(index, _owner_color(str(unit.get("ownerId", ""))))
+	var instance := MultiMeshInstance3D.new()
+	instance.name = "%sUnits" % archetype.capitalize()
+	instance.multimesh = multimesh
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality in ["high", "ultra"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+	batches[archetype] = instance
+
+func _build_collision_proxies() -> void:
+	if collision_root == null or production == null:
+		return
+	var limit := int(COLLISION_LIMITS.get(quality, COLLISION_LIMITS["high"]))
+	for unit_value in production.spawned_units:
+		if collision_count >= limit:
+			break
+		if not (unit_value is Dictionary):
+			continue
+		var unit: Dictionary = unit_value
+		if float(unit.get("hp", 0.0)) <= 0.0:
+			continue
+		var definition: Dictionary = AurexisDataBridge.get_by_id("units", str(unit.get("defId", "")))
+		var body := AnimatableBody3D.new()
+		body.name = "UnitCollision_%d" % int(unit.get("id", 0))
+		body.set_meta("unit_id", int(unit.get("id", 0)))
+		body.set_meta("owner_id", str(unit.get("ownerId", "")))
+		body.position = world_position(unit, definition)
+		body.collision_layer = 2
+		body.collision_mask = 0
+		var collision := CollisionShape3D.new()
+		var shape := CapsuleShape3D.new()
+		shape.radius = 2.0 if str(definition.get("domain", "land")) == "land" else 2.8
+		shape.height = 5.0
+		collision.shape = shape
+		body.add_child(collision)
+		collision_root.add_child(body)
+		collision_count += 1
+
+func _mesh_for(archetype: String) -> PrimitiveMesh:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.WHITE
+	material.metallic = 0.28
+	material.roughness = 0.48
+	material.vertex_color_use_as_albedo = true
+	if archetype == "air":
+		var mesh := PrismMesh.new()
+		mesh.size = Vector3(7.2, 1.1, 6.0)
+		mesh.material = material
+		return mesh
+	if archetype == "naval":
+		var mesh := PrismMesh.new()
+		mesh.size = Vector3(4.0, 2.1, 10.0)
+		mesh.material = material
+		return mesh
+	if archetype == "armor":
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(5.8, 2.2, 8.0)
+		mesh.material = material
+		return mesh
+	if archetype == "support":
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 2.0
+		mesh.bottom_radius = 2.4
+		mesh.height = 4.0
+		mesh.radial_segments = 8
+		mesh.material = material
+		return mesh
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 1.25
+	mesh.height = 4.5
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	mesh.material = material
+	return mesh
+
+func _archetype(definition: Dictionary) -> String:
+	var domain := str(definition.get("domain", "land"))
+	if domain == "air":
+		return "air"
+	if domain == "sea":
+		return "naval"
+	var category := str(definition.get("category", ""))
+	var id := str(definition.get("id", ""))
+	if category in ["armored", "armor"] or "mbt" in id or "tank" in id or "ifv" in id:
+		return "armor"
+	if category in ["support", "artillery", "airDefense"] or "artillery" in id or "sam" in id:
+		return "support"
+	return "infantry"
+
+func _scale_for(archetype: String, definition: Dictionary) -> Vector3:
+	var base := 1.0
+	var mass := float(definition.get("massTons", 0.0))
+	if mass > 0.0:
+		base = clampf(0.75 + log(1.0 + mass) * 0.12, 0.8, 2.2)
+	if archetype == "air":
+		return Vector3(base * 1.15, base, base * 1.15)
+	if archetype == "naval":
+		return Vector3(base, base, base * 1.25)
+	return Vector3.ONE * base
+
+func _owner_color(owner_id: String) -> Color:
+	var country: Dictionary = AurexisDataBridge.get_by_id("countries", owner_id)
+	return Color.from_string(str(country.get("color", "#b9c6d8")), Color(0.72, 0.78, 0.85))
+
+func _normalise_quality(tier: String) -> String:
+	var value := tier.to_lower()
+	return value if value in QUALITY_LIMITS else "high"
+
+func _clear_batches() -> void:
+	for instance_value in batches.values():
+		if instance_value is Node and is_instance_valid(instance_value):
+			(instance_value as Node).queue_free()
+	batches.clear()
+
+func _clear_collisions() -> void:
+	if collision_root == null:
+		return
+	for child in collision_root.get_children():
+		child.queue_free()
+
+func _on_unit_spawned(_unit: Dictionary) -> void:
+	call_deferred("refresh")
+
+func _report() -> Dictionary:
+	return {
+		"quality": quality,
+		"visuals": visual_count,
+		"collisionProxies": collision_count,
+		"drawCalls": batches.size(),
+		"joltBackend": str(ProjectSettings.get_setting("physics/3d/physics_engine", "")) == "Jolt Physics",
+	}
