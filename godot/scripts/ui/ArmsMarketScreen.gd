@@ -53,7 +53,7 @@ func offer_entries() -> Array[Dictionary]:
 	if market == null or data_bridge == null or buyer_id.is_empty():
 		return entries
 	var definitions: Array = _as_array(data_bridge.get_table("units"))
-	for definition_value: Variant in definitions:
+	for definition_value in definitions:
 		if not definition_value is Dictionary:
 			continue
 		var definition: Dictionary = definition_value
@@ -77,7 +77,7 @@ func offer_entries() -> Array[Dictionary]:
 			"reason": String(check.get("reason", "")),
 		}
 		entries.append(entry)
-	entries.sort_custom(_offer_before)
+	entries.sort_custom(Callable(self, "_offer_before"))
 	return entries
 
 func _offer_before(a: Dictionary, b: Dictionary) -> bool:
@@ -111,7 +111,7 @@ func contract_entries() -> Array[Dictionary]:
 		return result
 	var raw: Variant = market.active_contracts_for(buyer_id)
 	if raw is Array:
-		for contract_value: Variant in raw:
+		for contract_value in raw:
 			if contract_value is Dictionary:
 				var contract: Dictionary = contract_value
 				result.append(contract.duplicate(true))
@@ -192,13 +192,13 @@ func _build_ui() -> void:
 	contracts_scroll.add_child(_contracts)
 
 func _refresh() -> void:
-	if _root == null or city_id_is_invalid():
+	if _root == null or _buyer_missing():
 		return
 	var state: Variant = economy.get_state(buyer_id) if economy != null else null
 	_balance.text = "AVAILABLE FUNDS   %.0f" % (state.amount("money") if state != null else 0.0)
 	_clear(_offers)
 	var offers: Array[Dictionary] = offer_entries()
-	for entry: Dictionary in offers:
+	for entry in offers:
 		_offers.add_child(_offer_row(entry))
 	_clear(_contracts)
 	var active: Array[Dictionary] = contract_entries()
@@ -209,10 +209,10 @@ func _refresh() -> void:
 		empty.add_theme_color_override("font_color", Color(0.46, 0.58, 0.63))
 		_contracts.add_child(empty)
 	else:
-		for contract: Dictionary in active:
+		for contract in active:
 			_contracts.add_child(_contract_row(contract))
 
-func city_id_is_invalid() -> bool:
+func _buyer_missing() -> bool:
 	return buyer_id.is_empty()
 
 func _offer_row(entry: Dictionary) -> Control:
@@ -277,5 +277,6 @@ func _as_array(value: Variant) -> Array:
 func _clear(container: Node) -> void:
 	if container == null:
 		return
-	for child: Node in container.get_children():
-		child.queue_free()
+	for child in container.get_children():
+		if child is Node:
+			(child as Node).queue_free()
