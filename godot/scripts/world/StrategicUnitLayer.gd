@@ -59,15 +59,18 @@ func refresh() -> Dictionary:
 			continue
 		var definition: Dictionary = AurexisDataBridge.get_by_id("units", str(unit.get("defId", "")))
 		var archetype := _archetype(definition)
-		grouped[archetype].append(unit)
+		var group: Array = grouped[archetype]
+		group.append(unit)
+		grouped[archetype] = group
 		visual_count += 1
 	for archetype in ARCHETYPES:
-		_build_batch(archetype, grouped[archetype])
+		var units: Array = grouped[archetype]
+		_build_batch(archetype, units)
 	_build_collision_proxies()
 	last_report = _report()
 	return last_report
 
-func sync_positions() -> void:
+func sync_positions(_hour_index: int = 0) -> void:
 	# Rebuilding transforms is bounded by the selected quality tier and preserves
 	# deterministic ordering. Mesh resources remain tiny and are reused per batch.
 	refresh()
