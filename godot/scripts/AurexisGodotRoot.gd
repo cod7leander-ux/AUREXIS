@@ -16,6 +16,7 @@ const StrategicAtmosphere = preload("res://scripts/world/StrategicAtmosphere.gd"
 const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
 const CountrySelectScreen = preload("res://scripts/ui/CountrySelectScreen.gd")
 const CityProductionScreen = preload("res://scripts/ui/CityProductionScreen.gd")
+const ArmsMarketScreen = preload("res://scripts/ui/ArmsMarketScreen.gd")
 const SimulationClock = preload("res://scripts/sim/AurexisSimulationClock.gd")
 const Economy = preload("res://scripts/sim/AurexisEconomy.gd")
 const Production = preload("res://scripts/sim/AurexisProduction.gd")
@@ -42,6 +43,7 @@ var impact_vfx: Node3D = null
 var save_game: Node = null
 var hud: CanvasLayer = null
 var production_screen: CanvasLayer = null
+var arms_market_screen: CanvasLayer = null
 var player_country_id: String = ""
 
 func _ready() -> void:
@@ -58,10 +60,12 @@ func _ready() -> void:
 	add_child(hud)
 	hud.apply_world_report(report)
 	hud.city_pressed.connect(_open_capital_production)
+	hud.market_pressed.connect(_open_fighter_market)
 	hud.save_pressed.connect(_manual_save)
 	hud.load_pressed.connect(_manual_load)
 	_setup_simulation()
 	_setup_production_screen()
+	_setup_arms_market_screen()
 	_setup_country_select()
 	print("AUREXIS Godot strategic world ready: ", report)
 	print("AUREXIS atmosphere: ", atmosphere.describe())
@@ -130,6 +134,13 @@ func _setup_production_screen() -> void:
 	add_child(production_screen)
 	production_screen.setup(production, economy)
 
+func _setup_arms_market_screen() -> void:
+	arms_market_screen = ArmsMarketScreen.new()
+	arms_market_screen.name = "ArmsMarketScreen"
+	add_child(arms_market_screen)
+	arms_market_screen.setup(arms_market, economy)
+	arms_market_screen.purchase_submitted.connect(_on_market_purchase)
+
 func _setup_country_select() -> void:
 	var select := CountrySelectScreen.new()
 	select.name = "CountrySelectScreen"
@@ -174,6 +185,20 @@ func _open_capital_production() -> void:
 	var capital_id := String(country.get("capitalCityId", ""))
 	production_screen.open_city(player_country_id, capital_id)
 
+func _open_fighter_market() -> void:
+	if player_country_id.is_empty() or arms_market_screen == null:
+		return
+	if arms_market_screen.open_for(player_country_id) and hud != null:
+		hud.set_status("FIGHTER MARKET OPEN", Color(0.42, 0.86, 0.92))
+
+func _on_market_purchase(result: Dictionary) -> void:
+	if hud == null:
+		return
+	if bool(result.get("ok", false)):
+		hud.set_status("EXPORT CONTRACT SIGNED", Color(0.35, 0.87, 0.59))
+	else:
+		hud.set_status("PURCHASE REFUSED: %s" % String(result.get("reason", "unknown")).to_upper(), Color(1.0, 0.35, 0.28))
+
 func _manual_save() -> void:
 	if save_game == null or player_country_id.is_empty():
 		return
@@ -205,6 +230,8 @@ func _manual_load() -> void:
 		hud.set_status("CAMPAIGN LOADED", Color(0.35, 0.87, 0.59))
 	if production_screen != null and not player_country_id.is_empty():
 		production_screen.hide_screen()
+	if arms_market_screen != null:
+		arms_market_screen.hide_screen()
 
 ## Settings entry point: switch renderer cost tier at runtime.
 func set_graphics_quality(tier: String) -> void:
