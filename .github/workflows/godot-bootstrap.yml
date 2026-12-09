@@ -41,6 +41,8 @@ jobs:
         run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/FighterCatalogSmoke.gd 2>&1 | tee godot-08-fighters-smoke.log; grep -q AUREXIS_FIGHTER_CATALOG_SMOKE_OK godot-08-fighters-smoke.log
       - name: Validate fighter arms market
         run: godot-bin/godot --headless --path godot --quit-after 600 --script res://tests/ArmsMarketSmoke.gd 2>&1 | tee godot-08b-arms-market-smoke.log; grep -q AUREXIS_ARMS_MARKET_SMOKE_OK godot-08b-arms-market-smoke.log
+      - name: Validate portrait fighter market UI
+        run: godot-bin/godot --headless --path godot --quit-after 180 --script res://tests/ArmsMarketUiSmoke.gd 2>&1 | tee godot-08c-arms-market-ui-smoke.log; grep -q AUREXIS_ARMS_MARKET_UI_SMOKE_OK godot-08c-arms-market-ui-smoke.log
       - name: Validate portrait city production UI
         run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/CityProductionUiSmoke.gd 2>&1 | tee godot-09-city-ui-smoke.log; grep -q AUREXIS_CITY_PRODUCTION_UI_SMOKE_OK godot-09-city-ui-smoke.log
       - name: Validate Godot campaign save and load
