@@ -51,10 +51,10 @@ func offer_entries() -> Array[Dictionary]:
 	for definition in _as_array(AurexisDataBridge.get_table("units")):
 		if not definition is Dictionary:
 			continue
-		var unit_id := String(definition.get("id", ""))
+		var unit_id: String = String(definition.get("id", ""))
 		if not unit_id.begins_with("unit.fighter."):
 			continue
-		var origin := String(definition.get("originCountryId", ""))
+		var origin: String = String(definition.get("originCountryId", ""))
 		if origin.is_empty() or origin == buyer_id:
 			continue
 		var check: Dictionary = market.can_buy(buyer_id, unit_id)
@@ -70,7 +70,7 @@ func offer_entries() -> Array[Dictionary]:
 			"available": bool(check.get("ok", false)),
 			"reason": String(check.get("reason", "")),
 		})
-	entries.sort_custom(func(a, b):
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if bool(a["available"]) != bool(b["available"]):
 			return bool(a["available"])
 		if String(a["originLabel"]) != String(b["originLabel"]):
@@ -94,9 +94,15 @@ func purchase(unit_id: String) -> Dictionary:
 	return result
 
 func contract_entries() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	if market == null or buyer_id.is_empty():
-		return []
-	return market.active_contracts_for(buyer_id)
+		return result
+	var raw: Variant = market.active_contracts_for(buyer_id)
+	if raw is Array:
+		for contract in raw:
+			if contract is Dictionary:
+				result.append(contract.duplicate(true))
+	return result
 
 func _build_ui() -> void:
 	_root = Control.new()
@@ -181,7 +187,7 @@ func _refresh() -> void:
 	for entry in offer_entries():
 		_offers.add_child(_offer_row(entry))
 	_clear(_contracts)
-	var active := contract_entries()
+	var active: Array[Dictionary] = contract_entries()
 	if active.is_empty():
 		var empty := Label.new()
 		empty.text = "NO ACTIVE EXPORT CONTRACTS"
@@ -194,7 +200,9 @@ func _refresh() -> void:
 
 func _offer_row(entry: Dictionary) -> Control:
 	var button := Button.new()
-	var generation := "  GEN %s" % String(entry.get("generation", "")) if not String(entry.get("generation", "")).is_empty() else ""
+	var generation: String = ""
+	if not String(entry.get("generation", "")).is_empty():
+		generation = "  GEN %s" % String(entry.get("generation", ""))
 	button.text = "%s%s\n%s  /  %s\nPRICE %.0f   DELIVERY %.0fH" % [String(entry.get("label", "")), generation, String(entry.get("originLabel", "")), String(entry.get("role", "")), float(entry.get("price", 0.0)), float(entry.get("hours", 0.0))]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size = Vector2(0, 108)
@@ -213,7 +221,7 @@ func _contract_row(contract: Dictionary) -> Control:
 	title.text = "%s  /  %s" % [String(contract.get("unitId", "")).trim_prefix("unit.fighter.").to_upper(), String(contract.get("status", "")).to_upper()]
 	box.add_child(title)
 	var progress := ProgressBar.new()
-	var total := maxf(1.0, float(contract.get("totalHours", 1.0)))
+	var total: float = maxf(1.0, float(contract.get("totalHours", 1.0)))
 	progress.value = (1.0 - float(contract.get("remainingHours", 0.0)) / total) * 100.0
 	progress.show_percentage = true
 	box.add_child(progress)
