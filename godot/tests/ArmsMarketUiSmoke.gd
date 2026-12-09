@@ -23,7 +23,7 @@ func _initialize() -> void:
 	buyer.resources["money"] = 10000000.0
 	var screen: CanvasLayer = load("res://scripts/ui/ArmsMarketScreen.gd").new()
 	root.add_child(screen)
-	screen.setup(market, economy)
+	screen.setup(market, economy, bridge)
 	if not screen.open_for("country.usa"):
 		_fail("Arms market screen could not open for the player country")
 		return
@@ -31,8 +31,8 @@ func _initialize() -> void:
 	if entries.size() < 20:
 		_fail("Portrait market did not expose the international fighter catalogue: %d" % entries.size())
 		return
-	var su57_found := false
-	for entry in entries:
+	var su57_found: bool = false
+	for entry: Dictionary in entries:
 		if String(entry.get("id", "")) == "unit.fighter.su57":
 			su57_found = true
 			if not bool(entry.get("available", false)):
@@ -61,16 +61,16 @@ func _initialize() -> void:
 
 func _prepare_export_capacity(bridge: Node, economy: Node, production: Node, seller_id: String) -> void:
 	var country: Dictionary = bridge.get_by_id("countries", seller_id)
-	var city_id := String(country.get("capitalCityId", ""))
+	var city_id: String = String(country.get("capitalCityId", ""))
 	var city: Dictionary = production.city_states.get(city_id, {})
 	var buildings: Array = city.get("buildings", [])
-	for building_id in ["building.aircraft_factory", "building.airbase"]:
+	for building_id: String in ["building.aircraft_factory", "building.airbase"]:
 		if not buildings.has(building_id):
 			buildings.append(building_id)
 	city["buildings"] = buildings
 	production.city_states[city_id] = city
 	var seller: Variant = economy.get_state(seller_id)
-	for key in ["money", "materials", "rareEarth", "fuel", "ammunition", "industry", "manpower"]:
+	for key: String in ["money", "materials", "rareEarth", "fuel", "ammunition", "industry", "manpower"]:
 		seller.resources[key] = 1000000.0
 
 func _fail(message: String) -> void:

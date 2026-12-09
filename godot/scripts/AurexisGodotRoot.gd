@@ -26,8 +26,6 @@ const Diplomacy = preload("res://scripts/sim/AurexisDiplomacy.gd")
 const ArmsMarket = preload("res://scripts/sim/AurexisArmsMarket.gd")
 const SaveGame = preload("res://scripts/sim/AurexisSaveGame.gd")
 
-## Default renderer tier. Mid-range Android phones run "high" at a stable
-## frame rate because every heavy pass is gated per tier in StrategicAtmosphere.
 const DEFAULT_GRAPHICS_QUALITY := "high"
 
 var camera: Camera3D = null
@@ -91,8 +89,6 @@ func _setup_simulation() -> void:
 	arms_market = ArmsMarket.new()
 	arms_market.name = "ArmsMarket"
 	add_child(arms_market)
-	# Origin-locked fighters: only the origin country builds them, everyone else
-	# buys them from that country through this market.
 	arms_market.setup(economy, production, diplomacy)
 	movement = Movement.new()
 	movement.name = "Movement"
@@ -101,23 +97,16 @@ func _setup_simulation() -> void:
 	combat = Combat.new()
 	combat.name = "Combat"
 	add_child(combat)
-	# Combat only engages countries that are actually at war.
 	combat.bootstrap(production, Callable(diplomacy, "is_hostile"))
 	impact_vfx = StrategicImpactVfx.new()
 	impact_vfx.name = "StrategicImpactVfx"
 	add_child(impact_vfx)
-	# The VFX layer reads positions straight from production and matches the
-	# renderer tier so effects never cost more than the chosen quality allows.
 	impact_vfx.apply_quality(graphics_quality())
 	impact_vfx.attach(combat, production)
 	save_game = SaveGame.new()
 	save_game.name = "SaveGame"
 	add_child(save_game)
 	save_game.setup(clock, economy, production, movement, diplomacy, arms_market)
-	# Hourly order: production completes first so freshly built units can move,
-	# export deliveries land next, then movement advances, then combat resolves at
-	# the new positions. The atmosphere follows last so lighting always reflects
-	# the finished hour.
 	clock.hour_elapsed.connect(production.process_hour)
 	clock.hour_elapsed.connect(arms_market.process_hour)
 	clock.hour_elapsed.connect(movement.process_hour)
@@ -138,7 +127,7 @@ func _setup_arms_market_screen() -> void:
 	arms_market_screen = ArmsMarketScreen.new()
 	arms_market_screen.name = "ArmsMarketScreen"
 	add_child(arms_market_screen)
-	arms_market_screen.setup(arms_market, economy)
+	arms_market_screen.setup(arms_market, economy, AurexisDataBridge)
 	arms_market_screen.purchase_submitted.connect(_on_market_purchase)
 
 func _setup_country_select() -> void:
@@ -156,7 +145,6 @@ func _default_country_id() -> String:
 
 func _on_country_chosen(country_id: String) -> void:
 	player_country_id = country_id
-	# A new campaign deploys every country's real starting army once.
 	var forces: Dictionary = production.bootstrap_starting_forces()
 	_focus_country(country_id)
 	if clock != null:
@@ -166,7 +154,6 @@ func _on_country_chosen(country_id: String) -> void:
 		hud.set_status("CAMPAIGN ACTIVE   -   %d UNITS DEPLOYED" % production.spawned_units.size(), Color(0.35, 0.87, 0.59))
 	print("AUREXIS campaign started as ", country_id, " forces=", forces)
 
-## Player-facing entry point: buy an origin-locked fighter from its maker.
 func buy_fighter(unit_id: String) -> Dictionary:
 	if arms_market == null or player_country_id.is_empty():
 		return {"ok": false, "reason": "no_campaign"}
@@ -221,7 +208,6 @@ func _manual_load() -> void:
 	if player_country_id.is_empty():
 		player_country_id = _default_country_id()
 	_focus_country(player_country_id)
-	# A restored save must show the same time of day it was saved at.
 	_sync_atmosphere_to_clock()
 	if clock != null:
 		clock.set_paused(false)
@@ -233,7 +219,6 @@ func _manual_load() -> void:
 	if arms_market_screen != null:
 		arms_market_screen.hide_screen()
 
-## Settings entry point: switch renderer cost tier at runtime.
 func set_graphics_quality(tier: String) -> void:
 	if atmosphere != null:
 		atmosphere.apply_quality(tier)

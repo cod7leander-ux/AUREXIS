@@ -7,6 +7,7 @@ signal purchase_submitted(result: Dictionary)
 
 var market: Node = null
 var economy: Node = null
+var data_bridge: Node = null
 var buyer_id: String = ""
 var _root: Control = null
 var _title: Label = null
@@ -20,9 +21,12 @@ func _ready() -> void:
 	_build_ui()
 	hide_screen()
 
-func setup(market_service: Node, economy_service: Node) -> void:
+func setup(market_service: Node, economy_service: Node, data_service: Node = null) -> void:
 	market = market_service
 	economy = economy_service
+	data_bridge = data_service
+	if data_bridge == null:
+		data_bridge = get_node_or_null("/root/AurexisDataBridge")
 	if market != null:
 		if not market.contract_requested.is_connected(_on_contract_changed):
 			market.contract_requested.connect(_on_contract_changed)
@@ -32,7 +36,7 @@ func setup(market_service: Node, economy_service: Node) -> void:
 			market.contract_delivered.connect(_on_contract_delivered)
 
 func open_for(country_id: String) -> bool:
-	if market == null or economy == null or country_id.is_empty() or economy.get_state(country_id) == null:
+	if market == null or economy == null or data_bridge == null or country_id.is_empty() or economy.get_state(country_id) == null:
 		return false
 	buyer_id = country_id
 	_root.visible = true
@@ -46,9 +50,9 @@ func hide_screen() -> void:
 
 func offer_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
-	if market == null or buyer_id.is_empty():
+	if market == null or data_bridge == null or buyer_id.is_empty():
 		return entries
-	var definitions: Array = _as_array(AurexisDataBridge.get_table("units"))
+	var definitions: Array = _as_array(data_bridge.get_table("units"))
 	for definition_value: Variant in definitions:
 		if not definition_value is Dictionary:
 			continue
@@ -188,7 +192,7 @@ func _build_ui() -> void:
 	contracts_scroll.add_child(_contracts)
 
 func _refresh() -> void:
-	if _root == null or buyer_id.is_empty():
+	if _root == null or city_id_is_invalid():
 		return
 	var state: Variant = economy.get_state(buyer_id) if economy != null else null
 	_balance.text = "AVAILABLE FUNDS   %.0f" % (state.amount("money") if state != null else 0.0)
@@ -207,6 +211,9 @@ func _refresh() -> void:
 	else:
 		for contract: Dictionary in active:
 			_contracts.add_child(_contract_row(contract))
+
+func city_id_is_invalid() -> bool:
+	return buyer_id.is_empty()
 
 func _offer_row(entry: Dictionary) -> Control:
 	var button: Button = Button.new()
@@ -250,7 +257,9 @@ func _on_contract_delivered(_contract: Dictionary, _unit: Dictionary) -> void:
 	_refresh()
 
 func _country_label(country_id: String) -> String:
-	var country: Dictionary = AurexisDataBridge.get_by_id("countries", country_id)
+	if data_bridge == null:
+		return country_id.trim_prefix("country.").replace("_", " ").capitalize()
+	var country: Dictionary = data_bridge.get_by_id("countries", country_id)
 	return _humanise(country) if not country.is_empty() else country_id.trim_prefix("country.").replace("_", " ").capitalize()
 
 func _humanise(definition: Dictionary) -> String:
