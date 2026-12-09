@@ -29,6 +29,8 @@ jobs:
         run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/Terrain3DWorldSmoke.gd 2>&1 | tee godot-04b-terrain-world-smoke.log; grep -q AUREXIS_TERRAIN3D_WORLD_SMOKE_OK godot-04b-terrain-world-smoke.log
       - name: Validate high-detail 3D biomes
         run: godot-bin/godot --headless --path godot --quit-after 180 --script res://tests/BiomeDetailSmoke.gd 2>&1 | tee godot-04c-biome-detail-smoke.log; grep -q AUREXIS_BIOME_DETAIL_SMOKE_OK godot-04c-biome-detail-smoke.log
+      - name: Validate detailed 3D strategic facilities
+        run: godot-bin/godot --headless --path godot --quit-after 180 --script res://tests/FacilityDetailSmoke.gd 2>&1 | tee godot-04d-facility-detail-smoke.log; grep -q AUREXIS_FACILITY_DETAIL_SMOKE_OK godot-04d-facility-detail-smoke.log
       - name: Validate Godot data bridge
         run: godot-bin/godot --headless --path godot --quit-after 120 --script res://tests/DataBridgeSmoke.gd 2>&1 | tee godot-05-data-smoke.log; grep -q AUREXIS_DATA_SMOKE_OK godot-05-data-smoke.log
       - name: Validate Godot economy pipeline
