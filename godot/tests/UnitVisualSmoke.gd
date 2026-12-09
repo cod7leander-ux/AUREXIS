@@ -9,12 +9,13 @@ func _initialize() -> void:
 	var production := Node.new()
 	production.set_script(load("res://scripts/sim/AurexisProduction.gd"))
 	root.add_child(production)
-	production.spawned_units = [
+	var sample_units: Array[Dictionary] = [
 		{"id": 1, "defId": "unit.infantry", "ownerId": "country.usa", "lat": 38.9, "lon": -77.0, "hp": 100.0},
 		{"id": 2, "defId": "unit.mbt", "ownerId": "country.usa", "lat": 39.0, "lon": -77.1, "hp": 500.0},
 		{"id": 3, "defId": "unit.fighter", "ownerId": "country.usa", "lat": 39.1, "lon": -77.2, "hp": 100.0},
 		{"id": 4, "defId": "unit.destroyer", "ownerId": "country.usa", "lat": 36.0, "lon": -74.0, "hp": 900.0},
 	]
+	production.spawned_units = sample_units
 	var layer: Node3D = load("res://scripts/world/StrategicUnitLayer.gd").new()
 	root.add_child(layer)
 	layer.setup(production, "high")
