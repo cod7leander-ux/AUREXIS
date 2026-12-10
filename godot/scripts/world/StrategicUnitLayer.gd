@@ -1,16 +1,15 @@
 extends Node3D
 # Data-driven 3D presentation for live strategic units.
 #
-# Units remain deterministic dictionaries owned by AurexisProduction. This layer
-# groups them into five MultiMesh LOD batches and maintains a bounded set of
-# AnimatableBody3D collision proxies. The project-wide Jolt backend therefore
-# handles map picking/collision without turning thousands of strategic units into
-# expensive rigid bodies.
+# Blender-generated GLBs are preferred for the five strategic archetypes. Each
+# quality tier selects an explicit LOD. Primitive meshes remain a safe fallback
+# for local checkouts that have not run the Blender pipeline yet.
 
 const MAP_SCALE := 6.0
 const QUALITY_LIMITS := {"low": 280, "medium": 700, "high": 1500, "ultra": 3000}
 const COLLISION_LIMITS := {"low": 32, "medium": 64, "high": 96, "ultra": 144}
 const ARCHETYPES := ["infantry", "armor", "air", "naval", "support"]
+const GENERATED_ROOT := "res://assets/generated/units"
 
 var production: Node = null
 var quality: String = "high"
@@ -19,6 +18,7 @@ var collision_root: Node3D = null
 var visual_count: int = 0
 var collision_count: int = 0
 var last_report: Dictionary = {}
+var generated_meshes: Dictionary = {}
 
 func setup(production_service: Node, tier: String = "high") -> void:
 	production = production_service
@@ -71,8 +71,6 @@ func refresh() -> Dictionary:
 	return last_report
 
 func sync_positions(_hour_index: int = 0) -> void:
-	# Rebuilding transforms is bounded by the selected quality tier and preserves
-	# deterministic ordering. Mesh resources remain tiny and are reused per batch.
 	refresh()
 
 func world_position(unit: Dictionary, definition: Dictionary = {}) -> Vector3:
@@ -137,6 +135,46 @@ func _build_collision_proxies() -> void:
 		collision_count += 1
 
 func _mesh_for(archetype: String) -> PrimitiveMesh:
+	var generated: Mesh = _generated_mesh(archetype, _lod_for_quality())
+	if generated != null:
+		return generated
+	return _fallback_mesh(archetype)
+
+func _generated_mesh(archetype: String, lod: int) -> Mesh:
+	var cache_key := "%s:%d" % [archetype, lod]
+	if generated_meshes.has(cache_key):
+		return generated_meshes[cache_key] as Mesh
+	var path := "%s/%s_lod%d.glb" % [GENERATED_ROOT, archetype, lod]
+	if not ResourceLoader.exists(path):
+		return null
+	var packed_value: Variant = load(path)
+	if not (packed_value is PackedScene):
+		return null
+	var root: Node = (packed_value as PackedScene).instantiate()
+	var mesh: Mesh = _find_mesh(root)
+	if mesh != null:
+		generated_meshes[cache_key] = mesh
+	root.free()
+	return mesh
+
+func _find_mesh(node: Node) -> Mesh:
+	if node is MeshInstance3D:
+		return (node as MeshInstance3D).mesh
+	for child_value in node.get_children():
+		if child_value is Node:
+			var found := _find_mesh(child_value as Node)
+			if found != null:
+				return found
+	return null
+
+func _lod_for_quality() -> int:
+	if quality == "low":
+		return 2
+	if quality == "medium":
+		return 1
+	return 0
+
+func _fallback_mesh(archetype: String) -> PrimitiveMesh:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color.WHITE
 	material.metallic = 0.28
@@ -228,4 +266,6 @@ func _report() -> Dictionary:
 		"collisionProxies": collision_count,
 		"drawCalls": batches.size(),
 		"joltBackend": str(ProjectSettings.get_setting("physics/3d/physics_engine", "")) == "Jolt Physics",
+		"blenderAssets": generated_meshes.size(),
+		"lod": _lod_for_quality(),
 	}
