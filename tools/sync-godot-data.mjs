@@ -12,6 +12,7 @@ const files = [
   'buildings.json', 'assets.json', 'weapons.json', 'sensors.json', 'resources.json',
   'techs.json', 'terrain.json', 'map/world.json', 'map/roads.json',
   'facilities/buildings.json', 'facilities/assets.json', 'fighters/catalog.json',
+  'missiles/catalog.json',
 ];
 const checkOnly = process.argv.includes('--check');
 const manifest = { generatedAt: new Date().toISOString(), files: {}, counts: {} };
@@ -28,6 +29,11 @@ function readJson(relative) {
   const key = relative.replace(/\.json$/, '').replaceAll('/', '_');
   if (Array.isArray(parsed)) manifest.counts[key] = parsed.length;
   else if (Array.isArray(parsed.items)) manifest.counts[key] = parsed.items.length;
+  else if (parsed && typeof parsed === 'object') {
+    for (const [childKey, child] of Object.entries(parsed)) {
+      if (Array.isArray(child)) manifest.counts[`${key}_${childKey}`] = child.length;
+    }
+  }
   return { text, parsed };
 }
 
@@ -90,6 +96,24 @@ if (!Array.isArray(fighterSpecs) || fighterSpecs.length !== 40) throw new Error(
 for (const fighter of fighterSpecs) {
   if (!countryIds.has(fighter.origin)) throw new Error(`Unknown fighter origin ${fighter.origin} for ${fighter.id}`);
 }
+const missileCatalog = loaded.get('missiles/catalog.json').parsed;
+if (!missileCatalog || !Array.isArray(missileCatalog.missiles) || !Array.isArray(missileCatalog.launchers)) {
+  throw new Error('Missile catalogue must contain missiles[] and launchers[]');
+}
+for (const kind of ['missiles', 'launchers']) {
+  const seen = new Set();
+  for (const entry of missileCatalog[kind]) {
+    if (!entry.id || seen.has(entry.id)) throw new Error(`Invalid/duplicate ${kind} id ${entry.id}`);
+    seen.add(entry.id);
+    if (!countryIds.has(entry.origin)) throw new Error(`Unknown ${kind} origin ${entry.origin} for ${entry.id}`);
+  }
+}
+const missileIds = new Set(missileCatalog.missiles.map((entry) => entry.id));
+for (const launcher of missileCatalog.launchers) {
+  for (const missileId of launcher.missileIds ?? []) {
+    if (!missileIds.has(missileId)) throw new Error(`Launcher ${launcher.id} references unknown missile ${missileId}`);
+  }
+}
 const fighterUnits = fighterSpecs.map(fighterUnit);
 const baseUnits = loaded.get('units.json').parsed;
 const mergedUnits = [...baseUnits, ...fighterUnits];
@@ -113,7 +137,7 @@ if (!checkOnly) {
   fs.mkdirSync(path.join(targetRoot, 'fighters'), { recursive: true });
   fs.writeFileSync(path.join(targetRoot, 'fighters', 'catalog.json'), loaded.get('fighters/catalog.json').text);
   fs.writeFileSync(path.join(targetRoot, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-  console.log(`Synced ${files.length} sources with ${fighterUnits.length} origin-locked fighters into godot/data/generated`);
+  console.log(`Synced ${files.length} sources with ${fighterUnits.length} origin-locked fighters and ${missileCatalog.missiles.length} missiles into godot/data/generated`);
 } else {
-  console.log(`Validated ${files.length} Godot sources, ${countryList.length} countries and ${fighterUnits.length} fighters`);
+  console.log(`Validated ${files.length} Godot sources, ${countryList.length} countries, ${fighterUnits.length} fighters and ${missileCatalog.missiles.length} missiles`);
 }

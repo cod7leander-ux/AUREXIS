@@ -15,6 +15,7 @@ const TABLE_PATHS := {
 	"terrain": "terrain.json",
 	"world": "map/world.json",
 	"roads": "map/roads.json",
+	"missiles": "missiles/catalog.json",
 }
 
 var cache: Dictionary = {}
@@ -111,8 +112,14 @@ func _table_counts() -> Dictionary:
 		var value: Variant = cache[key]
 		if value is Array:
 			counts[key] = value.size()
-		elif value is Dictionary and value.has("items") and value["items"] is Array:
-			counts[key] = value["items"].size()
+		elif value is Dictionary:
+			if value.has("items") and value["items"] is Array:
+				counts[key] = value["items"].size()
+			else:
+				for child_key in value.keys():
+					var child: Variant = value[child_key]
+					if child is Array:
+						counts["%s_%s" % [key, String(child_key)]] = child.size()
 	return counts
 
 func get_table(name: String) -> Variant:
@@ -170,6 +177,13 @@ func validate_loaded() -> Dictionary:
 				if String(row).length() != cols:
 					errors.append("world terrain contains a row with invalid width")
 					break
+	var missile_catalog: Variant = cache.get("missiles", {})
+	if missile_catalog is Dictionary:
+		var country_ids: Dictionary = indexes.get("countries", {})
+		for key in ["missiles", "launchers"]:
+			for entry in _as_array(missile_catalog.get(key, [])):
+				if entry is Dictionary and not country_ids.has(String(entry.get("origin", ""))):
+					errors.append("%s %s has invalid origin %s" % [key, String(entry.get("id", "unknown")), String(entry.get("origin", ""))])
 	if not last_load_report.get("missing", []).is_empty():
 		warnings.append("missing optional tables: %s" % ", ".join(last_load_report["missing"]))
 	return {"ok": errors.is_empty(), "errors": errors, "warnings": warnings, "counts": _table_counts()}
