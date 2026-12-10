@@ -1,0 +1,12 @@
+{
+  "tool": "Blender",
+  "version": "4.3.2",
+  "license": "GPL-3.0-or-later",
+  "purpose": "Headless creation of original AUREXIS unit, facility and weapon models",
+  "generator": "tools/blender/generate_aurexis_models.py",
+  "validator": "tools/blender/validate_aurexis_models.py",
+  "output": "godot/assets/generated/units",
+  "archetypes": ["infantry", "armor", "air", "naval", "support"],
+  "lods": [0, 1, 2],
+  "format": "glTF 2.0 binary"
+}
