@@ -18,6 +18,7 @@ const PortraitStrategicHud = preload("res://scripts/ui/PortraitStrategicHud.gd")
 const CountrySelectScreen = preload("res://scripts/ui/CountrySelectScreen.gd")
 const CityProductionScreen = preload("res://scripts/ui/CityProductionScreen.gd")
 const ArmsMarketScreen = preload("res://scripts/ui/ArmsMarketScreen.gd")
+const MissileCommandScreen = preload("res://scripts/ui/MissileCommandScreen.gd")
 const SimulationClock = preload("res://scripts/sim/AurexisSimulationClock.gd")
 const Economy = preload("res://scripts/sim/AurexisEconomy.gd")
 const Production = preload("res://scripts/sim/AurexisProduction.gd")
@@ -46,6 +47,7 @@ var save_game: Node = null
 var hud: CanvasLayer = null
 var production_screen: CanvasLayer = null
 var arms_market_screen: CanvasLayer = null
+var missile_command_screen: CanvasLayer = null
 var player_country_id: String = ""
 
 func _ready() -> void:
@@ -64,12 +66,14 @@ func _ready() -> void:
 	hud.set_quality(DEFAULT_GRAPHICS_QUALITY)
 	hud.city_pressed.connect(_open_capital_production)
 	hud.market_pressed.connect(_open_fighter_market)
+	hud.missile_pressed.connect(_open_missile_command)
 	hud.save_pressed.connect(_manual_save)
 	hud.load_pressed.connect(_manual_load)
 	hud.quality_requested.connect(_on_quality_requested)
 	_setup_simulation()
 	_setup_production_screen()
 	_setup_arms_market_screen()
+	_setup_missile_command_screen()
 	_setup_country_select()
 	print("AUREXIS Godot strategic world ready: ", report)
 	print("AUREXIS atmosphere: ", atmosphere.describe())
@@ -110,6 +114,12 @@ func _setup_production_screen() -> void:
 
 func _setup_arms_market_screen() -> void:
 	arms_market_screen = ArmsMarketScreen.new(); arms_market_screen.name = "ArmsMarketScreen"; add_child(arms_market_screen); arms_market_screen.setup(arms_market, economy, AurexisDataBridge); arms_market_screen.purchase_submitted.connect(_on_market_purchase)
+
+func _setup_missile_command_screen() -> void:
+	missile_command_screen = MissileCommandScreen.new(); missile_command_screen.name = "MissileCommandScreen"; add_child(missile_command_screen)
+	missile_command_screen.setup(missile_program, economy, production, AurexisDataBridge)
+	missile_command_screen.transaction_submitted.connect(_on_missile_transaction)
+	missile_command_screen.strike_submitted.connect(_on_missile_strike)
 
 func _setup_country_select() -> void:
 	var select := CountrySelectScreen.new(); select.name = "CountrySelectScreen"; add_child(select); select.country_chosen.connect(_on_country_chosen); _focus_country(_default_country_id())
@@ -168,8 +178,19 @@ func _open_fighter_market() -> void:
 	if player_country_id.is_empty() or arms_market_screen == null: return
 	if arms_market_screen.open_for(player_country_id) and hud != null: hud.set_status("FIGHTER MARKET OPEN", Color(0.42, 0.86, 0.92))
 
+func _open_missile_command() -> void:
+	if player_country_id.is_empty() or missile_command_screen == null: return
+	if missile_command_screen.open_for(player_country_id) and hud != null: hud.set_status("MISSILE COMMAND OPEN", Color(1.0, 0.45, 0.28))
+
 func _on_market_purchase(result: Dictionary) -> void:
 	_show_transaction_status(result, "EXPORT CONTRACT SIGNED", "PURCHASE REFUSED")
+
+func _on_missile_transaction(result: Dictionary) -> void:
+	_show_transaction_status(result, "MISSILE PROCUREMENT CONFIRMED", "ORDER REFUSED")
+
+func _on_missile_strike(result: Dictionary) -> void:
+	_show_transaction_status(result, "STRATEGIC STRIKE EXECUTED", "STRIKE REFUSED")
+	if unit_layer != null: unit_layer.refresh()
 
 func _on_quality_requested(tier: String) -> void:
 	set_graphics_quality(tier)
@@ -192,6 +213,7 @@ func _manual_load() -> void:
 	if hud != null: hud.set_campaign_active(true); hud.set_status("CAMPAIGN LOADED", Color(0.35, 0.87, 0.59))
 	if production_screen != null: production_screen.hide_screen()
 	if arms_market_screen != null: arms_market_screen.hide_screen()
+	if missile_command_screen != null: missile_command_screen.hide_screen()
 
 func set_graphics_quality(tier: String) -> void:
 	if atmosphere != null: atmosphere.apply_quality(tier)
