@@ -85,7 +85,7 @@ func world_position(unit: Dictionary, definition: Dictionary = {}) -> Vector3:
 func _build_batch(archetype: String, units: Array) -> void:
 	if units.is_empty():
 		return
-	var mesh := _mesh_for(archetype)
+	var mesh: Mesh = _mesh_for(archetype)
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
@@ -134,7 +134,7 @@ func _build_collision_proxies() -> void:
 		collision_root.add_child(body)
 		collision_count += 1
 
-func _mesh_for(archetype: String) -> PrimitiveMesh:
+func _mesh_for(archetype: String) -> Mesh:
 	var generated: Mesh = _generated_mesh(archetype, _lod_for_quality())
 	if generated != null:
 		return generated
@@ -162,7 +162,7 @@ func _find_mesh(node: Node) -> Mesh:
 		return (node as MeshInstance3D).mesh
 	for child_value in node.get_children():
 		if child_value is Node:
-			var found := _find_mesh(child_value as Node)
+			var found: Mesh = _find_mesh(child_value as Node)
 			if found != null:
 				return found
 	return null
