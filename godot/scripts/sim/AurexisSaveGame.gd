@@ -1,16 +1,12 @@
 extends Node
 # Versioned, atomic save/load service for the Godot migration.
-#
-# The service serializes only mutable campaign state. Static catalogues remain in
-# data/*.json and are reloaded through AurexisDataBridge on boot, so future data
-# updates do not duplicate large tables inside save files.
 
 signal saved(path: String, payload: Dictionary)
 signal loaded(path: String, payload: Dictionary)
 signal save_failed(path: String, reason: String)
 signal load_failed(path: String, reason: String)
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const DEFAULT_PATH := "user://aurexis_autosave.json"
 
 var clock: Node = null
@@ -19,14 +15,16 @@ var production: Node = null
 var movement: Node = null
 var diplomacy: Node = null
 var arms_market: Node = null
+var missile_program: Node = null
 
-func setup(clock_service: Node, economy_service: Node, production_service: Node, movement_service: Node = null, diplomacy_service: Node = null, arms_market_service: Node = null) -> void:
+func setup(clock_service: Node, economy_service: Node, production_service: Node, movement_service: Node = null, diplomacy_service: Node = null, arms_market_service: Node = null, missile_program_service: Node = null) -> void:
 	clock = clock_service
 	economy = economy_service
 	production = production_service
 	movement = movement_service
 	diplomacy = diplomacy_service
 	arms_market = arms_market_service
+	missile_program = missile_program_service
 
 func save_game(path: String = DEFAULT_PATH, player_country_id: String = "") -> Dictionary:
 	var payload := snapshot(player_country_id)
@@ -39,9 +37,8 @@ func save_game(path: String = DEFAULT_PATH, player_country_id: String = "") -> D
 
 func load_game(path: String = DEFAULT_PATH) -> Dictionary:
 	if not FileAccess.file_exists(path):
-		var missing := {"ok": false, "reason": "missing_save"}
 		emit_signal("load_failed", path, "missing_save")
-		return missing
+		return {"ok": false, "reason": "missing_save"}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		var open_reason := "open_failed_%d" % FileAccess.get_open_error()
@@ -72,6 +69,7 @@ func snapshot(player_country_id: String = "") -> Dictionary:
 		"movement": movement.snapshot() if movement != null and movement.has_method("snapshot") else {},
 		"diplomacy": diplomacy.snapshot() if diplomacy != null and diplomacy.has_method("snapshot") else {},
 		"armsMarket": arms_market.snapshot() if arms_market != null and arms_market.has_method("snapshot") else {},
+		"missileProgram": missile_program.snapshot() if missile_program != null and missile_program.has_method("snapshot") else {},
 	}
 
 func apply_snapshot(payload: Dictionary) -> void:
@@ -89,46 +87,38 @@ func apply_snapshot(payload: Dictionary) -> void:
 		movement.restore(movement_data if movement_data is Dictionary else {})
 	if diplomacy != null and diplomacy.has_method("restore"):
 		var diplomacy_data: Variant = payload.get("diplomacy", {})
-		# Version 1 saves predate diplomacy: keep the freshly bootstrapped neutral
-		# matrix instead of wiping it with an empty table.
 		if diplomacy_data is Dictionary and not diplomacy_data.is_empty():
 			diplomacy.restore(diplomacy_data)
 	if arms_market != null and arms_market.has_method("restore"):
 		var market_data: Variant = payload.get("armsMarket", {})
 		arms_market.restore(market_data if market_data is Dictionary else {})
+	if missile_program != null and missile_program.has_method("restore"):
+		var missile_data: Variant = payload.get("missileProgram", {})
+		missile_program.restore(missile_data if missile_data is Dictionary else {})
 
 func _migrate(raw_payload: Dictionary) -> Dictionary:
 	var version := int(raw_payload.get("version", 0))
 	if version == SAVE_VERSION:
 		return raw_payload.duplicate(true)
-	if version == 2:
-		var upgraded_v2 := raw_payload.duplicate(true)
-		upgraded_v2["version"] = SAVE_VERSION
-		if not upgraded_v2.has("armsMarket"):
-			upgraded_v2["armsMarket"] = {}
-		return upgraded_v2
-	if version == 1:
+	if version >= 1 and version <= 3:
 		var upgraded := raw_payload.duplicate(true)
 		upgraded["version"] = SAVE_VERSION
-		if not upgraded.has("movement"):
-			upgraded["movement"] = {}
-		if not upgraded.has("diplomacy"):
-			upgraded["diplomacy"] = {}
-		upgraded["armsMarket"] = {}
+		if not upgraded.has("movement"): upgraded["movement"] = {}
+		if not upgraded.has("diplomacy"): upgraded["diplomacy"] = {}
+		if not upgraded.has("armsMarket"): upgraded["armsMarket"] = {}
+		upgraded["missileProgram"] = {}
 		return upgraded
-	# Pre-release Godot saves had no version but used the same top-level keys.
 	if version == 0 and raw_payload.has("clock") and raw_payload.has("economy") and raw_payload.has("production"):
 		var migrated := raw_payload.duplicate(true)
 		migrated["version"] = SAVE_VERSION
 		migrated["movement"] = {}
 		migrated["diplomacy"] = {}
 		migrated["armsMarket"] = {}
+		migrated["missileProgram"] = {}
 		return migrated
 	return {}
 
 func _write_atomic(path: String, text: String) -> Dictionary:
-	# DirAccess absolute operations do not accept res:// or user:// URIs. Resolve
-	# them first so saves work identically on Android, desktop and headless CI.
 	var absolute_path := ProjectSettings.globalize_path(path)
 	var directory_path := absolute_path.get_base_dir()
 	var mkdir_code := DirAccess.make_dir_recursive_absolute(directory_path)
