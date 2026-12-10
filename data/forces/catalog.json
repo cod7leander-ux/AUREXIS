@@ -1,0 +1,47 @@
+{
+  "helicopters": [
+    {"id":"ah64","name":"AH-64 Apache","origin":"country.usa","role":"attack","mass":10.4},
+    {"id":"ah1z","name":"AH-1Z Viper","origin":"country.usa","role":"attack","mass":8.4},
+    {"id":"uh60","name":"UH-60 Black Hawk","origin":"country.usa","role":"transport","mass":10.7},
+    {"id":"ch47","name":"CH-47 Chinook","origin":"country.usa","role":"heavyTransport","mass":22.7},
+    {"id":"v22","name":"V-22 Osprey","origin":"country.usa","role":"tiltrotor","mass":27.4},
+    {"id":"mi24","name":"Mi-24 Hind","origin":"country.russia","role":"attackTransport","mass":11.5},
+    {"id":"mi28","name":"Mi-28 Havoc","origin":"country.russia","role":"attack","mass":11.7},
+    {"id":"ka52","name":"Ka-52 Alligator","origin":"country.russia","role":"reconAttack","mass":10.8},
+    {"id":"mi8","name":"Mi-8","origin":"country.russia","role":"transport","mass":12.0},
+    {"id":"mi17","name":"Mi-17","origin":"country.russia","role":"transport","mass":13.0},
+    {"id":"z10","name":"Z-10","origin":"country.china","role":"attack","mass":7.0},
+    {"id":"z20","name":"Z-20","origin":"country.china","role":"transport","mass":10.0},
+    {"id":"tiger","name":"Tiger","origin":"country.france","originCountryIds":["country.france","country.germany"],"role":"attack","mass":6.6},
+    {"id":"nh90","name":"NH90","origin":"country.germany","originCountryIds":["country.germany","country.france","country.italy"],"role":"transport","mass":10.6}
+  ],
+  "bombers": [
+    {"id":"b2","name":"B-2 Spirit","origin":"country.usa","role":"stealthStrategic","mass":71.7},
+    {"id":"b21","name":"B-21 Raider","origin":"country.usa","role":"stealthStrategic","mass":68.0},
+    {"id":"b52h","name":"B-52H Stratofortress","origin":"country.usa","role":"heavyCruiseCarrier","mass":83.3},
+    {"id":"b1b","name":"B-1B Lancer","origin":"country.usa","role":"supersonic","mass":87.1},
+    {"id":"tu160","name":"Tu-160","origin":"country.russia","role":"supersonic","mass":110.0},
+    {"id":"tu95ms","name":"Tu-95MS","origin":"country.russia","role":"heavyCruiseCarrier","mass":90.0},
+    {"id":"tu22m3","name":"Tu-22M3","origin":"country.russia","role":"maritimeStrike","mass":54.0},
+    {"id":"h6k","name":"H-6K","origin":"country.china","role":"heavyCruiseCarrier","mass":37.2}
+  ],
+  "airDefense": [
+    {"id":"patriot","name":"Patriot","origin":"country.usa","role":"longRangeAbm","rangeKm":160},
+    {"id":"s400","name":"S-400","origin":"country.russia","role":"longRangeAbm","rangeKm":250},
+    {"id":"bukm3","name":"Buk-M3","origin":"country.russia","role":"mobileMedium","rangeKm":70},
+    {"id":"iron_dome","name":"Iron Dome","origin":"country.israel","role":"pointDefense","rangeKm":45},
+    {"id":"nasams","name":"NASAMS","origin":"country.norway","originCountryIds":["country.norway","country.usa"],"role":"networkMedium","rangeKm":50},
+    {"id":"spyder","name":"SPYDER","origin":"country.israel","role":"rapidMedium","rangeKm":80}
+  ],
+  "tanks": [
+    {"id":"m1a2","name":"M1A2 Abrams","origin":"country.usa","role":"heavy","mass":66.8},
+    {"id":"leopard2","name":"Leopard 2","origin":"country.germany","role":"balanced","mass":64.5},
+    {"id":"t90","name":"T-90","origin":"country.russia","role":"massProduction","mass":46.5},
+    {"id":"t14","name":"T-14 Armata","origin":"country.russia","role":"advanced","mass":55.0},
+    {"id":"challenger2","name":"Challenger 2","origin":"country.uk","role":"heavy","mass":64.0},
+    {"id":"leclerc","name":"Leclerc","origin":"country.france","role":"fastAutoloader","mass":57.4},
+    {"id":"merkava","name":"Merkava","origin":"country.israel","role":"urbanSurvivability","mass":65.0},
+    {"id":"type99","name":"Type 99","origin":"country.china","role":"balanced","mass":55.0},
+    {"id":"k2","name":"K2 Black Panther","origin":"country.korea","role":"precisionMobility","mass":55.0}
+  ]
+}
