@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import bpy
-from mathutils import Vector
 
 PALETTE = {
     "body": (0.12, 0.16, 0.19, 1.0),
@@ -141,7 +140,7 @@ def join_and_export(output: Path, archetype: str, lod: int) -> None:
     root["generated_by"] = "Blender procedural pipeline"
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     output.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_materials="EXPORT")
+    bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLTF_BINARY", use_selection=True, export_apply=True, export_yup=True, export_materials="EXPORT")
 
 def main() -> None:
     parser = argparse.ArgumentParser()
