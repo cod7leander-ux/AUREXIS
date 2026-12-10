@@ -1,5 +1,5 @@
 extends SceneTree
-# Headless contract for 3D unit LOD batches and Jolt collision proxies.
+# Headless contract for Blender assets, 3D unit LOD batches and Jolt proxies.
 
 func _initialize() -> void:
 	var bridge: Node = load("res://scripts/data/AurexisDataBridge.gd").new()
@@ -33,6 +33,9 @@ func _initialize() -> void:
 	if not bool(report.get("joltBackend", false)):
 		_fail("Unit collision layer is not running on Jolt")
 		return
+	if int(report.get("blenderAssets", 0)) < 4 or int(report.get("lod", -1)) != 0:
+		_fail("High quality did not load Blender LOD0 assets: %s" % report)
+		return
 	var air_position: Vector3 = layer.world_position(production.spawned_units[2], bridge.get_by_id("units", "unit.fighter"))
 	var land_position: Vector3 = layer.world_position(production.spawned_units[0], bridge.get_by_id("units", "unit.infantry"))
 	if air_position.y <= land_position.y:
@@ -41,6 +44,9 @@ func _initialize() -> void:
 	layer.apply_quality("low")
 	if int(layer.last_report.get("collisionProxies", 0)) > int(layer.COLLISION_LIMITS["low"]):
 		_fail("Low quality collision budget was ignored")
+		return
+	if int(layer.last_report.get("lod", -1)) != 2 or int(layer.last_report.get("blenderAssets", 0)) < 8:
+		_fail("Low quality did not switch to Blender LOD2 assets: %s" % layer.last_report)
 		return
 	print("AUREXIS_UNIT_VISUAL_SMOKE=", JSON.stringify(layer.last_report))
 	print("AUREXIS_UNIT_VISUAL_SMOKE_OK")
