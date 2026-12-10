@@ -59,10 +59,12 @@ func _ready() -> void:
 	hud.name = "PortraitStrategicHud"
 	add_child(hud)
 	hud.apply_world_report(report)
+	hud.set_quality(DEFAULT_GRAPHICS_QUALITY)
 	hud.city_pressed.connect(_open_capital_production)
 	hud.market_pressed.connect(_open_fighter_market)
 	hud.save_pressed.connect(_manual_save)
 	hud.load_pressed.connect(_manual_load)
+	hud.quality_requested.connect(_on_quality_requested)
 	_setup_simulation()
 	_setup_production_screen()
 	_setup_arms_market_screen()
@@ -167,7 +169,7 @@ func _on_country_chosen(country_id: String) -> void:
 		clock.set_paused(false)
 	if hud != null:
 		hud.set_campaign_active(true)
-		hud.set_status("CAMPAIGN ACTIVE   -   %d UNITS DEPLOYED" % production.spawned_units.size(), Color(0.35, 0.87, 0.59))
+		hud.set_status("CAMPAIGN ACTIVE  •  %d UNITS DEPLOYED" % production.spawned_units.size(), Color(0.35, 0.87, 0.59))
 	print("AUREXIS campaign started as ", country_id, " forces=", forces)
 
 func buy_fighter(unit_id: String) -> Dictionary:
@@ -201,6 +203,11 @@ func _on_market_purchase(result: Dictionary) -> void:
 		hud.set_status("EXPORT CONTRACT SIGNED", Color(0.35, 0.87, 0.59))
 	else:
 		hud.set_status("PURCHASE REFUSED: %s" % String(result.get("reason", "unknown")).to_upper(), Color(1.0, 0.35, 0.28))
+
+func _on_quality_requested(tier: String) -> void:
+	set_graphics_quality(tier)
+	if hud != null:
+		hud.set_status("GRAPHICS QUALITY  •  %s" % tier.to_upper(), Color(0.42, 0.86, 0.92))
 
 func _manual_save() -> void:
 	if save_game == null or player_country_id.is_empty():
@@ -244,6 +251,8 @@ func set_graphics_quality(tier: String) -> void:
 		impact_vfx.apply_quality(tier)
 	if unit_layer != null:
 		unit_layer.apply_quality(tier)
+	if hud != null:
+		hud.set_quality(tier)
 
 func graphics_quality() -> String:
 	return atmosphere.quality if atmosphere != null else DEFAULT_GRAPHICS_QUALITY
