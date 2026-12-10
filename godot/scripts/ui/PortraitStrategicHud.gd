@@ -1,9 +1,10 @@
 extends CanvasLayer
 # Premium portrait-first strategic HUD. Keeps the map readable while exposing
-# the live production, market, save/load and graphics controls as thumb targets.
+# the live production, markets, save/load and graphics controls as thumb targets.
 
 signal city_pressed
 signal market_pressed
+signal missile_pressed
 signal save_pressed
 signal load_pressed
 signal quality_requested(tier: String)
@@ -15,6 +16,7 @@ var status_label: Label
 var counts_label: Label
 var city_button: Button
 var market_button: Button
+var missile_button: Button
 var save_button: Button
 var load_button: Button
 var quality_button: Button
@@ -93,7 +95,7 @@ func _build_bottom_dock(root: Control) -> void:
 	frame.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	frame.offset_left = 10.0
 	frame.offset_right = -10.0
-	frame.offset_top = -205.0
+	frame.offset_top = -270.0
 	frame.offset_bottom = -10.0
 	frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	frame.add_theme_stylebox_override("panel", TacticalUiTheme.panel_style(TacticalUiTheme.BORDER_CYAN, 24, Color(0.010, 0.028, 0.050, 0.965)))
@@ -127,6 +129,13 @@ func _build_bottom_dock(root: Control) -> void:
 	market_button.disabled = true
 	market_button.pressed.connect(_emit_market)
 	primary.add_child(market_button)
+	missile_button = _action_button("➤  MISSILE COMMAND", TacticalUiTheme.RED)
+	missile_button.disabled = true
+	missile_button.pressed.connect(_emit_missile)
+	primary.add_child(missile_button)
+	quality_button = _action_button("QUALITY  HIGH", TacticalUiTheme.BORDER_CYAN)
+	quality_button.pressed.connect(_cycle_quality)
+	primary.add_child(quality_button)
 	var secondary := HBoxContainer.new()
 	secondary.alignment = BoxContainer.ALIGNMENT_CENTER
 	secondary.add_theme_constant_override("separation", 8)
@@ -138,15 +147,11 @@ func _build_bottom_dock(root: Control) -> void:
 	load_button = _compact_button("LOAD")
 	load_button.pressed.connect(_emit_load)
 	secondary.add_child(load_button)
-	quality_button = _compact_button("QUALITY  HIGH")
-	quality_button.custom_minimum_size.x = 190.0
-	quality_button.pressed.connect(_cycle_quality)
-	secondary.add_child(quality_button)
 
 func _action_button(text: String, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(0, 62)
+	button.custom_minimum_size = Vector2(0, 58)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TacticalUiTheme.apply_button(button, accent)
 	return button
@@ -154,7 +159,7 @@ func _action_button(text: String, accent: Color) -> Button:
 func _compact_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(116, 54)
+	button.custom_minimum_size = Vector2(132, 50)
 	TacticalUiTheme.apply_button(button, TacticalUiTheme.BORDER_CYAN)
 	return button
 
@@ -163,6 +168,9 @@ func _emit_city() -> void:
 
 func _emit_market() -> void:
 	market_pressed.emit()
+
+func _emit_missile() -> void:
+	missile_pressed.emit()
 
 func _emit_save() -> void:
 	save_pressed.emit()
@@ -193,6 +201,8 @@ func set_campaign_active(active: bool) -> void:
 		city_button.disabled = not active
 	if market_button != null:
 		market_button.disabled = not active
+	if missile_button != null:
+		missile_button.disabled = not active
 	if save_button != null:
 		save_button.disabled = not active
 
