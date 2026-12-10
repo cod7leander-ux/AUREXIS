@@ -7,6 +7,9 @@ on:
       - 'data/missiles/**'
       - 'godot/scripts/world/StrategicMissileLayer.gd'
       - 'godot/scripts/data/AurexisDataBridge.gd'
+      - 'godot/scripts/sim/AurexisMissileProgram.gd'
+      - 'godot/scripts/sim/AurexisSaveGame.gd'
+      - 'godot/scripts/AurexisGodotRoot.gd'
       - 'godot/tests/Missile*Smoke.gd'
       - 'tools/blender/*missile*'
       - 'tools/sync-godot-data.mjs'
@@ -50,12 +53,19 @@ jobs:
         run: timeout 210s godot-bin/godot --headless --editor --path godot --quit 2>&1 | tee missile-04-import.log
       - name: Validate missile catalogue
         run: |
+          set -o pipefail
           godot-bin/godot --headless --path godot --quit-after 180 --script res://tests/MissileCatalogSmoke.gd 2>&1 | tee missile-05-catalog.log
           grep -q AUREXIS_MISSILE_CATALOG_SMOKE_OK missile-05-catalog.log
       - name: Validate missile and launcher visuals
         run: |
+          set -o pipefail
           godot-bin/godot --headless --path godot --quit-after 180 --script res://tests/MissileVisualSmoke.gd 2>&1 | tee missile-06-visual.log
           grep -q AUREXIS_MISSILE_VISUAL_SMOKE_OK missile-06-visual.log
+      - name: Validate missile procurement, save and strategic strike
+        run: |
+          set -o pipefail
+          godot-bin/godot --headless --path godot --quit-after 240 --script res://tests/MissileProgramSmoke.gd 2>&1 | tee missile-07-program.log
+          grep -q AUREXIS_MISSILE_PROGRAM_SMOKE_OK missile-07-program.log
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
