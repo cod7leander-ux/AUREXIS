@@ -1,11 +1,12 @@
-; AUREXIS next-generation Godot project.
-; The existing TypeScript/Capacitor game remains in the repository while this
-; Godot 4.7 migration is built out on main in parallel.
+; AUREXIS active Godot project.
+; The retired TypeScript/Canvas/Capacitor client is no longer part of the
+; product or build pipeline.
 config_version=5
 
 [application]
-config/name="AUREXIS Godot"
-config/description="AUREXIS next-generation 3D/2.5D military strategy client"
+config/name="AUREXIS"
+config/description="AUREXIS 3D military strategy game"
+config/version="1.0.0"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "Mobile", "Forward Plus")
 config/icon="res://icon.svg"
