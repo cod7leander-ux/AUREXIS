@@ -3,18 +3,30 @@ name: Godot Bootstrap
 on:
   push:
     branches: [main]
-    paths: ['godot/**','data/**','tools/sync-godot-data.mjs','tools/fetch-godot-stack.mjs','tools/install-godot-runtime-addons.sh','.github/workflows/godot-bootstrap.yml','docs/GODOT_MIGRATION.md']
+    paths: ['godot/**','data/**','tools/sync-godot-data.mjs','tools/fetch-godot-stack.mjs','tools/install-godot-runtime-addons.sh','tools/blender/**','.github/workflows/godot-bootstrap.yml','docs/GODOT_MIGRATION.md']
   workflow_dispatch:
 permissions: {contents: read, issues: write}
 defaults: {run: {shell: bash}}
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Validate and stage gameplay data
         run: set -o pipefail; { node tools/sync-godot-data.mjs --check && node tools/sync-godot-data.mjs; } 2>&1 | tee godot-00-data.log
+      - name: Install Blender for procedural asset generation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version | head -n 2 | tee godot-01-blender-version.log
+      - name: Generate and validate Blender GLB unit assets
+        run: |
+          set -o pipefail
+          blender --background --factory-startup --python tools/blender/generate_aurexis_models.py -- --output godot/assets/generated/units 2>&1 | tee godot-01b-blender-generate.log
+          grep -q AUREXIS_BLENDER_MODELS_OK godot-01b-blender-generate.log
+          blender --background --factory-startup --python tools/blender/validate_aurexis_models.py 2>&1 | tee godot-01c-blender-validate.log
+          grep -q AUREXIS_BLENDER_ASSET_SMOKE_OK godot-01c-blender-validate.log
       - name: Download Godot 4.7.2 Linux editor
         run: |
           curl -fsSL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
@@ -75,7 +87,7 @@ jobs:
             echo
             echo "### Error lines"
             echo '```'
-            grep -HnE 'SCRIPT ERROR|Parse Error|ERROR:|FAILED|Unknown|Invalid call|not found' godot-*.log 2>/dev/null | tail -n 120 || true
+            grep -HnE 'SCRIPT ERROR|Parse Error|ERROR:|FAILED|Unknown|Invalid call|not found|Traceback|RuntimeError' godot-*.log 2>/dev/null | tail -n 160 || true
             echo '```'
             for log in godot-*.log; do
               [ -f "$log" ] || continue
