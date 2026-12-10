@@ -5,6 +5,8 @@ extends CanvasLayer
 signal closed
 signal order_submitted(result: Dictionary)
 
+const TacticalUiTheme = preload("res://scripts/ui/TacticalUiTheme.gd")
+
 var production: Node = null
 var economy: Node = null
 var country_id: String = ""
@@ -42,7 +44,7 @@ func open_city(target_country_id: String, target_city_id: String) -> bool:
 	city_id = target_city_id
 	if _root != null:
 		_root.visible = true
-	_refresh()
+		_refresh()
 	return true
 
 func hide_screen() -> void:
@@ -55,9 +57,10 @@ func catalog_entries(kind: String) -> Array[Dictionary]:
 	if production == null or country_id.is_empty() or city_id.is_empty():
 		return result
 	var table_name := "units" if kind == "unit" else "buildings"
-	for definition in _as_array(AurexisDataBridge.get_table(table_name)):
-		if not definition is Dictionary:
+	for definition_value in _as_array(AurexisDataBridge.get_table(table_name)):
+		if not (definition_value is Dictionary):
 			continue
+		var definition: Dictionary = definition_value
 		var def_id := String(definition.get("id", ""))
 		if def_id.is_empty():
 			continue
@@ -66,17 +69,19 @@ func catalog_entries(kind: String) -> Array[Dictionary]:
 			"kind": kind,
 			"id": def_id,
 			"label": _humanise(definition),
+			"category": String(definition.get("category", definition.get("role", kind))).replace("_", " ").to_upper(),
 			"cost": Dictionary(definition.get("cost", {})).duplicate(true),
 			"hours": maxf(1.0, float(definition.get("buildTimeHours", 1.0))),
 			"available": bool(check.get("ok", false)),
 			"reason": String(check.get("reason", "")),
 		})
-	result.sort_custom(func(a, b):
-		if bool(a["available"]) != bool(b["available"]):
-			return bool(a["available"])
-		return String(a["label"]).to_lower() < String(b["label"]).to_lower()
-	)
+	result.sort_custom(Callable(self, "_catalogue_before"))
 	return result
+
+func _catalogue_before(a: Dictionary, b: Dictionary) -> bool:
+	if bool(a.get("available", false)) != bool(b.get("available", false)):
+		return bool(a.get("available", false))
+	return String(a.get("label", "")).to_lower() < String(b.get("label", "")).to_lower()
 
 func purchase(kind: String, def_id: String) -> Dictionary:
 	if production == null or country_id.is_empty() or city_id.is_empty():
@@ -85,7 +90,8 @@ func purchase(kind: String, def_id: String) -> Dictionary:
 	emit_signal("order_submitted", result.duplicate(true))
 	if _status != null:
 		_status.text = "ORDER ACCEPTED" if bool(result.get("ok", false)) else "UNAVAILABLE: %s" % String(result.get("reason", "unknown")).replace("_", " ").to_upper()
-	_refresh()
+		_status.add_theme_color_override("font_color", TacticalUiTheme.GREEN if bool(result.get("ok", false)) else TacticalUiTheme.RED)
+		_refresh()
 	return result
 
 func queue_entries() -> Array[Dictionary]:
@@ -104,73 +110,79 @@ func _build_ui() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 	var shade := ColorRect.new()
-	shade.color = Color(0.006, 0.015, 0.028, 0.98)
+	shade.color = Color(0.004, 0.012, 0.026, 0.985)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(shade)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 42)
-	margin.add_theme_constant_override("margin_bottom", 26)
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 18)
 	_root.add_child(margin)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", TacticalUiTheme.panel_style(TacticalUiTheme.BORDER_GOLD, 22, TacticalUiTheme.PANEL))
+	margin.add_child(frame)
+	var inner := MarginContainer.new()
+	inner.add_theme_constant_override("margin_left", 16)
+	inner.add_theme_constant_override("margin_right", 16)
+	inner.add_theme_constant_override("margin_top", 14)
+	inner.add_theme_constant_override("margin_bottom", 14)
+	frame.add_child(inner)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	margin.add_child(column)
+	column.add_theme_constant_override("separation", 10)
+	inner.add_child(column)
 	var header := HBoxContainer.new()
 	column.add_child(header)
 	_title = Label.new()
 	_title.text = "CITY PRODUCTION"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.add_theme_font_size_override("font_size", 28)
-	_title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	TacticalUiTheme.apply_title(_title, 27)
 	header.add_child(_title)
 	var close := Button.new()
 	close.text = "CLOSE"
+	close.custom_minimum_size = Vector2(116, 52)
+	TacticalUiTheme.apply_button(close, TacticalUiTheme.BORDER_GOLD)
 	close.pressed.connect(hide_screen)
 	header.add_child(close)
 	_resources = Label.new()
-	_resources.add_theme_font_size_override("font_size", 16)
-	_resources.add_theme_color_override("font_color", Color(0.56, 0.82, 0.88))
 	_resources.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	TacticalUiTheme.apply_body(_resources, 15, TacticalUiTheme.CYAN)
 	column.add_child(_resources)
 	_status = Label.new()
-	_status.text = "SELECT AN ITEM TO ADD IT TO THE LIVE QUEUE"
-	_status.add_theme_color_override("font_color", Color(0.66, 0.74, 0.77))
+	_status.text = "SELECT A UNIT OR FACILITY TO ADD IT TO THE LIVE QUEUE"
+	TacticalUiTheme.apply_body(_status, 14, TacticalUiTheme.MUTED)
 	column.add_child(_status)
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	TacticalUiTheme.apply_tabs(tabs)
 	column.add_child(tabs)
 	var catalogue_scroll := ScrollContainer.new()
 	catalogue_scroll.name = "BUY"
 	tabs.add_child(catalogue_scroll)
 	_catalogue = VBoxContainer.new()
 	_catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_catalogue.add_theme_constant_override("separation", 8)
+	_catalogue.add_theme_constant_override("separation", 10)
 	catalogue_scroll.add_child(_catalogue)
 	var queue_scroll := ScrollContainer.new()
 	queue_scroll.name = "QUEUE"
 	tabs.add_child(queue_scroll)
 	_queue_list = VBoxContainer.new()
 	_queue_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_queue_list.add_theme_constant_override("separation", 8)
+	_queue_list.add_theme_constant_override("separation", 10)
 	queue_scroll.add_child(_queue_list)
 
 func _refresh() -> void:
 	if _root == null or city_id.is_empty():
 		return
 	var city_def := AurexisDataBridge.get_by_id("cities", city_id)
-	_title.text = "%s  /  PRODUCTION" % _humanise(city_def).to_upper()
+	_title.text = "%s / PRODUCTION" % _humanise(city_def).to_upper()
 	var state: Variant = economy.get_state(country_id) if economy != null else null
 	if state != null:
 		_resources.text = "MONEY %.0f   MATERIALS %.0f   FUEL %.0f   AMMO %.0f   MANPOWER %.0f" % [state.amount("money"), state.amount("materials"), state.amount("fuel"), state.amount("ammunition"), state.amount("manpower")]
 	_clear(_catalogue)
 	for kind in ["unit", "building"]:
-		var heading := Label.new()
-		heading.text = "UNITS" if kind == "unit" else "FACILITIES"
-		heading.add_theme_font_size_override("font_size", 21)
-		heading.add_theme_color_override("font_color", Color(0.93, 0.68, 0.25))
-		_catalogue.add_child(heading)
+		_catalogue.add_child(TacticalUiTheme.make_section_label("UNITS" if kind == "unit" else "FACILITIES"))
 		for entry in catalog_entries(kind):
 			_catalogue.add_child(_catalogue_row(entry))
 	_clear(_queue_list)
@@ -179,38 +191,67 @@ func _refresh() -> void:
 		var empty := Label.new()
 		empty.text = "NO ACTIVE ORDERS"
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		TacticalUiTheme.apply_body(empty, 16, TacticalUiTheme.MUTED)
 		_queue_list.add_child(empty)
 	else:
 		for entry in entries:
 			_queue_list.add_child(_queue_row(entry))
 
 func _catalogue_row(entry: Dictionary) -> Control:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", TacticalUiTheme.card_style(TacticalUiTheme.CYAN if bool(entry.get("available", false)) else TacticalUiTheme.MUTED, bool(entry.get("available", false))))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+	var icon := Label.new()
+	icon.text = "⚙" if String(entry.get("kind", "")) == "building" else "◆"
+	icon.custom_minimum_size = Vector2(48, 70)
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	TacticalUiTheme.apply_body(icon, 28, TacticalUiTheme.GOLD)
+	row.add_child(icon)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
+	var title := Label.new()
+	title.text = String(entry.get("label", "")).to_upper()
+	TacticalUiTheme.apply_body(title, 18, Color(0.88, 0.98, 1.0))
+	text.add_child(title)
+	var meta := Label.new()
+	meta.text = "%s   %.0f HOURS" % [String(entry.get("category", "")), float(entry.get("hours", 0.0))]
+	TacticalUiTheme.apply_body(meta, 13, TacticalUiTheme.MUTED)
+	text.add_child(meta)
+	var cost := Label.new()
+	cost.text = _cost_text(Dictionary(entry.get("cost", {})))
+	TacticalUiTheme.apply_body(cost, 13, TacticalUiTheme.CYAN)
+	text.add_child(cost)
 	var button := Button.new()
-	var cost_text := _cost_text(Dictionary(entry.get("cost", {})))
-	button.text = "%s\n%s  -  %.0f HOURS" % [String(entry.get("label", "")), cost_text, float(entry.get("hours", 0.0))]
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.custom_minimum_size = Vector2(0, 78)
-	button.add_theme_font_size_override("font_size", 18)
+	button.text = "BUY" if bool(entry.get("available", false)) else String(entry.get("reason", "LOCKED")).replace("_", " ").to_upper()
+	button.custom_minimum_size = Vector2(108, 70)
 	button.disabled = not bool(entry.get("available", false))
-	if button.disabled:
-		button.tooltip_text = String(entry.get("reason", "unavailable")).replace("_", " ").capitalize()
+	TacticalUiTheme.apply_button(button, TacticalUiTheme.GOLD if bool(entry.get("available", false)) else TacticalUiTheme.MUTED)
 	button.pressed.connect(purchase.bind(String(entry.get("kind", "")), String(entry.get("id", ""))))
-	return button
+	row.add_child(button)
+	return panel
 
 func _queue_row(entry: Dictionary) -> Control:
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", TacticalUiTheme.card_style(TacticalUiTheme.BORDER_GOLD, true))
 	var column := VBoxContainer.new()
 	panel.add_child(column)
 	var label := Label.new()
 	label.text = "%s  /  %s" % [String(entry.get("defId", "")).trim_prefix("unit.").trim_prefix("building.").replace("_", " ").to_upper(), String(entry.get("kind", "")).to_upper()]
+	TacticalUiTheme.apply_body(label, 17, Color(0.90, 0.98, 1.0))
 	column.add_child(label)
 	var progress := ProgressBar.new()
 	var total := maxf(1.0, float(entry.get("totalHours", 1.0)))
 	progress.value = (1.0 - float(entry.get("remainingHours", 0.0)) / total) * 100.0
 	progress.show_percentage = true
+	TacticalUiTheme.apply_progress(progress)
 	column.add_child(progress)
 	var cancel := Button.new()
 	cancel.text = "CANCEL / 50% REFUND"
+	TacticalUiTheme.apply_button(cancel, TacticalUiTheme.RED)
 	cancel.pressed.connect(_cancel_order.bind(int(entry.get("id", 0))))
 	column.add_child(cancel)
 	return panel
@@ -218,6 +259,7 @@ func _queue_row(entry: Dictionary) -> Control:
 func _cancel_order(order_id: int) -> void:
 	if production != null and production.cancel(order_id, 0.5):
 		_status.text = "ORDER CANCELLED - 50% REFUNDED"
+		_status.add_theme_color_override("font_color", TacticalUiTheme.GOLD)
 	_refresh()
 
 func _on_production_changed(_entry: Dictionary) -> void:
@@ -225,6 +267,7 @@ func _on_production_changed(_entry: Dictionary) -> void:
 
 func _on_production_completed(_entry: Dictionary, _result: Dictionary) -> void:
 	_status.text = "PRODUCTION COMPLETE"
+	_status.add_theme_color_override("font_color", TacticalUiTheme.GREEN)
 	_refresh()
 
 func _cost_text(cost: Dictionary) -> String:
