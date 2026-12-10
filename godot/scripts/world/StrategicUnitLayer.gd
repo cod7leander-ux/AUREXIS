@@ -1,15 +1,13 @@
 extends Node3D
 # Data-driven 3D presentation for live strategic units.
-#
-# Blender-generated GLBs are preferred for the five strategic archetypes. Each
-# quality tier selects an explicit LOD. Primitive meshes remain a safe fallback
-# for local checkouts that have not run the Blender pipeline yet.
+# Model-specific fighter GLBs are preferred; archetype GLBs remain the fallback.
 
 const MAP_SCALE := 6.0
 const QUALITY_LIMITS := {"low": 280, "medium": 700, "high": 1500, "ultra": 3000}
 const COLLISION_LIMITS := {"low": 32, "medium": 64, "high": 96, "ultra": 144}
 const ARCHETYPES := ["infantry", "armor", "air", "naval", "support"]
 const GENERATED_ROOT := "res://assets/generated/units"
+const FIGHTER_ROOT := "res://assets/generated/fighters"
 
 var production: Node = null
 var quality: String = "high"
@@ -19,6 +17,7 @@ var visual_count: int = 0
 var collision_count: int = 0
 var last_report: Dictionary = {}
 var generated_meshes: Dictionary = {}
+var specific_fighter_assets: Dictionary = {}
 
 func setup(production_service: Node, tier: String = "high") -> void:
 	production = production_service
@@ -48,8 +47,6 @@ func refresh() -> Dictionary:
 		last_report = _report()
 		return last_report
 	var grouped: Dictionary = {}
-	for archetype in ARCHETYPES:
-		grouped[archetype] = []
 	var visual_limit := int(QUALITY_LIMITS.get(quality, QUALITY_LIMITS["high"]))
 	for unit_value in production.spawned_units:
 		if not (unit_value is Dictionary):
@@ -58,14 +55,19 @@ func refresh() -> Dictionary:
 		if float(unit.get("hp", 0.0)) <= 0.0 or visual_count >= visual_limit:
 			continue
 		var definition: Dictionary = AurexisDataBridge.get_by_id("units", str(unit.get("defId", "")))
-		var archetype := _archetype(definition)
-		var group: Array = grouped[archetype]
+		var visual_key := _visual_key(definition)
+		if not grouped.has(visual_key):
+			grouped[visual_key] = []
+		var group: Array = grouped[visual_key]
 		group.append(unit)
-		grouped[archetype] = group
+		grouped[visual_key] = group
 		visual_count += 1
-	for archetype in ARCHETYPES:
-		var units: Array = grouped[archetype]
-		_build_batch(archetype, units)
+	var keys: Array = grouped.keys()
+	keys.sort()
+	for visual_key_value in keys:
+		var visual_key := str(visual_key_value)
+		var units: Array = grouped[visual_key]
+		_build_batch(visual_key, units)
 	_build_collision_proxies()
 	last_report = _report()
 	return last_report
@@ -82,10 +84,10 @@ func world_position(unit: Dictionary, definition: Dictionary = {}) -> Vector3:
 		height = 1.8
 	return Vector3(float(unit.get("lon", 0.0)) * MAP_SCALE, height, -float(unit.get("lat", 0.0)) * MAP_SCALE)
 
-func _build_batch(archetype: String, units: Array) -> void:
+func _build_batch(visual_key: String, units: Array) -> void:
 	if units.is_empty():
 		return
-	var mesh: Mesh = _mesh_for(archetype)
+	var mesh: Mesh = _mesh_for_key(visual_key)
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
@@ -94,16 +96,17 @@ func _build_batch(archetype: String, units: Array) -> void:
 	for index in range(units.size()):
 		var unit: Dictionary = units[index]
 		var definition: Dictionary = AurexisDataBridge.get_by_id("units", str(unit.get("defId", "")))
+		var archetype := _archetype(definition)
 		var scale := _scale_for(archetype, definition)
 		var transform := Transform3D(Basis().scaled(scale), world_position(unit, definition))
 		multimesh.set_instance_transform(index, transform)
 		multimesh.set_instance_color(index, _owner_color(str(unit.get("ownerId", ""))))
 	var instance := MultiMeshInstance3D.new()
-	instance.name = "%sUnits" % archetype.capitalize()
+	instance.name = "%sUnits" % visual_key.replace(":", "_").capitalize()
 	instance.multimesh = multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality in ["high", "ultra"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
-	batches[archetype] = instance
+	batches[visual_key] = instance
 
 func _build_collision_proxies() -> void:
 	if collision_root == null or production == null:
@@ -134,6 +137,31 @@ func _build_collision_proxies() -> void:
 		collision_root.add_child(body)
 		collision_count += 1
 
+func _visual_key(definition: Dictionary) -> String:
+	var definition_id := str(definition.get("id", ""))
+	if definition_id.begins_with("unit.fighter."):
+		return "fighter:%s" % definition_id.trim_prefix("unit.fighter.")
+	return _archetype(definition)
+
+func _mesh_for_key(visual_key: String) -> Mesh:
+	if visual_key.begins_with("fighter:"):
+		var fighter_id := visual_key.trim_prefix("fighter:")
+		var fighter_mesh: Mesh = _generated_fighter_mesh(fighter_id, _lod_for_quality())
+		if fighter_mesh != null:
+			return fighter_mesh
+	return _mesh_for(visual_key if visual_key in ARCHETYPES else "air")
+
+func _generated_fighter_mesh(fighter_id: String, lod: int) -> Mesh:
+	var cache_key := "fighter:%s:%d" % [fighter_id, lod]
+	if generated_meshes.has(cache_key):
+		return generated_meshes[cache_key] as Mesh
+	var path := "%s/%s_lod%d.glb" % [FIGHTER_ROOT, fighter_id, lod]
+	var mesh: Mesh = _load_glb_mesh(path)
+	if mesh != null:
+		generated_meshes[cache_key] = mesh
+		specific_fighter_assets[cache_key] = true
+	return mesh
+
 func _mesh_for(archetype: String) -> Mesh:
 	var generated: Mesh = _generated_mesh(archetype, _lod_for_quality())
 	if generated != null:
@@ -145,6 +173,12 @@ func _generated_mesh(archetype: String, lod: int) -> Mesh:
 	if generated_meshes.has(cache_key):
 		return generated_meshes[cache_key] as Mesh
 	var path := "%s/%s_lod%d.glb" % [GENERATED_ROOT, archetype, lod]
+	var mesh: Mesh = _load_glb_mesh(path)
+	if mesh != null:
+		generated_meshes[cache_key] = mesh
+	return mesh
+
+func _load_glb_mesh(path: String) -> Mesh:
 	if not ResourceLoader.exists(path):
 		return null
 	var packed_value: Variant = load(path)
@@ -152,8 +186,6 @@ func _generated_mesh(archetype: String, lod: int) -> Mesh:
 		return null
 	var root: Node = (packed_value as PackedScene).instantiate()
 	var mesh: Mesh = _find_mesh(root)
-	if mesh != null:
-		generated_meshes[cache_key] = mesh
 	root.free()
 	return mesh
 
@@ -168,10 +200,8 @@ func _find_mesh(node: Node) -> Mesh:
 	return null
 
 func _lod_for_quality() -> int:
-	if quality == "low":
-		return 2
-	if quality == "medium":
-		return 1
+	if quality == "low": return 2
+	if quality == "medium": return 1
 	return 0
 
 func _fallback_mesh(archetype: String) -> PrimitiveMesh:
@@ -181,91 +211,45 @@ func _fallback_mesh(archetype: String) -> PrimitiveMesh:
 	material.roughness = 0.48
 	material.vertex_color_use_as_albedo = true
 	if archetype == "air":
-		var mesh := PrismMesh.new()
-		mesh.size = Vector3(7.2, 1.1, 6.0)
-		mesh.material = material
-		return mesh
+		var mesh := PrismMesh.new(); mesh.size = Vector3(7.2, 1.1, 6.0); mesh.material = material; return mesh
 	if archetype == "naval":
-		var mesh := PrismMesh.new()
-		mesh.size = Vector3(4.0, 2.1, 10.0)
-		mesh.material = material
-		return mesh
+		var mesh := PrismMesh.new(); mesh.size = Vector3(4.0, 2.1, 10.0); mesh.material = material; return mesh
 	if archetype == "armor":
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(5.8, 2.2, 8.0)
-		mesh.material = material
-		return mesh
+		var mesh := BoxMesh.new(); mesh.size = Vector3(5.8, 2.2, 8.0); mesh.material = material; return mesh
 	if archetype == "support":
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 2.0
-		mesh.bottom_radius = 2.4
-		mesh.height = 4.0
-		mesh.radial_segments = 8
-		mesh.material = material
-		return mesh
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 1.25
-	mesh.height = 4.5
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	mesh.material = material
-	return mesh
+		var mesh := CylinderMesh.new(); mesh.top_radius = 2.0; mesh.bottom_radius = 2.4; mesh.height = 4.0; mesh.radial_segments = 8; mesh.material = material; return mesh
+	var mesh := CapsuleMesh.new(); mesh.radius = 1.25; mesh.height = 4.5; mesh.radial_segments = 8; mesh.rings = 4; mesh.material = material; return mesh
 
 func _archetype(definition: Dictionary) -> String:
 	var domain := str(definition.get("domain", "land"))
-	if domain == "air":
-		return "air"
-	if domain == "sea":
-		return "naval"
+	if domain == "air": return "air"
+	if domain == "sea": return "naval"
 	var category := str(definition.get("category", ""))
 	var id := str(definition.get("id", ""))
-	if category in ["armored", "armor"] or "mbt" in id or "tank" in id or "ifv" in id:
-		return "armor"
-	if category in ["support", "artillery", "airDefense"] or "artillery" in id or "sam" in id:
-		return "support"
+	if category in ["armored", "armor"] or "mbt" in id or "tank" in id or "ifv" in id: return "armor"
+	if category in ["support", "artillery", "airDefense"] or "artillery" in id or "sam" in id: return "support"
 	return "infantry"
 
 func _scale_for(archetype: String, definition: Dictionary) -> Vector3:
 	var base := 1.0
 	var mass := float(definition.get("massTons", 0.0))
-	if mass > 0.0:
-		base = clampf(0.75 + log(1.0 + mass) * 0.12, 0.8, 2.2)
-	if archetype == "air":
-		return Vector3(base * 1.15, base, base * 1.15)
-	if archetype == "naval":
-		return Vector3(base, base, base * 1.25)
+	if mass > 0.0: base = clampf(0.75 + log(1.0 + mass) * 0.12, 0.8, 2.2)
+	if archetype == "air": return Vector3(base * 1.15, base, base * 1.15)
+	if archetype == "naval": return Vector3(base, base, base * 1.25)
 	return Vector3.ONE * base
 
 func _owner_color(owner_id: String) -> Color:
 	var country: Dictionary = AurexisDataBridge.get_by_id("countries", owner_id)
 	return Color.from_string(str(country.get("color", "#b9c6d8")), Color(0.72, 0.78, 0.85))
-
 func _normalise_quality(tier: String) -> String:
-	var value := tier.to_lower()
-	return value if value in QUALITY_LIMITS else "high"
-
+	var value := tier.to_lower(); return value if value in QUALITY_LIMITS else "high"
 func _clear_batches() -> void:
 	for instance_value in batches.values():
-		if instance_value is Node and is_instance_valid(instance_value):
-			(instance_value as Node).queue_free()
+		if instance_value is Node and is_instance_valid(instance_value): (instance_value as Node).queue_free()
 	batches.clear()
-
 func _clear_collisions() -> void:
-	if collision_root == null:
-		return
-	for child in collision_root.get_children():
-		child.queue_free()
-
-func _on_unit_spawned(_unit: Dictionary) -> void:
-	call_deferred("refresh")
-
+	if collision_root == null: return
+	for child in collision_root.get_children(): child.queue_free()
+func _on_unit_spawned(_unit: Dictionary) -> void: call_deferred("refresh")
 func _report() -> Dictionary:
-	return {
-		"quality": quality,
-		"visuals": visual_count,
-		"collisionProxies": collision_count,
-		"drawCalls": batches.size(),
-		"joltBackend": str(ProjectSettings.get_setting("physics/3d/physics_engine", "")) == "Jolt Physics",
-		"blenderAssets": generated_meshes.size(),
-		"lod": _lod_for_quality(),
-	}
+	return {"quality":quality,"visuals":visual_count,"collisionProxies":collision_count,"drawCalls":batches.size(),"joltBackend":str(ProjectSettings.get_setting("physics/3d/physics_engine", ""))=="Jolt Physics","blenderAssets":generated_meshes.size(),"fighterAssets":specific_fighter_assets.size(),"lod":_lod_for_quality()}
