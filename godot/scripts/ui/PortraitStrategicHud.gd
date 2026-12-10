@@ -1,9 +1,15 @@
 extends CanvasLayer
+# Premium portrait-first strategic HUD. Keeps the map readable while exposing
+# the live production, market, save/load and graphics controls as thumb targets.
 
 signal city_pressed
 signal market_pressed
 signal save_pressed
 signal load_pressed
+signal quality_requested(tier: String)
+
+const TacticalUiTheme = preload("res://scripts/ui/TacticalUiTheme.gd")
+const QUALITY_ORDER: Array[String] = ["low", "medium", "high", "ultra"]
 
 var status_label: Label
 var counts_label: Label
@@ -11,103 +17,176 @@ var city_button: Button
 var market_button: Button
 var save_button: Button
 var load_button: Button
+var quality_button: Button
+var _quality: String = "high"
 
 func _ready() -> void:
+	layer = 20
 	var root := Control.new()
 	root.name = "PortraitStrategicHud"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	var top_panel := PanelContainer.new()
-	top_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_panel.offset_bottom = 176.0
-	top_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var top_style := StyleBoxFlat.new()
-	top_style.bg_color = Color(0.015, 0.035, 0.065, 0.94)
-	top_style.border_color = Color(0.72, 0.53, 0.20, 0.88)
-	top_style.set_border_width_all(2)
-	top_style.corner_radius_bottom_left = 22
-	top_style.corner_radius_bottom_right = 22
-	top_panel.add_theme_stylebox_override("panel", top_style)
-	root.add_child(top_panel)
+	_build_top_command(root)
+	_build_bottom_dock(root)
+
+func _build_top_command(root: Control) -> void:
+	var frame := PanelContainer.new()
+	frame.name = "TopCommandFrame"
+	frame.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	frame.offset_left = 12.0
+	frame.offset_right = -12.0
+	frame.offset_top = 10.0
+	frame.offset_bottom = 190.0
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", TacticalUiTheme.panel_style(TacticalUiTheme.BORDER_GOLD, 24, Color(0.010, 0.026, 0.049, 0.955)))
+	root.add_child(frame)
 	var margin := MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
-	top_panel.add_child(margin)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	frame.add_child(margin)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", 7)
 	margin.add_child(column)
+	var title_row := HBoxContainer.new()
+	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(title_row)
+	var crest := Label.new()
+	crest.text = "◆"
+	TacticalUiTheme.apply_body(crest, 23, TacticalUiTheme.CYAN)
+	title_row.add_child(crest)
 	var title := Label.new()
-	title.text = "A U R E X I S   -   v1.0.0"
+	title.text = "A U R E X I S"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
-	column.add_child(title)
+	TacticalUiTheme.apply_title(title, 27)
+	title_row.add_child(title)
+	var version := Label.new()
+	version.text = "v1.0.0"
+	TacticalUiTheme.apply_body(version, 14, TacticalUiTheme.MUTED)
+	version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_row.add_child(version)
 	counts_label = Label.new()
-	counts_label.text = "Loading strategic database..."
+	counts_label.name = "StrategicCounts"
+	counts_label.text = "VERIFYING STRATEGIC DATABASE"
 	counts_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	counts_label.add_theme_font_size_override("font_size", 19)
-	counts_label.add_theme_color_override("font_color", Color(0.72, 0.85, 0.91))
+	TacticalUiTheme.apply_body(counts_label, 17, Color(0.74, 0.89, 0.94))
 	column.add_child(counts_label)
+	var divider := HSeparator.new()
+	divider.modulate = Color(0.48, 0.70, 0.77, 0.55)
+	column.add_child(divider)
 	status_label = Label.new()
+	status_label.name = "CommandStatus"
 	status_label.text = "GODOT STRATEGIC COMMAND"
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.add_theme_font_size_override("font_size", 16)
-	status_label.add_theme_color_override("font_color", Color(0.45, 0.66, 0.73))
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	TacticalUiTheme.apply_body(status_label, 15, TacticalUiTheme.MUTED)
 	column.add_child(status_label)
-	var bottom := PanelContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_top = -164.0
-	bottom.mouse_filter = Control.MOUSE_FILTER_STOP
-	var bottom_style := StyleBoxFlat.new()
-	bottom_style.bg_color = Color(0.015, 0.035, 0.065, 0.94)
-	bottom_style.border_color = Color(0.32, 0.58, 0.67, 0.72)
-	bottom_style.set_border_width_all(2)
-	bottom_style.corner_radius_top_left = 22
-	bottom_style.corner_radius_top_right = 22
-	bottom.add_theme_stylebox_override("panel", bottom_style)
-	root.add_child(bottom)
-	var action_column := VBoxContainer.new()
-	action_column.alignment = BoxContainer.ALIGNMENT_CENTER
-	action_column.add_theme_constant_override("separation", 8)
-	bottom.add_child(action_column)
-	var hint := Label.new()
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.text = "STRATEGIC COMMAND   /   DRAG + PINCH MAP"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color(0.62, 0.76, 0.78))
-	action_column.add_child(hint)
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", 10)
-	action_column.add_child(actions)
-	city_button = _action_button("CITY / BUILD", 190)
-	city_button.disabled = true
-	city_button.pressed.connect(func(): emit_signal("city_pressed"))
-	actions.add_child(city_button)
-	market_button = _action_button("FIGHTER MARKET", 210)
-	market_button.disabled = true
-	market_button.pressed.connect(func(): emit_signal("market_pressed"))
-	actions.add_child(market_button)
-	save_button = _action_button("SAVE", 125)
-	save_button.disabled = true
-	save_button.pressed.connect(func(): emit_signal("save_pressed"))
-	actions.add_child(save_button)
-	load_button = _action_button("LOAD", 125)
-	load_button.pressed.connect(func(): emit_signal("load_pressed"))
-	actions.add_child(load_button)
 
-func _action_button(text: String, width: float) -> Button:
+func _build_bottom_dock(root: Control) -> void:
+	var frame := PanelContainer.new()
+	frame.name = "BottomCommandDock"
+	frame.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	frame.offset_left = 10.0
+	frame.offset_right = -10.0
+	frame.offset_top = -205.0
+	frame.offset_bottom = -10.0
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	frame.add_theme_stylebox_override("panel", TacticalUiTheme.panel_style(TacticalUiTheme.BORDER_CYAN, 24, Color(0.010, 0.028, 0.050, 0.965)))
+	root.add_child(frame)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	frame.add_child(margin)
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 8)
+	margin.add_child(column)
+	var hint := Label.new()
+	hint.text = "STRATEGIC COMMAND  •  DRAG MAP  •  PINCH TO ZOOM"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	TacticalUiTheme.apply_body(hint, 13, Color(0.55, 0.75, 0.80))
+	column.add_child(hint)
+	var primary := GridContainer.new()
+	primary.columns = 2
+	primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	primary.add_theme_constant_override("h_separation", 8)
+	primary.add_theme_constant_override("v_separation", 8)
+	column.add_child(primary)
+	city_button = _action_button("▣  CITY / BUILD", TacticalUiTheme.BORDER_GOLD)
+	city_button.disabled = true
+	city_button.pressed.connect(_emit_city)
+	primary.add_child(city_button)
+	market_button = _action_button("✦  FIGHTER MARKET", TacticalUiTheme.BORDER_CYAN)
+	market_button.disabled = true
+	market_button.pressed.connect(_emit_market)
+	primary.add_child(market_button)
+	var secondary := HBoxContainer.new()
+	secondary.alignment = BoxContainer.ALIGNMENT_CENTER
+	secondary.add_theme_constant_override("separation", 8)
+	column.add_child(secondary)
+	save_button = _compact_button("SAVE")
+	save_button.disabled = true
+	save_button.pressed.connect(_emit_save)
+	secondary.add_child(save_button)
+	load_button = _compact_button("LOAD")
+	load_button.pressed.connect(_emit_load)
+	secondary.add_child(load_button)
+	quality_button = _compact_button("QUALITY  HIGH")
+	quality_button.custom_minimum_size.x = 190.0
+	quality_button.pressed.connect(_cycle_quality)
+	secondary.add_child(quality_button)
+
+func _action_button(text: String, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(width, 76)
-	button.add_theme_font_size_override("font_size", 17)
+	button.custom_minimum_size = Vector2(0, 62)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	TacticalUiTheme.apply_button(button, accent)
 	return button
+
+func _compact_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(116, 54)
+	TacticalUiTheme.apply_button(button, TacticalUiTheme.BORDER_CYAN)
+	return button
+
+func _emit_city() -> void:
+	city_pressed.emit()
+
+func _emit_market() -> void:
+	market_pressed.emit()
+
+func _emit_save() -> void:
+	save_pressed.emit()
+
+func _emit_load() -> void:
+	load_pressed.emit()
+
+func _cycle_quality() -> void:
+	var index := QUALITY_ORDER.find(_quality)
+	_quality = QUALITY_ORDER[(index + 1) % QUALITY_ORDER.size()]
+	_update_quality_label()
+	quality_requested.emit(_quality)
+
+func set_quality(tier: String) -> void:
+	if QUALITY_ORDER.has(tier):
+		_quality = tier
+	_update_quality_label()
+
+func quality_tier() -> String:
+	return _quality
+
+func _update_quality_label() -> void:
+	if quality_button != null:
+		quality_button.text = "QUALITY  %s" % _quality.to_upper()
 
 func set_campaign_active(active: bool) -> void:
 	if city_button != null:
@@ -117,7 +196,7 @@ func set_campaign_active(active: bool) -> void:
 	if save_button != null:
 		save_button.disabled = not active
 
-func set_status(text: String, color: Color = Color(0.45, 0.66, 0.73)) -> void:
+func set_status(text: String, color: Color = TacticalUiTheme.MUTED) -> void:
 	if status_label == null:
 		return
 	status_label.text = text
@@ -125,11 +204,11 @@ func set_status(text: String, color: Color = Color(0.45, 0.66, 0.73)) -> void:
 
 func apply_world_report(report: Dictionary) -> void:
 	var counts: Dictionary = report.get("counts", {})
-	counts_label.text = "%d COUNTRIES   -   %d CITIES   -   %d UNITS   -   %d FACILITIES" % [
+	counts_label.text = "%d COUNTRIES  •  %d CITIES  •  %d UNITS  •  %d FACILITIES" % [
 		int(counts.get("countries", 0)), int(counts.get("cities", 0)),
 		int(counts.get("units", 0)), int(counts.get("buildings", 0)),
 	]
 	if bool(report.get("ok", false)):
-		set_status("DATABASE VERIFIED   -   ALL PLAYABLE COUNTRIES LOADED", Color(0.35, 0.87, 0.59))
+		set_status("DATABASE VERIFIED  •  ALL PLAYABLE COUNTRIES LOADED", TacticalUiTheme.GREEN)
 	else:
-		set_status("DATA ERROR: %s" % str(report.get("errors", [])), Color(1.0, 0.35, 0.28))
+		set_status("DATA ERROR: %s" % str(report.get("errors", [])), TacticalUiTheme.RED)
