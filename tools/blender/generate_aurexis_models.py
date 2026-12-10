@@ -128,7 +128,27 @@ def infantry(lod, mats):
 
 BUILDERS = {"air": fighter, "armor": armor, "naval": naval, "support": support, "infantry": infantry}
 
-def join_and_export(output: Path, archetype: str, lod: int) -> None:
+def export_binary_gltf(output: Path) -> str:
+    """Export GLB across distro and official Blender exporter enum variants."""
+    common = {
+        "filepath": str(output),
+        "use_selection": True,
+        "export_apply": True,
+        "export_yup": True,
+        "export_materials": "EXPORT",
+    }
+    errors = []
+    # Ubuntu's Blender 5.0.1 package exposes GLB; some official/newer builds
+    # expose GLTF_BINARY. Negotiate instead of guessing from Blender's version.
+    for export_format in ("GLB", "GLTF_BINARY"):
+        try:
+            bpy.ops.export_scene.gltf(export_format=export_format, **common)
+            return export_format
+        except TypeError as exc:
+            errors.append(f"{export_format}: {exc}")
+    raise RuntimeError("No binary glTF export enum accepted: " + " | ".join(errors))
+
+def join_and_export(output: Path, archetype: str, lod: int) -> str:
     bpy.ops.object.select_all(action="SELECT")
     meshes = [o for o in bpy.context.selected_objects if o.type == "MESH"]
     bpy.context.view_layer.objects.active = meshes[0]
@@ -140,13 +160,14 @@ def join_and_export(output: Path, archetype: str, lod: int) -> None:
     root["generated_by"] = "Blender procedural pipeline"
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     output.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLTF_BINARY", use_selection=True, export_apply=True, export_yup=True, export_materials="EXPORT")
+    return export_binary_gltf(output)
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="godot/assets/generated/units")
     args, _ = parser.parse_known_args()
     output = Path(args.output).resolve()
+    formats = set()
     for archetype, builder in BUILDERS.items():
         for lod in range(3):
             reset()
@@ -158,8 +179,8 @@ def main() -> None:
                 "glass": material("Glass", PALETTE["glass"], .7, .15),
             }
             builder(lod, mats)
-            join_and_export(output / f"{archetype}_lod{lod}.glb", archetype, lod)
-    print(f"AUREXIS_BLENDER_MODELS_OK count={len(BUILDERS) * 3} output={output}")
+            formats.add(join_and_export(output / f"{archetype}_lod{lod}.glb", archetype, lod))
+    print(f"AUREXIS_BLENDER_MODELS_OK count={len(BUILDERS) * 3} formats={','.join(sorted(formats))} output={output}")
 
 if __name__ == "__main__":
     main()
