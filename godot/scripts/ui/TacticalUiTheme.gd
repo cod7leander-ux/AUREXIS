@@ -40,7 +40,16 @@ static func button_style(accent: Color = BORDER_CYAN, fill: Color = FIELD) -> St
 	style.corner_radius_bottom_right = 14
 	style.shadow_color = Color(0.0, 0.0, 0.0, 0.30)
 	style.shadow_size = 6
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
 	return style
+
+static func card_style(accent: Color = BORDER_CYAN, available: bool = true) -> StyleBoxFlat:
+	var edge := accent if available else Color(0.20, 0.29, 0.34, 0.65)
+	var fill := PANEL_ALT if available else Color(0.014, 0.024, 0.034, 0.88)
+	return panel_style(edge, 16, fill)
 
 static func apply_title(label: Label, size: int = 28) -> void:
 	if label == null:
@@ -74,6 +83,24 @@ static func apply_progress(progress: ProgressBar) -> void:
 	var fg := panel_style(GOLD, 8, Color(0.78, 0.55, 0.18, 0.98))
 	progress.add_theme_stylebox_override("background", bg)
 	progress.add_theme_stylebox_override("fill", fg)
+
+static func apply_tabs(tabs: TabContainer) -> void:
+	if tabs == null:
+		return
+	tabs.add_theme_stylebox_override("panel", panel_style(BORDER_CYAN, 16, Color(0.008, 0.020, 0.036, 0.86)))
+	tabs.add_theme_font_size_override("font_size", 17)
+	tabs.add_theme_color_override("font_selected_color", GOLD)
+	tabs.add_theme_color_override("font_unselected_color", MUTED)
+
+static func make_badge(text: String, accent: Color = CYAN) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.custom_minimum_size = Vector2(82, 34)
+	label.add_theme_stylebox_override("normal", panel_style(accent, 10, Color(accent.r * 0.10, accent.g * 0.10, accent.b * 0.10, 0.94)))
+	apply_body(label, 13, accent)
+	return label
 
 static func make_section_label(text: String) -> Label:
 	var label := Label.new()
