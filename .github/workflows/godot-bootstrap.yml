@@ -21,7 +21,7 @@ jobs:
           sudo apt-get install -y blender python3-numpy
           blender --version | head -n 2 | tee godot-01-blender-version.log
           blender --background --factory-startup --python-expr "import numpy; print('AUREXIS_BLENDER_NUMPY_OK', numpy.__version__)" 2>&1 | tee -a godot-01-blender-version.log
-      - name: Generate and validate Blender GLB unit assets
+      - name: Generate and validate Blender GLB archetype assets
         run: |
           set -o pipefail
           blender --background --factory-startup --python tools/blender/generate_aurexis_models.py -- --output godot/assets/generated/units 2>&1 | tee godot-01b-blender-generate.log
@@ -35,6 +35,13 @@ jobs:
           grep -q AUREXIS_BLENDER_FIGHTERS_OK godot-01d-blender-fighters-generate.log
           blender --background --factory-startup --python tools/blender/validate_fighter_models.py 2>&1 | tee godot-01e-blender-fighters-validate.log
           grep -q AUREXIS_BLENDER_FIGHTER_SMOKE_OK godot-01e-blender-fighters-validate.log
+      - name: Generate and validate Blender model-specific force assets
+        run: |
+          set -o pipefail
+          blender --background --factory-startup --python tools/blender/generate_force_models.py -- --output godot/assets/generated/forces 2>&1 | tee godot-01f-blender-forces-generate.log
+          grep -q AUREXIS_BLENDER_FORCES_OK godot-01f-blender-forces-generate.log
+          blender --background --factory-startup --python tools/blender/validate_force_models.py 2>&1 | tee godot-01g-blender-forces-validate.log
+          grep -q AUREXIS_BLENDER_FORCE_SMOKE_OK godot-01g-blender-forces-validate.log
       - name: Download Godot 4.7.2 Linux editor
         run: |
           curl -fsSL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
