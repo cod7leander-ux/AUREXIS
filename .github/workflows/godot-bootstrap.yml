@@ -49,6 +49,13 @@ jobs:
           grep -q AUREXIS_BLENDER_FACILITIES_OK godot-01h-blender-facilities-generate.log
           blender --background --factory-startup --python tools/blender/validate_facility_models.py 2>&1 | tee godot-01i-blender-facilities-validate.log
           grep -q AUREXIS_BLENDER_FACILITY_SMOKE_OK godot-01i-blender-facilities-validate.log
+      - name: Generate and validate Blender PBR biome assets
+        run: |
+          set -o pipefail
+          blender --background --factory-startup --python tools/blender/generate_biome_models.py -- --output godot/assets/generated/biomes 2>&1 | tee godot-01j-blender-biomes-generate.log
+          grep -q AUREXIS_BLENDER_BIOMES_OK godot-01j-blender-biomes-generate.log
+          blender --background --factory-startup --python tools/blender/validate_biome_models.py 2>&1 | tee godot-01k-blender-biomes-validate.log
+          grep -q AUREXIS_BLENDER_BIOME_SMOKE_OK godot-01k-blender-biomes-validate.log
       - name: Download Godot 4.7.2 Linux editor
         run: |
           curl -fsSL --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
