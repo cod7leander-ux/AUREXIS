@@ -9,6 +9,8 @@ on:
       - 'godot/scripts/data/AurexisDataBridge.gd'
       - 'godot/scripts/sim/AurexisMissileProgram.gd'
       - 'godot/scripts/sim/AurexisSaveGame.gd'
+      - 'godot/scripts/ui/MissileCommandScreen.gd'
+      - 'godot/scripts/ui/PortraitStrategicHud.gd'
       - 'godot/scripts/AurexisGodotRoot.gd'
       - 'godot/tests/Missile*Smoke.gd'
       - 'tools/blender/*missile*'
@@ -66,6 +68,11 @@ jobs:
           set -o pipefail
           godot-bin/godot --headless --path godot --quit-after 240 --script res://tests/MissileProgramSmoke.gd 2>&1 | tee missile-07-program.log
           grep -q AUREXIS_MISSILE_PROGRAM_SMOKE_OK missile-07-program.log
+      - name: Validate portrait missile command UI
+        run: |
+          set -o pipefail
+          godot-bin/godot --headless --path godot --quit-after 240 --script res://tests/MissileCommandUiSmoke.gd 2>&1 | tee missile-08-ui.log
+          grep -q AUREXIS_MISSILE_COMMAND_UI_SMOKE_OK missile-08-ui.log
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
